@@ -114,6 +114,7 @@ export function parseTool(value: unknown, at = 'tool'): ToolDefinition {
   if (typeof name !== 'string' || !name.trim()) throw bad('name', 'name must be a non-empty string');
   const trimmed = name.trim();
   if (trimmed.length > 60 || /[\u0000-\u001f\u007f]/.test(trimmed)) throw bad('name', 'name must be one line of at most 60 characters');
+  // The tool's own executable, not the desktop app, here and below: vocabulary-allow: program
   if (!Array.isArray(command) || command.length === 0) throw bad('command', 'command must be a list of words: the program, then its arguments');
   if (command.length > 100) throw bad('command', 'command must have at most 100 words');
   for (const word of command) {
@@ -485,11 +486,14 @@ export class ToolSupervisor {
     const code = (err as NodeJS.ErrnoException).code;
     const why =
       code === 'ENOENT'
-        ? `there is no program at ${file}`
+        ? // The tool's executable: vocabulary-allow: program
+          `there is no program at ${file}`
         : code === 'EACCES'
-          ? `${file} is not a program this account may run`
+          ? // vocabulary-allow: program
+            `${file} is not a program this account may run`
           : code === 'EINVAL' && process.platform === 'win32'
-            ? `${file} cannot be started directly (a .cmd or .bat file needs a shell); give the program it runs instead, or ${ARMATURE_NODE} and the script`
+            ? // The tool's executable, and Windows' command shell: vocabulary-allow: program, shell
+              `${file} cannot be started directly (a .cmd or .bat file needs a shell); give the program it runs instead, or ${ARMATURE_NODE} and the script`
             : err instanceof Error
               ? err.message
               : String(err);
@@ -506,13 +510,13 @@ export class ToolSupervisor {
     const now = this.now();
     const lines = p.lines;
     if (now - lines.windowStart >= 60_000) {
-      if (lines.dropped > 0) this.options.log(`${lines.dropped} more lines from ${name} were left out of the log`, 'warn', name);
+      if (lines.dropped > 0) this.options.log(`${lines.dropped} more lines from ${name} were not kept`, 'warn', name);
       lines.windowStart = now;
       lines.count = 0;
       lines.dropped = 0;
     }
     if (lines.count >= this.linesPerMinute) {
-      if (lines.dropped === 0) this.options.log(`${name} writes more than ${this.linesPerMinute} lines a minute; the rest of this minute's are left out of the log`, 'warn', name);
+      if (lines.dropped === 0) this.options.log(`${name} writes more than ${this.linesPerMinute} lines a minute; the rest of this minute's are not kept`, 'warn', name);
       lines.dropped += 1;
       return;
     }

@@ -24,6 +24,7 @@ const STATE: Record<ToolRow['state'], { label: string; variant: 'success' | 'mut
 function detail(row: ToolRow, hubRunning: boolean): string | undefined {
   if (row.state === 'running' && row.pid !== undefined) return `Running since ${time(row.since)} (process ${row.pid})`;
   if (row.state === 'waiting') return `${row.problem ?? 'It ended'}. It starts again at ${time(row.restartAt)}${row.restarts > 1 ? `, after ${row.restarts} ends in a row` : ''}.`;
+  // The tool's executable, not the desktop app: vocabulary-allow: program
   if (row.state === 'failed') return `${row.problem ?? 'It could not be started'}. Correct the command, or start it again once the program is there.`;
   if (row.state === 'stopped' && !row.enabled) return 'Stopped by you; it stays stopped until you start it.';
   if (row.state === 'stopped' && !hubRunning) return 'Starts when the hub runs.';
@@ -183,6 +184,7 @@ export function Tools({ backend, state }: { backend: Backend; state?: ShellState
       >
         <p className="font-medium">Add a tool</p>
         <p className="text-muted-foreground mt-1 text-sm">
+          {/* The tool's executable, not the desktop app: vocabulary-allow: program */}
           Add only a command you would run yourself: it can read and write your workspaces as you. Begin with the full path of the program, or with <code className="font-mono text-xs">armature-node</code> for a
           JavaScript tool, which then runs on the app&apos;s own Node. Put a word with spaces in quotes.
         </p>
