@@ -17,7 +17,7 @@
  */
 import { execFileSync, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -200,6 +200,71 @@ describe('the core’s bundle, run as the shell runs it', () => {
       held.forEach((socket) => socket.destroy());
       await new Promise((resolve) => silent.close(resolve));
     }
+  }, 30_000);
+
+  /**
+   * The Tools list's rule (docs/lint-plan.md §10, step 1): a tool's input is a pipe from the core, so a core
+   * ended outright, as a shell killed outright ends it, takes every tool that keeps the rule with it. The
+   * tool is a Node script on the core's own Node (`armature-node`), recording its environment and its end.
+   */
+  const TOOL = `
+import { appendFileSync } from 'node:fs';
+const out = process.argv[2];
+appendFileSync(out, JSON.stringify({ started: process.pid, env: process.env }) + '\\n');
+process.stdin.on('end', () => { appendFileSync(out, JSON.stringify({ ended: process.pid }) + '\\n'); process.exit(0); });
+process.stdin.resume();
+`;
+  const startWithTool = async (name: string) => {
+    const dataDir = join(work, name);
+    const port = await freePort();
+    await mkdir(dataDir, { recursive: true });
+    const script = join(dataDir, 'tool.mjs');
+    const out = join(dataDir, 'tool.jsonl');
+    await writeFile(script, TOOL);
+    await writeFile(join(dataDir, 'settings.json'), JSON.stringify({ remote: 'http://127.0.0.1:9', identity: { resolver: 'header' }, user: 'u', port }));
+    await writeFile(join(dataDir, 'tools.json'), JSON.stringify({ tools: [{ name: 'Probe', command: ['armature-node', script, out] }] }));
+    const core = launch();
+    core.child.stdin.write(`${JSON.stringify({ id: 1, type: 'start', dataDir })}\n`);
+    const started = await core.next((m) => m.id === 1);
+    const running = (await core.next((m) => m.event === 'tools' && (m.tools as Array<{ pid?: number }>)[0]?.pid !== undefined)) as { tools: Array<{ pid: number }> };
+    const pid = running.tools[0]!.pid;
+    for (let i = 0; i < 100 && !existsSync(out); i++) await new Promise((resolve) => setTimeout(resolve, 20));
+    return { core, started, pid, out };
+  };
+  const gone = async (pid: number) => {
+    for (let i = 0; i < 250; i++) {
+      try {
+        process.kill(pid, 0);
+      } catch {
+        return true;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    return false;
+  };
+
+  it('starts a tool with the hub, its environment the three variables and nothing else, and ends it when its input ends', async () => {
+    const { core, started, pid, out } = await startWithTool('data-tool');
+    const [record] = (await readFile(out, 'utf8')).split('\n').filter(Boolean).map((line) => JSON.parse(line) as { started: number; env: Record<string, string> });
+    expect(record!.started).toBe(pid);
+    const { localToken, url } = started.body as { localToken: string; url: string };
+    // The core's environment is what the shell kept (here, nothing but Windows' SystemRoot), and the tool's is that and the three.
+    // macOS's own `__CF_USER_TEXT_ENCODING`, which the system sets in every process it starts, is no one's to give or withhold.
+    const env = Object.fromEntries(Object.entries(record!.env).filter(([key]) => key !== 'SystemRoot' && !key.startsWith('__CF_')));
+    expect(env).toEqual({ ARMATURE_HUB_URL: url, ARMATURE_USER: 'u', ARMATURE_LOCAL_TOKEN: localToken });
+    core.child.stdin.end();
+    expect(await core.exited).toBe(0);
+    expect(await gone(pid)).toBe(true);
+    expect(await readFile(out, 'utf8')).toContain(`"ended":${pid}`);
+  }, 30_000);
+
+  it('leaves no tool running when the core is ended outright, as when the shell is killed', async () => {
+    const { core, pid, out } = await startWithTool('data-tool-killed');
+    // SIGKILL here, TerminateProcess on Windows: the core runs nothing more, and the system closes its end of the tool's pipe.
+    core.child.kill('SIGKILL');
+    await core.exited;
+    expect(await gone(pid)).toBe(true);
+    expect(await readFile(out, 'utf8')).toContain(`"ended":${pid}`);
   }, 30_000);
 
   it.skipIf(process.platform === 'win32')('stops and releases the lock on SIGTERM, as when the system ends it', async () => {
