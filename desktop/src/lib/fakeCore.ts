@@ -1,5 +1,5 @@
 import type { Backend, CoreEvent, CoreReply, ShellState, UpdateCheck, UpdateState } from './backend';
-import type { CheckVerdict, CommitEntry, PersonalRequirement, Profile, RemoteWorkspace, RequestHealth, Settings, WorkspaceRecord, WorkspaceStatus } from './types';
+import type { CheckVerdict, CommitEntry, PersonalRequirement, Profile, RemoteWorkspace, RequestHealth, Settings, ToolRow, WorkspaceRecord, WorkspaceStatus } from './types';
 
 /**
  * The core as the pages meet it when no shell is present: `npm run dev` in a
@@ -47,6 +47,10 @@ import type { CheckVerdict, CommitEntry, PersonalRequirement, Profile, RemoteWor
  * hub that declares the first one's name and address as its own (the
  * 2026-11-09 review's C1), and https://old.example.test, an instance serving only
  * revisions older than the program's; any other address is unreachable.
+ *
+ * The Tools list (app/lib/desktop/tools.ts) runs no process here: an enabled tool is `running` while the hub is,
+ * and a test makes one end or fail through `window.__fakeCore.toolEnds(name)` and `toolFails(name)`, which the
+ * page hears of as the core's `tools` event. `?scenario=tools` starts with Lint on the list, running.
  *
  * `window.__fakeCore.requests(type)` counts the requests of a type the pages sent, for what a page must send once.
  */
@@ -152,6 +156,8 @@ interface Model {
   remoteRuns: Map<string, Run>;
   /** The instance's required checks for a merge into main. */
   remoteRequirements: Array<{ check: string; locked: boolean }>;
+  /** `tools.json` and what each tool is doing, as far as a test has said: running when enabled and the hub runs, unless a test says otherwise. */
+  tools: Array<{ name: string; command: string[]; enabled: boolean; override?: Pick<ToolRow, 'state' | 'problem' | 'lastExit' | 'restartAt' | 'restarts' | 'endsWithInput'> }>;
 }
 
 interface Run {
@@ -250,7 +256,7 @@ function modelFor(scenario: string): Model {
   const base = { port: 3101, snapshots: 20, startAtLogin: false, installation: INSTALLATION };
   const localToken = 'f'.repeat(16) + 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4';
   const log: CoreEvent[] = [{ event: 'log', level: 'info', line: `Armature hub (revision ${REVISION}) listening at ${HUB_URL}/api/v1` }];
-  const none = { checks: [], runs: new Map<string, Run>(), remoteRuns: new Map<string, Run>(), remoteRequirements: [], elsewhere: { unlinked: [], linkedElsewhere: [] }, mayMerge: true, remoteEvents: 0 };
+  const none = { tools: [] as Model['tools'], checks: [], runs: new Map<string, Run>(), remoteRuns: new Map<string, Run>(), remoteRequirements: [], elsewhere: { unlinked: [], linkedElsewhere: [] }, mayMerge: true, remoteEvents: 0 };
   if (scenario === 'fresh') return { settings: base, running: false, workspaces: new Map(), localToken, log: [], ...none };
   if (scenario.startsWith('oidc')) {
     const p = profiles[OIDC_REMOTE]!;
@@ -263,7 +269,9 @@ function modelFor(scenario: string): Model {
     unlinked: [{ branch: `${handleOf(user)}_unit-2`, parent: 'main' }],
     linkedElsewhere: [{ branch: `${handleOf(user)}_rubrics`, parent: 'main', linkLabel: 'Office iMac', linkedAt: '2026-11-18T15:04:00Z' }],
   };
-  return { settings: { ...base, remote: HEADER_REMOTE, instance: p.instance, identity: p.identity, user }, running: true, workspaces: seededWorkspaces(user, HEADER_REMOTE), localToken, log, ...none, elsewhere };
+  const tools: Model['tools'] =
+    scenario === 'tools' ? [{ name: 'Lint', command: ['armature-node', '/Users/someone/armature-lint/dist/armature-lint.mjs', 'watch'], enabled: true }] : [];
+  return { settings: { ...base, remote: HEADER_REMOTE, instance: p.instance, identity: p.identity, user }, running: true, workspaces: seededWorkspaces(user, HEADER_REMOTE), localToken, log, ...none, elsewhere, tools };
 }
 
 /** The people the fake remote under header has registered, as the seed names them. */
@@ -393,6 +401,33 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
   const needsHub = (): CoreReply | undefined => (model.running && started().started === true ? undefined : refuse(409, 'not_started', 'The hub is not running; send start'));
   const needsOwner = (): CoreReply | undefined => (ownerOf() ? undefined : refuse(401, 'signed_out', `The app is not signed in to ${instance()}; sign in`));
   const workspaceOf = (fields: Record<string, unknown>) => model.workspaces.get(String(fields.workspace ?? ''));
+
+  const toolRows = (): ToolRow[] =>
+    model.tools.map((t, i) => {
+      const live = t.enabled && model.running && started().started === true;
+      if (live && t.override) return { name: t.name, command: [...t.command], enabled: t.enabled, ...t.override };
+      return {
+        name: t.name,
+        command: [...t.command],
+        enabled: t.enabled,
+        state: live ? 'running' : 'stopped',
+        ...(live ? { pid: 4242 + i, since: new Date(Date.now() - 60_000).toISOString() } : {}),
+        restarts: 0,
+        ...(t.override?.endsWithInput !== undefined ? { endsWithInput: t.override.endsWithInput } : {}),
+      };
+    });
+  const toolsBody = () => ({ file: `${DATA_DIR}/tools.json`, tools: toolRows() });
+  const emitTools = () => emit({ event: 'tools', tools: toolRows() });
+  /** A request naming a tool, as the core reads its `name`: 400 without one, 404 for one not listed. */
+  const withTool = (type: string, fields: Record<string, unknown>, change: (tool: Model['tools'][number]) => void): CoreReply => {
+    const name = typeof fields.name === 'string' ? fields.name.trim() : '';
+    if (!name) return refuse(400, 'bad_request', `${type} needs name, a non-empty string`, { field: 'name' });
+    const found = model.tools.find((t) => t.name.toLowerCase() === name.toLowerCase());
+    if (!found) return refuse(404, 'not_found', `No tool is named ${name}`, { name });
+    change(found);
+    emitTools();
+    return ok(toolsBody());
+  };
 
   const handlers: Record<string, (fields: Record<string, unknown>) => Promise<CoreReply> | CoreReply> = {
     profile: ({ remote }) => {
@@ -539,6 +574,38 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
           : {}),
       });
     },
+    // The Tools list, as the core answers it (app/lib/desktop/core.ts, tools.ts): the same fields, refusals and codes.
+    tools: () => ok(toolsBody()),
+    addTool: ({ name, command }) => {
+      const trimmed = typeof name === 'string' ? name.trim() : '';
+      if (!trimmed) return refuse(400, 'bad_tool', 'name must be a non-empty string', { field: 'name' });
+      // eslint-disable-next-line no-control-regex
+      if (trimmed.length > 60 || /[\u0000-\u001f\u007f]/.test(trimmed)) return refuse(400, 'bad_tool', 'name must be one line of at most 60 characters', { field: 'name' });
+      if (!Array.isArray(command) || command.length === 0 || !command.every((word) => typeof word === 'string')) {
+        return refuse(400, 'bad_tool', 'command must be a list of words: the program, then its arguments', { field: 'command' });
+      }
+      const program = command[0] as string;
+      if (program !== 'armature-node' && !program.startsWith('/') && !/^[A-Za-z]:\\/.test(program)) {
+        return refuse(400, 'bad_tool', `The command must begin with the full path of the program (such as /usr/local/bin/tool), or with armature-node for a JavaScript tool run on the app's own Node; ${JSON.stringify(program)} is neither, and the app has no search path to find it on`, { field: 'command' });
+      }
+      if (model.tools.some((t) => t.name.toLowerCase() === trimmed.toLowerCase())) {
+        return refuse(409, 'tool_exists', `Two tools are named ${trimmed}; each tool has its own name`, { field: 'name', name: trimmed });
+      }
+      model.tools.push({ name: trimmed, command: [...(command as string[])], enabled: true });
+      emitTools();
+      return ok(toolsBody());
+    },
+    removeTool: (fields) => withTool('removeTool', fields, (t) => model.tools.splice(model.tools.indexOf(t), 1)),
+    startTool: (fields) =>
+      withTool('startTool', fields, (t) => {
+        t.enabled = true;
+        t.override = undefined;
+      }),
+    stopTool: (fields) =>
+      withTool('stopTool', fields, (t) => {
+        t.enabled = false;
+        t.override = undefined;
+      }),
     resetPairing: () => {
       model.localToken = Array.from({ length: 64 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
       return ok({
@@ -882,6 +949,25 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
       model.remoteEvents += 1;
     },
     mayNotMerge: () => void (model.mayMerge = false),
+    // A tool on the list ends by itself and waits to start again, or could not be started at all, as the core's supervisor reports.
+    toolEnds: (name: string) => {
+      const t = model.tools.find((tool) => tool.name === name);
+      if (!t) return;
+      t.override = { state: 'waiting', restarts: 2, problem: `${name} ended by itself with exit code 1`, lastExit: { code: 1, signal: null, at: new Date().toISOString() }, restartAt: new Date(Date.now() + 4_000).toISOString() };
+      emitTools();
+    },
+    toolFails: (name: string) => {
+      const t = model.tools.find((tool) => tool.name === name);
+      if (!t) return;
+      t.override = { state: 'failed', restarts: 0, problem: `${name} could not be started: there is no program at ${t.command[0]}` };
+      emitTools();
+    },
+    toolIgnoresItsInput: (name: string) => {
+      const t = model.tools.find((tool) => tool.name === name);
+      if (!t) return;
+      t.override = { state: 'running', restarts: 0, endsWithInput: false };
+      emitTools();
+    },
     // A maintainer merges the workspace's open request on the instance.
     mergedElsewhere: (branch: string) => {
       const w = model.workspaces.get(branch);

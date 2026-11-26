@@ -111,3 +111,26 @@ export interface PersonalChecks {
   requirements: PersonalRequirement[];
   invalid?: { message: string; issues: Array<{ path: string; message: string }> };
 }
+
+/** A tool on the Tools list as the core reports it (app/lib/desktop/tools.ts): its definition and what it is doing. */
+export interface ToolRow {
+  name: string;
+  command: string[];
+  enabled: boolean;
+  state: 'stopped' | 'running' | 'stopping' | 'waiting' | 'failed';
+  pid?: number;
+  since?: string;
+  restarts: number;
+  restartAt?: string;
+  lastExit?: { code: number | null; signal: string | null; at: string };
+  problem?: string;
+  /** False once the tool did not end when its input closed and was ended by force. */
+  endsWithInput?: boolean;
+}
+
+/** `tools`' answer, and every change's: the file, the tools, and why the file cannot be read when it cannot. */
+export interface ToolsReply {
+  file: string;
+  tools: ToolRow[];
+  invalid?: string;
+}
