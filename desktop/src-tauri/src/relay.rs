@@ -38,7 +38,7 @@ pub const MAX_CONFIRMED: usize = 2000;
 /// character, which could otherwise make the window show a different command from the one it runs
 /// (a line break that starts what looks like a new line; a right-to-left override that reverses it).
 pub fn shown_word(word: &str) -> String {
-    let hidden = |c: char| c.is_control() || matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' | '\u{FEFF}');
+    let hidden = |c: char| c.is_control() || matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2028}' | '\u{2029}' | '\u{2066}'..='\u{2069}' | '\u{FEFF}');
     if word.chars().any(hidden) {
         return format!("{word:?}");
     }
@@ -219,6 +219,8 @@ mod tests {
         // A line break or a direction override is shown escaped, never acted on by the window.
         assert_eq!(shown_word("ok\n\nThe hub trusts this"), "\"ok\\n\\nThe hub trusts this\"");
         assert!(shown_word("abc\u{202E}gpj.exe").contains("\\u{202e}"));
+        // The line and paragraph separators too, which a window may draw as a line break.
+        assert!(shown_word("ok\u{2028}more").contains("\\u{2028}"));
         let long = json!({ "type": "addTool", "name": "Lint", "command": ["armature-node", "a".repeat(MAX_CONFIRMED)] });
         assert!(matches!(confirmation(&long), Some(Err(message)) if message.contains("longer than")));
         // A name the core would refuse is still shown as it is, escaped.
