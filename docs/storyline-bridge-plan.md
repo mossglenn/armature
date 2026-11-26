@@ -12,7 +12,7 @@ Abbreviations: ADR (Architecture Decision Record, `schema/docs/adr/`), API (appl
 - **Two homes for one tool.** The bridge is a core library with three front ends: a CLI; a local page the desktop program launches, writing into a workspace on the designer's machine; and a service deployed beside a remote hub, where a person signs in, uploads an export and downloads it stamped. Both pages take a zip or a folder Storyline published (§9).
 - **The hosting problem the first draft hedged is answered.** Since 2026-10-27: the workspace hub's cycle (2026-11-01), its file-backed store rehearsed on a Windows PC (2026-11-03), the `oidc` resolver and relays (2026-11-05), and the desktop program through its release, sign-in included (2026-11-06 to 09). A designer's Windows PC needs the program and the bridge, and no container.
 - **One case added to M0** from Amos's own Storyline work: slides imported, copied or moved between scenes, which a routine fix does and which may give slides new ids (§2, §14).
-- **No change to the hub, the API or the schema is required**, as before. What this plan asks of Armature's repository is the desktop program's list of launched tools and the documents that describe the bridge; one read on a workspace hub may become an ask if M2 shows it is needed (§13).
+- **No change to the hub, the API or the schema is required**, as before. What this plan asks of Armature's repository is the desktop program's list of launched tools (*built 2026-11-26, `docs/desktop-program-plan.md` §14 step 5b; the "Open" link for a launched tool's local page, which the bridge's page would need, is not built, as no tool has one yet*) and the documents that describe the bridge; one read on a workspace hub may become an ask if M2 shows it is needed (§13).
 
 ---
 

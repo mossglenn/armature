@@ -91,6 +91,26 @@ Your tools find the app's hub, the desktop hub, at `http://127.0.0.1:3101` while
 
 Under **Pairing** too is your ID on the instance, which your tools send to say who they work for and the instance resolves to you; when the app cannot show it yet, the page says what is missing (a sign-in, or your ID in the settings).
 
+## Tools the app starts
+
+*On `main`, in no release yet.*
+
+Instead of starting a tool yourself and pairing it, you can have the app start it. Open **Tools**, give the tool a name, type its command, and choose **Add the tool**. The app asks you to confirm the command in a window of its own, then runs it now and every time the hub starts, with the hub's address, your ID and the pairing key in its environment (`ARMATURE_HUB_URL`, `ARMATURE_USER`, `ARMATURE_LOCAL_TOKEN`), so it needs no pairing. It stops each tool before the hub stops.
+
+A command begins with the full path of the program, such as `/usr/local/bin/tool`, or with `armature-node` for a tool written in JavaScript, which then runs on the app's own copy of Node. A name alone, such as `armature-lint`, is refused: the app has no search path to look a program up on. Put a word with spaces in quotes. For Lint, for example, after building it:
+
+```
+armature-node /path/to/armature-lint/dist/armature-lint.mjs watch
+```
+
+Add only a command you would run yourself. A tool the app starts can do whatever a paired tool can: read and write your workspaces as you.
+
+Each tool's row says what it is doing. **Running** shows since when. **Starting again soon** means it ended by itself: the app starts it again after a wait that grows each time, up to a minute, and **Start now** skips the wait. **Could not start** means there is no program at that path, or this account may not run it; correct the command, or choose **Try again** once the program is there. **Stop** stops a tool until you start it again, the next time the app starts too. **Remove…** stops it and takes it off the list, once you confirm. What a tool writes is on the **Diagnostics** page, each line under the tool's name.
+
+A tool should end when its input closes. That is how the app stops it, and how it ends even when the app itself is ended outright. A tool that does not end that way is ended by force, and its row then says that it may outlive the app.
+
+The list is kept in `tools.json` in the app's data folder. If that file is edited into something the app cannot read, no tool runs and the page says where the problem is, until the file is put right or removed.
+
 ## Where things are kept
 
 Your workspaces are in the workspaces folder: by default inside the app's data folder, or wherever **Settings** names. Keep it out of a folder that Dropbox, OneDrive, iCloud Drive or Google Drive copies to the cloud: two computers writing one workspace through such a service can damage it, and the app warns when the folder looks like one of theirs. Since 0.1.5 the warning also follows a link into such a folder, and knows a Mac's Desktop and Documents folders when iCloud keeps them (the "Desktop & Documents Folders" setting).
