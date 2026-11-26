@@ -6,6 +6,12 @@
 //! the refresh token) are refused from it. Of the core's events, `credential` is kept for the
 //! keychain and never forwarded, so the webview never sees a refresh token (plan §6); `open` is
 //! the sign-in's browser address, which the shell opens itself; the rest are forwarded.
+//!
+//! One page request is asked of the person first, in a window of the shell's own: `addTool`, the one
+//! request that makes the core run a program (the Tools list, docs/lint-plan.md §10, step 1). Every
+//! other request acts on Armature's own records; this one runs code with the person's authority at
+//! every start of the hub, so it is the person's act, confirmed outside the webview, where a page that
+//! went wrong cannot answer for them (`confirmation`).
 
 use serde_json::Value;
 
@@ -14,11 +20,60 @@ pub const WEBVIEW_REQUESTS: &[&str] = &[
     "profile", "connect", "settings", "checks", "signIn", "cancelSignIn", "whoAmI", "signOut", "resetPairing", "toolIdentity", "workspaces", "status", "commits", "create", "push", "bringIn", "remove",
     // Links and merge requests (ADR-0072 decision 7).
     "link", "elsewhere", "unlink", "mergeRequest", "openMergeRequest", "mergeMergeRequest", "closeMergeRequest", "awaitRemoteChange",
+    // The Tools list (docs/lint-plan.md §10, step 1); `addTool` only after the person confirms it (`confirmation`).
+    "tools", "addTool", "removeTool", "startTool", "stopTool",
 ];
 
 /// Whether a page may send the core a request of this type.
 pub fn allowed_from_webview(request_type: &str) -> bool {
     WEBVIEW_REQUESTS.contains(&request_type)
+}
+
+/// The longest command the confirmation shows; a longer one is refused rather than shown in part,
+/// since what the person does not see they cannot be said to have confirmed.
+pub const MAX_CONFIRMED: usize = 2000;
+
+/// A word of a command as the confirmation shows it: as it is when plain; in quotes when it holds a
+/// space or a quote; and escaped, character by character, when it holds a control or a direction
+/// character, which could otherwise make the window show a different command from the one it runs
+/// (a line break that starts what looks like a new line; a right-to-left override that reverses it).
+pub fn shown_word(word: &str) -> String {
+    let hidden = |c: char| c.is_control() || matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' | '\u{FEFF}');
+    if word.chars().any(hidden) {
+        return format!("{word:?}");
+    }
+    if !word.is_empty() && !word.chars().any(|c| c.is_whitespace() || c == '"' || c == '\'') {
+        return word.to_string();
+    }
+    if !word.contains('"') {
+        format!("\"{word}\"")
+    } else if !word.contains('\'') {
+        format!("'{word}'")
+    } else {
+        format!("{word:?}")
+    }
+}
+
+/// What the person is asked before a page's request is forwarded: `None` for every request but
+/// `addTool`, and for an `addTool` the core will refuse anyway (no list of words); `Some(Ok(text))`
+/// for the window; `Some(Err(message))` when the command is too long to show whole, refused here.
+pub fn confirmation(request: &Value) -> Option<Result<String, String>> {
+    if request.get("type").and_then(Value::as_str) != Some("addTool") {
+        return None;
+    }
+    let words: Vec<&str> = request.get("command")?.as_array()?.iter().map(Value::as_str).collect::<Option<_>>()?;
+    if words.is_empty() {
+        return None;
+    }
+    let name = request.get("name").and_then(Value::as_str).map(str::trim).unwrap_or("");
+    let command = words.iter().map(|w| shown_word(w)).collect::<Vec<_>>().join(" ");
+    if command.chars().count() > MAX_CONFIRMED {
+        return Some(Err(format!("The command is longer than the {MAX_CONFIRMED} characters the app can show for you to confirm; shorten it")));
+    }
+    Some(Ok(format!(
+        "Add the tool {} and run it?\n\nThe app runs this command now and every time the hub starts:\n\n{command}\n\nThe tool is given the hub's address, your ID and the pairing key, so it can read and write your workspaces as you. Add it only if you typed or chose this command yourself.",
+        shown_word(name)
+    )))
 }
 
 /// What the shell does with one of the core's events.
@@ -128,7 +183,7 @@ mod tests {
         for own in ["start", "stop", "credential"] {
             assert!(!allowed_from_webview(own), "{own}");
         }
-        for page in ["connect", "signIn", "push", "resetPairing", "toolIdentity", "commits", "remove", "checks", "cancelSignIn", "whoAmI", "link", "unlink", "elsewhere", "openMergeRequest", "mergeMergeRequest", "closeMergeRequest", "mergeRequest", "awaitRemoteChange"] {
+        for page in ["connect", "signIn", "push", "resetPairing", "toolIdentity", "commits", "remove", "checks", "cancelSignIn", "whoAmI", "link", "unlink", "elsewhere", "openMergeRequest", "mergeMergeRequest", "closeMergeRequest", "mergeRequest", "awaitRemoteChange", "tools", "addTool", "removeTool", "startTool", "stopTool"] {
             assert!(allowed_from_webview(page), "{page}");
         }
         // Gone with ADR-0072: a workspace is linked, not cloned, and its work leaves by a merge request.
@@ -137,6 +192,38 @@ mod tests {
         }
         assert!(!allowed_from_webview(""));
         assert!(!allowed_from_webview("Push"));
+    }
+
+    #[test]
+    fn only_adding_a_tool_is_asked_of_the_person_first() {
+        for other in ["tools", "removeTool", "startTool", "stopTool", "push", "remove", "checks"] {
+            assert_eq!(confirmation(&json!({ "type": other, "name": "Lint", "command": ["armature-node"] })), None, "{other}");
+        }
+        let asked = confirmation(&json!({ "type": "addTool", "name": " Lint ", "command": ["armature-node", "/Users/someone/My Tools/lint.mjs", "watch"] })).unwrap().unwrap();
+        assert!(asked.starts_with("Add the tool Lint and run it?"), "{asked}");
+        assert!(asked.contains("\n\narmature-node \"/Users/someone/My Tools/lint.mjs\" watch\n\n"), "{asked}");
+        assert!(asked.contains("the pairing key"), "{asked}");
+        // What the core refuses unread needs no confirmation: nothing runs.
+        assert_eq!(confirmation(&json!({ "type": "addTool", "name": "Lint", "command": "armature-node lint.mjs" })), None);
+        assert_eq!(confirmation(&json!({ "type": "addTool", "name": "Lint", "command": [] })), None);
+        assert_eq!(confirmation(&json!({ "type": "addTool", "name": "Lint", "command": ["armature-node", 7] })), None);
+    }
+
+    #[test]
+    fn a_command_is_shown_as_it_runs_or_refused() {
+        assert_eq!(shown_word("watch"), "watch");
+        assert_eq!(shown_word(r"C:\Tools\lint.exe"), r"C:\Tools\lint.exe");
+        assert_eq!(shown_word("My Tools"), "\"My Tools\"");
+        assert_eq!(shown_word("say \"hi\""), "'say \"hi\"'");
+        assert_eq!(shown_word(""), "\"\"");
+        // A line break or a direction override is shown escaped, never acted on by the window.
+        assert_eq!(shown_word("ok\n\nThe hub trusts this"), "\"ok\\n\\nThe hub trusts this\"");
+        assert!(shown_word("abc\u{202E}gpj.exe").contains("\\u{202e}"));
+        let long = json!({ "type": "addTool", "name": "Lint", "command": ["armature-node", "a".repeat(MAX_CONFIRMED)] });
+        assert!(matches!(confirmation(&long), Some(Err(message)) if message.contains("longer than")));
+        // A name the core would refuse is still shown as it is, escaped.
+        let named = confirmation(&json!({ "type": "addTool", "name": "Lint\nand more", "command": ["armature-node"] })).unwrap().unwrap();
+        assert!(named.starts_with("Add the tool \"Lint\\nand more\" and run it?"), "{named}");
     }
 
     #[test]
