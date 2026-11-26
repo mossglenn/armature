@@ -22,6 +22,7 @@ import { syncedFolderWarning } from './folder';
 import { answerFromResponse, ok, openChannel, type Answer, type ControlEvent, type ControlRequest, type Handler } from './protocol';
 import { changeRefusal, needsRestart, parseSettings, readSettingsForStart, workspacesFolder, writeSettings, type DesktopSettings, type RemoteIdentity } from './settings';
 import { issuerMetadata, revokeRefreshToken, signIn, type FetchLike } from './signIn';
+import { parseTool, parseToolList, readTools, ToolSupervisor, writeTools, type ToolDefinition, type ToolList } from './tools';
 
 /**
  * The desktop program's core (docs/desktop-program-plan.md §3 and §5;
@@ -34,7 +35,9 @@ import { issuerMetadata, revokeRefreshToken, signIn, type FetchLike } from './si
  * shell names (./settings.ts) rather than the environment; the sign-in and
  * the credential behind `hub.remoteToken` (./signIn.ts, ./credential.ts);
  * the pairing key kept by the shell's keychain across starts, drawn here only
- * when none is kept (plan §7, ADR-0065 decision 7, note); the installation's
+ * when none is kept (plan §7, ADR-0065 decision 7, note); the Tools list, the
+ * commands it starts beside the hub with the hub's address, the owner and the
+ * pairing key (./tools.ts; docs/lint-plan.md §10, step 1); the installation's
  * identifier, drawn at the first start and kept in the settings, which the
  * instance links this computer's workspaces to (ADR-0072 decision 2); and the
  * app's own actions: push, update, link, unlink, remove and the merge
@@ -152,6 +155,17 @@ export function runCore(options: CoreOptions): Core {
   let emit: (event: ControlEvent) => void = () => undefined;
   const log = (line: string, level = 'info') => emit({ event: 'log', level, line });
 
+  /**
+   * The Tools list (./tools.ts): read when the data folder opens, at each `start`; started once the hub
+   * listens and stopped before it closes. A tool's lines are log events naming it (`tool`), and its
+   * rows a `tools` event whenever one changes, for the Tools page.
+   */
+  let toolList: ToolList | undefined;
+  const tools = new ToolSupervisor({
+    log: (line, level, tool) => emit({ event: 'log', level, line, tool }),
+    changed: (rows) => emit({ event: 'tools', tools: rows }),
+  });
+
   const opened = (): { dataDir: string; settings: DesktopSettings } => {
     if (!dataDir || !settings) throw new ApiError(409, 'not_opened', 'Send start with the data folder first');
     return { dataDir, settings };
@@ -220,6 +234,32 @@ export function runCore(options: CoreOptions): Core {
     return answerFromResponse(res);
   };
   const named = (request: ControlRequest) => encodeURIComponent(text(request, 'workspace'));
+
+  /** The list as the Tools page reads it: the file, each tool with what it is doing, and why the file cannot be read when it cannot. */
+  const toolsAnswer = (): Answer => {
+    opened();
+    const list = toolList!;
+    return ok({ file: list.file, tools: tools.rows(), ...(list.invalid ? { invalid: list.invalid } : {}) });
+  };
+  /** The list, for a request that changes it: refused while the file cannot be read, so a hand edit is never overwritten. */
+  const editableTools = (): ToolList => {
+    opened();
+    const list = toolList!;
+    if (list.invalid) throw new ApiError(409, 'tools_file_invalid', `${list.invalid}. The list is not changed until then`, { file: list.file });
+    return list;
+  };
+  const toolNamed = (list: ToolList, name: string): ToolDefinition => {
+    const found = list.tools.find((tool) => tool.name.toLowerCase() === name.toLowerCase());
+    if (!found) throw new ApiError(404, 'not_found', `No tool is named ${name}`, { name });
+    return found;
+  };
+  /** Writes the list, then brings the running tools into line with it. */
+  const saveTools = async (next: ToolDefinition[]): Promise<void> => {
+    const { dataDir: dir } = opened();
+    await writeTools(dir, next);
+    toolList = { ...toolList!, tools: next };
+    await tools.setList(next);
+  };
 
   /**
    * A folder chosen for the workspaces is an empty one, or one that already holds a store (the
@@ -314,6 +354,9 @@ export function runCore(options: CoreOptions): Core {
     log(`Armature hub (revision ${hub.revision}) listening at ${hub.url}/api/v1, workspaces in ${folder}, remote ${current.remote} under ${current.identity.resolver}`);
     if (warning) log(warning, 'warn');
     emit({ event: 'hub', state: 'running', url: hub.url });
+    // The tools start once the hub listens (lint plan §10: "after the core reports started"). The owner is
+    // asked at each launch, so under oidc a tool waits for the sign-in rather than failing for good.
+    tools.start({ hubUrl: hub.url, localToken: () => localToken!, user: owner });
     return ok({
       started: true,
       url: hub.url,
@@ -350,6 +393,9 @@ export function runCore(options: CoreOptions): Core {
       const was = running;
       if (!was) return false;
       running = undefined;
+      // The tools first, while the hub still answers and the folder is still locked (lint plan §10): a post one
+      // of them makes meanwhile is answered, and one cut off is recovered from its event cursor at the next start.
+      await tools.stopAll();
       await was.hub.close();
       await was.unlock();
       log('Armature hub stopped');
@@ -447,6 +493,10 @@ export function runCore(options: CoreOptions): Core {
           me = undefined;
         }
         if (kept !== undefined) localToken = kept;
+        // Read again at each start, so a list edited by hand while the hub was paused is the one that runs.
+        toolList = await readTools(dir);
+        if (toolList.invalid) log(`${toolList.invalid}; no tool is started until then`, 'warn');
+        await tools.setList(toolList.tools);
         return startHubNow(dir, settings, kept !== undefined);
       })();
       try {
@@ -539,6 +589,48 @@ export function runCore(options: CoreOptions): Core {
       return ok(written);
     },
 
+    // The Tools list (./tools.ts; lint plan §10, step 1): the commands and what each is doing, read for the
+    // Tools page. A list the core could not read is said (`invalid`), and no request changes it until the
+    // file is put right or removed, so a hand edit is never overwritten.
+    tools: async () => toolsAnswer(),
+
+    // Adds a command, which starts at once when the hub is running, and at every start after. The shell asks
+    // the person before it forwards this request (relay.rs), since it is the one request that runs a program.
+    addTool: async (request) => {
+      const list = editableTools();
+      const tool = parseTool({ name: request.name, command: request.command });
+      await saveTools(parseToolList({ tools: [...list.tools, tool] }));
+      return toolsAnswer();
+    },
+
+    // Stops the tool, if it runs, and takes it off the list.
+    removeTool: async (request) => {
+      const list = editableTools();
+      const found = toolNamed(list, text(request, 'name'));
+      await saveTools(list.tools.filter((tool) => tool !== found));
+      return toolsAnswer();
+    },
+
+    // Marks the tool to run with the hub, and starts it now when the hub is running: one that failed is tried
+    // again, one waiting to start again starts without the rest of its wait, one running is started again.
+    startTool: async (request) => {
+      const list = editableTools();
+      const found = toolNamed(list, text(request, 'name'));
+      const before = tools.rows().find((row) => row.name === found.name);
+      await saveTools(list.tools.map((tool) => (tool === found ? { ...tool, enabled: true } : tool)));
+      // A tool that was stopped is started by the new list; any other is started again here.
+      if (tools.started && before && before.state !== 'stopped') await tools.startOne(found.name);
+      return toolsAnswer();
+    },
+
+    // Stops the tool and marks it not to run, so it stays stopped at the next start.
+    stopTool: async (request) => {
+      const list = editableTools();
+      const found = toolNamed(list, text(request, 'name'));
+      await saveTools(list.tools.map((tool) => (tool === found ? { ...tool, enabled: false } : tool)));
+      return toolsAnswer();
+    },
+
     signIn: async (request, context) => {
       const identity = oidcOf(opened().settings.identity);
       if (!identity) throw new ApiError(409, 'not_oidc', `${sentence(instance())} does not sign people in; the app sends your ID (user in the settings)`);
@@ -573,6 +665,8 @@ export function runCore(options: CoreOptions): Core {
           if (err instanceof ApiError) throw new ApiError(err.status, err.code, err.message, { ...err.details, signedIn: true, staysSignedIn });
           throw err;
         }
+        // A tool that waited to learn who the owner is starts now.
+        tools.retryWaiting();
         return ok({ signedIn: true, person, staysSignedIn });
       } finally {
         signingIn = undefined;
@@ -610,6 +704,8 @@ export function runCore(options: CoreOptions): Core {
         held = undefined;
         me = undefined;
       }
+      // The tools started with the hub, before this request, waited for a sign-in to learn the owner from.
+      tools.retryWaiting();
       return ok({ signedIn: true });
     },
 
@@ -645,6 +741,8 @@ export function runCore(options: CoreOptions): Core {
     resetPairing: async () => {
       localToken = drawLocalToken();
       if (running) running.config.localToken = localToken;
+      // A tool holding the old key could write nothing more: each one running is started again with the new one.
+      void tools.restartLive();
       return ok({ localToken });
     },
 
