@@ -508,6 +508,131 @@ describe('the cycle through the protocol, against a remote under header', () => 
   });
 });
 
+/**
+ * A tool as the Tools list starts one (./tools.ts): it records its start, with the three variables and
+ * whether the folder's lock is there, and the end of its input, with the same, in the file it is given.
+ */
+const PROBE = `
+import { appendFileSync, existsSync } from 'node:fs';
+const [out, lock] = process.argv.slice(2);
+const record = (entry) => appendFileSync(out, JSON.stringify(entry) + '\\n');
+const armature = Object.fromEntries(Object.entries(process.env).filter(([key]) => key.startsWith('ARMATURE_')));
+record({ started: process.pid, armature, locked: existsSync(lock) });
+process.stdin.on('end', () => {
+  record({ ended: process.pid, locked: existsSync(lock) });
+  process.exit(0);
+});
+process.stdin.resume();
+`;
+
+describe('the Tools list (docs/lint-plan.md §10, step 1; §16 for P1)', () => {
+  const readRecords = (file: string) =>
+    existsSync(file) ? readFile(file, 'utf8').then((text) => text.split('\n').filter(Boolean).map((line) => JSON.parse(line) as Record<string, unknown>)) : Promise.resolve([]);
+  const until = async (condition: () => Promise<boolean> | boolean, what: string) => {
+    const deadline = Date.now() + 10_000;
+    while (!(await condition())) {
+      if (Date.now() > deadline) throw new Error(`Timed out waiting for ${what}`);
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+  };
+
+  it('starts a tool once the hub listens, with its address, the owner and the pairing key, and ends it before the lock is released', async () => {
+    const driver = drive();
+    const dataDir = await dataFolder();
+    const port = await freePort();
+    const script = join(dataDir, 'probe.mjs');
+    const out = join(dataDir, 'probe.jsonl');
+    const lock = join(dataDir, 'workspaces', 'lock');
+    await writeFile(script, PROBE);
+    await writeFile(join(dataDir, 'settings.json'), JSON.stringify({ remote: headerRemote.url, identity: { resolver: 'header' }, user: DESIGNER, port }));
+    await writeFile(join(dataDir, 'tools.json'), JSON.stringify({ tools: [{ name: 'Probe', command: ['armature-node', script, out, lock] }] }));
+    expect(await driver.ask('tools')).toMatchObject({ status: 409, body: { error: 'not_opened' } });
+
+    const started = await driver.ask('start', { dataDir });
+    expect(started).toMatchObject({ status: 200, body: { started: true } });
+    await until(async () => (await readRecords(out)).length === 1, 'the tool to start');
+    const [first] = await readRecords(out);
+    expect(first).toMatchObject({
+      armature: { ARMATURE_HUB_URL: started.body!.url, ARMATURE_USER: DESIGNER, ARMATURE_LOCAL_TOKEN: started.body!.localToken },
+      locked: true,
+    });
+    // What a tool does with them: a write to the hub as the owner, the pairing key its authority, as a paired tool's.
+    const write = await fetch(`${started.body!.url}/api/v1/workspace`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Armature-User': DESIGNER, 'Armature-Local-Token': String((first!.armature as Record<string, string>).ARMATURE_LOCAL_TOKEN) },
+      body: JSON.stringify({}),
+    });
+    expect(write.status).not.toBe(403);
+    const listed = await driver.ask('tools');
+    expect(listed).toMatchObject({ status: 200, body: { file: join(dataDir, 'tools.json'), tools: [{ name: 'Probe', enabled: true, state: 'running', pid: first!.started, restarts: 0 }] } });
+    expect(driver.events.some((m) => m.event === 'tools' && (m.tools as Array<{ state: string }>)[0]?.state === 'running')).toBe(true);
+    expect(driver.events.some((m) => m.event === 'log' && m.tool === 'Probe' && String(m.line).startsWith('Probe started'))).toBe(true);
+
+    // Stopped with the hub: its input closed while the lock was still held, and the lock released after.
+    expect(await driver.ask('stop')).toMatchObject({ status: 200, body: { stopped: true } });
+    expect((await readRecords(out))[1]).toEqual({ ended: first!.started, locked: true });
+    expect(existsSync(lock)).toBe(false);
+    expect((await driver.ask('tools')).body).toMatchObject({ tools: [{ name: 'Probe', state: 'stopped', endsWithInput: true }] });
+
+    // Started again with the hub, and ended when the shell's pipe closes.
+    expect((await driver.ask('start', { dataDir, localToken: started.body!.localToken })).status).toBe(200);
+    await until(async () => (await readRecords(out)).length === 3, 'the second start');
+    driver.end();
+    await driver.core.closed;
+    const all = await readRecords(out);
+    expect(all).toHaveLength(4);
+    expect(all[3]).toMatchObject({ ended: all[2]!.started, locked: true });
+    expect(existsSync(lock)).toBe(false);
+  });
+
+  it('adds, stops, starts and removes a tool, keeping the list in its file, and refuses what it could not run', async () => {
+    const driver = drive();
+    const dataDir = await dataFolder();
+    const port = await freePort();
+    const script = join(dataDir, 'probe.mjs');
+    const out = join(dataDir, 'probe.jsonl');
+    await writeFile(script, PROBE);
+    await writeFile(join(dataDir, 'settings.json'), JSON.stringify({ remote: headerRemote.url, identity: { resolver: 'header' }, user: DESIGNER, port }));
+    expect((await driver.ask('start', { dataDir })).status).toBe(200);
+    const file = join(dataDir, 'tools.json');
+    const kept = async () => JSON.parse(await readFile(file, 'utf8')) as { tools: Array<Record<string, unknown>> };
+
+    expect(await driver.ask('tools')).toEqual(expect.objectContaining({ status: 200, body: { file, tools: [] } }));
+    expect(await driver.ask('addTool', { name: 'Lint', command: ['armature-lint', 'watch'] })).toMatchObject({ status: 400, body: { error: 'bad_tool', field: 'command' } });
+    expect(await driver.ask('addTool', { name: '', command: ['armature-node'] })).toMatchObject({ status: 400, body: { error: 'bad_tool', field: 'name' } });
+    // `enabled` is not the page's to send: an added tool runs.
+    const added = await driver.ask('addTool', { name: 'Probe', command: ['armature-node', script, out, 'none'], enabled: false });
+    expect(added).toMatchObject({ status: 200, body: { file, tools: [{ name: 'Probe', enabled: true }] } });
+    expect((await kept()).tools).toEqual([{ name: 'Probe', command: ['armature-node', script, out, 'none'], enabled: true }]);
+    await until(async () => (await readRecords(out)).length === 1, 'the added tool to start');
+    expect(await driver.ask('addTool', { name: 'probe', command: ['armature-node'] })).toMatchObject({ status: 409, body: { error: 'tool_exists', name: 'probe' } });
+
+    expect(await driver.ask('stopTool', { name: 'PROBE' })).toMatchObject({ status: 200, body: { tools: [{ name: 'Probe', enabled: false, state: 'stopped' }] } });
+    expect((await readRecords(out))[1]).toMatchObject({ ended: expect.any(Number) });
+    expect((await kept()).tools[0]).toMatchObject({ enabled: false });
+    expect(await driver.ask('startTool', { name: 'Probe' })).toMatchObject({ status: 200, body: { tools: [{ name: 'Probe', enabled: true }] } });
+    await until(async () => (await readRecords(out)).length === 3, 'the tool to start again');
+    expect(await driver.ask('startTool', { name: 'Nothing' })).toMatchObject({ status: 404, body: { error: 'not_found', name: 'Nothing' } });
+    expect(await driver.ask('removeTool', {})).toMatchObject({ status: 400, body: { error: 'bad_request', field: 'name' } });
+    expect(await driver.ask('removeTool', { name: 'Probe' })).toMatchObject({ status: 200, body: { tools: [] } });
+    expect((await readRecords(out))[3]).toMatchObject({ ended: expect.any(Number) });
+    expect((await kept()).tools).toEqual([]);
+
+    // A list edited by hand into something the core cannot read is said, and not changed, from the next start.
+    expect((await driver.ask('stop')).status).toBe(200);
+    await writeFile(file, '{ "tools": [ { "name": "Lint", "command": ["lint"] } ] }');
+    expect((await driver.ask('start', { dataDir })).status).toBe(200);
+    const faulty = await driver.ask('tools');
+    expect(faulty.body).toMatchObject({ tools: [] });
+    expect(String(faulty.body!.invalid)).toContain('full path');
+    expect(driver.events.some((m) => m.event === 'log' && m.level === 'warn' && /no tool is started until then/.test(String(m.line)))).toBe(true);
+    expect(await driver.ask('addTool', { name: 'Probe', command: ['armature-node', script] })).toMatchObject({ status: 409, body: { error: 'tools_file_invalid', file } });
+    expect(await readFile(file, 'utf8')).toContain('"lint"');
+    driver.end();
+    await driver.core.closed;
+  });
+});
+
 describe("a faulty settings file does not keep the program from starting (the 2026-11-09 review's C12)", () => {
   it('starts on what it could read, says the rest in the log, and keeps its folder to the person', async () => {
     const driver = drive();
@@ -924,6 +1049,19 @@ describe('the fake core answers as the core does (the 2026-11-09 review’s D8)'
     ['checks', { set: { requirements: [{ check: 'lint/mine' }, { check: 'lint/mine' }] } }],
     ['checks', { set: { requirements: [{ check: 'lint/mine', level: 'Advisory' }] } }],
     ['checks', { set: { requirements: [] } }],
+    // The Tools list: a program that is not there is still listed (its row says it could not start), and each refusal is the core's.
+    ['tools'],
+    ['addTool', { name: '', command: [] }],
+    ['addTool', { name: 'Probe', command: [] }],
+    ['addTool', { name: 'Probe', command: ['probe', 'watch'] }],
+    ['addTool', { name: 'Probe', command: ['/nonexistent/armature-probe', 'watch'] }],
+    ['addTool', { name: 'probe', command: ['/nonexistent/armature-probe'] }],
+    ['stopTool', { name: 'Probe' }],
+    ['startTool', { name: 'Probe' }],
+    ['startTool', { name: 'Nothing' }],
+    ['stopTool', {}],
+    ['removeTool', { name: 'Probe' }],
+    ['removeTool', { name: 'Probe' }],
     ['status', { workspace: 'nothing-here' }],
     ['push', { workspace: 'nothing-here' }],
     ['bringIn', { workspace: 'nothing-here' }],
