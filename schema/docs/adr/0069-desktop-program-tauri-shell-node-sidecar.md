@@ -84,6 +84,15 @@ ADR-0065 decision 7 carries a dated note of the same day for the local token kep
 > are unchanged. Rehearsed with a debug build on the Mac only; the Mac then updated from 0.1.4
 > through the channel (`docs/desktop-program-plan.md` §14 step 5).
 
+> **Note (2026-11-26):** the Tools list (`docs/lint-plan.md` §10, step 1; the plan's §14 step 5b),
+> built on `phase-8/desktop-tools-list`, in no release yet. The core starts the commands the person
+> adds as its own children, each with a pipe on its standard input, so decision 4's rule reaches
+> them: a shell killed outright ends the core, and the core's end closes every tool's pipe. One
+> addition to decision 1's relaying: a page's `addTool` is forwarded only after the person confirms
+> the command in a window the shell draws (`relay::confirmation`, `tauri-plugin-dialog` used from
+> Rust, its commands granted to no page), since it is the one request that makes the core run a
+> program. The shell decides nothing about the tool; the core checks the command and keeps the list.
+
 ## Context
 
 A workspace hub is the API in a second role on a person's machine (ADR-0065). Until now its hosts
