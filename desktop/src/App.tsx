@@ -10,10 +10,11 @@ import { Log } from '@/pages/Log';
 import { Pairing } from '@/pages/Pairing';
 import { Settings } from '@/pages/Settings';
 import { SignIn } from '@/pages/SignIn';
+import { Tools } from '@/pages/Tools';
 import { Workspace } from '@/pages/Workspace';
 import { Workspaces } from '@/pages/Workspaces';
 
-type Page = { name: 'connect' } | { name: 'signIn' } | { name: 'workspaces'; notice?: string } | { name: 'workspace'; branch: string } | { name: 'pairing' } | { name: 'settings' } | { name: 'log' };
+type Page = { name: 'connect' } | { name: 'signIn' } | { name: 'workspaces'; notice?: string } | { name: 'workspace'; branch: string } | { name: 'pairing' } | { name: 'tools' } | { name: 'settings' } | { name: 'log' };
 
 /** Where the program opens (docs/desktop-program-plan.md §4, in the order a person meets the pages). */
 function firstPage(state: ShellState): Page {
@@ -34,8 +35,8 @@ function hubLine(state?: ShellState): string {
 }
 
 /**
- * The program's window: the seven pages of docs/desktop-program-plan.md §4 behind a sidebar, which
- * also says what the hub is doing and pauses or resumes it, as the tray does. An `armature://connect`
+ * The program's window: the pages of docs/desktop-program-plan.md §4 behind a sidebar (the Tools page
+ * since P1, docs/lint-plan.md §10), which also says what the hub is doing and pauses or resumes it, as the tray does. An `armature://connect`
  * link opens the connect page with its address filled in.
  */
 export function App({ backend }: { backend: Backend }) {
@@ -77,6 +78,7 @@ export function App({ backend }: { backend: Backend }) {
     { page: { name: 'workspaces' }, label: 'Workspaces', shown: connected },
     { page: { name: 'signIn' }, label: 'Sign in', shown: connected && oidc },
     { page: { name: 'pairing' }, label: 'Pairing', shown: true },
+    { page: { name: 'tools' }, label: 'Tools', shown: true },
     { page: { name: 'settings' }, label: 'Settings', shown: true },
     { page: { name: 'log' }, label: 'Diagnostics', shown: true },
     { page: { name: 'connect' }, label: 'Connect', shown: !connected },
@@ -168,6 +170,7 @@ export function App({ backend }: { backend: Backend }) {
         {page?.name === 'workspaces' && <Workspaces backend={backend} notice={page.notice} open={(branch) => go({ name: 'workspace', branch })} />}
         {page?.name === 'workspace' && <Workspace key={page.branch} backend={backend} branch={page.branch} back={(notice) => go({ name: 'workspaces', notice })} />}
         {page?.name === 'pairing' && <Pairing backend={backend} state={state} />}
+        {page?.name === 'tools' && <Tools backend={backend} state={state} />}
         {page?.name === 'settings' && <Settings backend={backend} state={state} connect={() => go({ name: 'connect' })} signedOut={(said) => go({ name: 'signIn' }, said)} />}
         {page?.name === 'log' && <Log backend={backend} state={state} />}
       </main>

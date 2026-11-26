@@ -1,5 +1,5 @@
 /**
- * The seven pages (docs/desktop-program-plan.md §4) in Chromium against the fake core, which answers
+ * The pages (docs/desktop-program-plan.md §4; the Tools page since P1, docs/lint-plan.md §10) in Chromium against the fake core, which answers
  * with the real core's shapes and refusal codes (src/lib/fakeCore.ts). `?scenario=` picks where the
  * program starts. Each test is a path a person takes, with the refusals they meet along it.
  */
@@ -861,6 +861,91 @@ test.describe('removing a workspace', () => {
     await page.getByLabel('Remove', { exact: true }).getByRole('button', { name: 'Remove…', exact: true }).click();
     await page.getByRole('group', { name: 'Confirm the removal' }).getByRole('button', { name: 'Remove', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Its branch was deleted on hub.example.test, since its parent has all of it.');
+  });
+});
+
+test.describe('tools', () => {
+  test('a tool is added from a typed command, shown running with its words, stopped, started and removed after a confirmation', async ({ page }) => {
+    await open(page, 'header');
+    await nav(page, 'Tools').click();
+    await expect(page.getByRole('heading', { name: 'Tools' })).toBeVisible();
+    await expect(page.getByText('No tools yet. Add one below.')).toBeVisible();
+
+    const form = page.getByRole('form', { name: 'Add a tool' });
+    await form.getByRole('textbox', { name: 'Name' }).fill('Lint');
+    // A bare name is refused by the core: it has no search path to find the program on.
+    await form.getByRole('textbox', { name: 'Command' }).fill('armature-lint watch');
+    await form.getByRole('button', { name: 'Add the tool' }).click();
+    await expect(page.getByRole('alert')).toContainText('full path of the program');
+    await expect(page.getByRole('alert')).toContainText('400 bad_tool');
+
+    // The words as they will be given, a quoted one kept whole; a quote left open is said before anything is sent.
+    await form.getByRole('textbox', { name: 'Command' }).fill('armature-node "/Users/someone/My Tools/armature-lint.mjs');
+    await expect(form.getByText('A double quote is not closed')).toBeVisible();
+    await expect(form.getByRole('button', { name: 'Add the tool' })).toBeDisabled();
+    await form.getByRole('textbox', { name: 'Command' }).fill('armature-node "/Users/someone/My Tools/armature-lint.mjs" watch');
+    await expect(form.getByLabel("The command's words")).toContainText('Runs armature-node with 2 arguments: /Users/someone/My Tools/armature-lint.mjs watch');
+    await form.getByRole('button', { name: 'Add the tool' }).click();
+
+    const row = page.getByRole('list', { name: 'Tools' }).getByRole('listitem', { name: 'Lint' });
+    await expect(row).toContainText('Running');
+    await expect(row).toContainText('armature-node "/Users/someone/My Tools/armature-lint.mjs" watch');
+    await expect(row).toContainText(/Running since .* \(process 4242\)/);
+    await expect(form.getByRole('textbox', { name: 'Name' })).toHaveValue('');
+
+    // A second tool by the same name, whatever its case, is refused.
+    await form.getByRole('textbox', { name: 'Name' }).fill('lint');
+    await form.getByRole('textbox', { name: 'Command' }).fill('/usr/local/bin/other');
+    await form.getByRole('button', { name: 'Add the tool' }).click();
+    await expect(page.getByRole('alert')).toContainText('409 tool_exists');
+
+    await row.getByRole('button', { name: 'Stop' }).click();
+    await expect(row).toContainText('Stopped');
+    await expect(row).toContainText('Stopped by you; it stays stopped until you start it.');
+    await row.getByRole('button', { name: 'Start' }).click();
+    await expect(row).toContainText('Running');
+
+    await row.getByRole('button', { name: 'Remove…' }).click();
+    await row.getByRole('group', { name: 'Confirm removing Lint' }).getByRole('button', { name: 'Cancel' }).click();
+    await expect(row).toBeVisible();
+    await row.getByRole('button', { name: 'Remove…' }).click();
+    await row.getByRole('group', { name: 'Confirm removing Lint' }).getByRole('button', { name: 'Remove' }).click();
+    await expect(page.getByText('No tools yet. Add one below.')).toBeVisible();
+  });
+
+  test('a tool that ends is said with its wait, one that cannot start is tried again when asked, and one that ignored its input is warned of', async ({ page }) => {
+    await open(page, 'tools');
+    await nav(page, 'Tools').click();
+    const row = page.getByRole('list', { name: 'Tools' }).getByRole('listitem', { name: 'Lint' });
+    await expect(row).toContainText('Running');
+
+    await page.evaluate(() => (window as unknown as { __fakeCore: { toolEnds: (name: string) => void } }).__fakeCore.toolEnds('Lint'));
+    await expect(row).toContainText('Starting again soon');
+    await expect(row).toContainText(/Lint ended by itself with exit code 1\. It starts again at .*, after 2 ends in a row\./);
+    await row.getByRole('button', { name: 'Start now' }).click();
+    await expect(row).toContainText('Running');
+
+    await page.evaluate(() => (window as unknown as { __fakeCore: { toolFails: (name: string) => void } }).__fakeCore.toolFails('Lint'));
+    await expect(row).toContainText('Could not start');
+    await expect(row).toContainText('there is no program at armature-node');
+    await row.getByRole('button', { name: 'Try again' }).click();
+    await expect(row).toContainText('Running');
+
+    await page.evaluate(() => (window as unknown as { __fakeCore: { toolIgnoresItsInput: (name: string) => void } }).__fakeCore.toolIgnoresItsInput('Lint'));
+    await expect(row).toContainText('did not end when the app closed its input');
+  });
+
+  test('with the hub paused no tool runs, and they run again when it resumes', async ({ page }) => {
+    await open(page, 'tools');
+    await nav(page, 'Tools').click();
+    const row = page.getByRole('list', { name: 'Tools' }).getByRole('listitem', { name: 'Lint' });
+    await expect(row).toContainText('Running');
+    await page.getByRole('button', { name: 'Pause the hub' }).click();
+    await expect(page.getByText('The hub is paused, so no tool runs.')).toBeVisible();
+    await expect(row).toContainText('Stopped');
+    await expect(row).toContainText('Starts when the hub runs.');
+    await page.getByRole('button', { name: 'Resume the hub' }).click();
+    await expect(row).toContainText('Running');
   });
 });
 
