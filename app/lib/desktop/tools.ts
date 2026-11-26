@@ -440,6 +440,9 @@ export class ToolSupervisor {
     p.child = child;
     p.state = 'running';
     let spawned = false;
+    // Settled by the exit, or by a start that failed, after which no exit comes: a stop meanwhile need not wait its whole grace (the review of 2026-11-26).
+    let settle: () => void = () => undefined;
+    p.exited = new Promise<void>((resolve) => (settle = resolve));
     child.once('spawn', () => {
       spawned = true;
       if (p.generation !== generation) return;
@@ -450,7 +453,9 @@ export class ToolSupervisor {
     });
     child.once('error', (err) => {
       // After the spawn an 'error' is a failed kill or write, which the exit settles; before it, the program could not be started.
-      if (!spawned && p.generation === generation) this.failed(name, p, file, err);
+      if (spawned) return;
+      settle();
+      if (p.generation === generation) this.failed(name, p, file, err);
     });
     // The tool may end with its input still open to it, and a write never comes; a closed pipe is not the core's failure.
     child.stdin?.on('error', () => undefined);
@@ -460,9 +465,9 @@ export class ToolSupervisor {
       lines.on('line', (line) => this.line(name, p, line));
       stream.on('error', () => undefined);
     }
-    p.exited = new Promise<void>((resolve) => {
+    {
       child.once('exit', (code, signal) => {
-        resolve();
+        settle();
         if (p.generation !== generation || p.ending) return;
         if (!spawned) return;
         const ranFor = this.now() - (p.startedAt ?? this.now());
@@ -478,7 +483,7 @@ export class ToolSupervisor {
         this.wait(name, p, `${name} ended by itself ${ending(code, signal)}`);
         this.announce();
       });
-    });
+    }
     this.announce();
   }
 

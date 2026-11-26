@@ -253,6 +253,16 @@ export function runCore(options: CoreOptions): Core {
     if (!found) throw new ApiError(404, 'not_found', `No tool is named ${name}`, { name });
     return found;
   };
+  /**
+   * The changes to the list, one at a time: requests run concurrently, and two changes made together
+   * each from the list as it stood would leave only the later one (the review of 2026-11-26).
+   */
+  let changingTools: Promise<unknown> = Promise.resolve();
+  const oneAtATime = <T>(work: () => Promise<T>): Promise<T> => {
+    const run = changingTools.then(work);
+    changingTools = run.catch(() => undefined);
+    return run;
+  };
   /** Writes the list, then brings the running tools into line with it. */
   const saveTools = async (next: ToolDefinition[]): Promise<void> => {
     const { dataDir: dir } = opened();
@@ -596,40 +606,44 @@ export function runCore(options: CoreOptions): Core {
 
     // Adds a command, which starts at once when the hub is running, and at every start after. The shell asks
     // the person before it forwards this request (relay.rs), since it is the one request that runs a program.
-    addTool: async (request) => {
-      const list = editableTools();
-      const tool = parseTool({ name: request.name, command: request.command });
-      await saveTools(parseToolList({ tools: [...list.tools, tool] }));
-      return toolsAnswer();
-    },
+    addTool: (request) =>
+      oneAtATime(async () => {
+        const list = editableTools();
+        const tool = parseTool({ name: request.name, command: request.command });
+        await saveTools(parseToolList({ tools: [...list.tools, tool] }));
+        return toolsAnswer();
+      }),
 
     // Stops the tool, if it runs, and takes it off the list.
-    removeTool: async (request) => {
-      const list = editableTools();
-      const found = toolNamed(list, text(request, 'name'));
-      await saveTools(list.tools.filter((tool) => tool !== found));
-      return toolsAnswer();
-    },
+    removeTool: (request) =>
+      oneAtATime(async () => {
+        const list = editableTools();
+        const found = toolNamed(list, text(request, 'name'));
+        await saveTools(list.tools.filter((tool) => tool !== found));
+        return toolsAnswer();
+      }),
 
     // Marks the tool to run with the hub, and starts it now when the hub is running: one that failed is tried
     // again, one waiting to start again starts without the rest of its wait, one running is started again.
-    startTool: async (request) => {
-      const list = editableTools();
-      const found = toolNamed(list, text(request, 'name'));
-      const before = tools.rows().find((row) => row.name === found.name);
-      await saveTools(list.tools.map((tool) => (tool === found ? { ...tool, enabled: true } : tool)));
-      // A tool that was stopped is started by the new list; any other is started again here.
-      if (tools.started && before && before.state !== 'stopped') await tools.startOne(found.name);
-      return toolsAnswer();
-    },
+    startTool: (request) =>
+      oneAtATime(async () => {
+        const list = editableTools();
+        const found = toolNamed(list, text(request, 'name'));
+        const before = tools.rows().find((row) => row.name === found.name);
+        await saveTools(list.tools.map((tool) => (tool === found ? { ...tool, enabled: true } : tool)));
+        // A tool that was stopped is started by the new list; any other is started again here.
+        if (tools.started && before && before.state !== 'stopped') await tools.startOne(found.name);
+        return toolsAnswer();
+      }),
 
     // Stops the tool and marks it not to run, so it stays stopped at the next start.
-    stopTool: async (request) => {
-      const list = editableTools();
-      const found = toolNamed(list, text(request, 'name'));
-      await saveTools(list.tools.map((tool) => (tool === found ? { ...tool, enabled: false } : tool)));
-      return toolsAnswer();
-    },
+    stopTool: (request) =>
+      oneAtATime(async () => {
+        const list = editableTools();
+        const found = toolNamed(list, text(request, 'name'));
+        await saveTools(list.tools.map((tool) => (tool === found ? { ...tool, enabled: false } : tool)));
+        return toolsAnswer();
+      }),
 
     signIn: async (request, context) => {
       const identity = oidcOf(opened().settings.identity);

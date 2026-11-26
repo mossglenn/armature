@@ -606,6 +606,12 @@ describe('the Tools list (docs/lint-plan.md §10, step 1; §16 for P1)', () => {
     expect((await kept()).tools).toEqual([{ name: 'Probe', command: ['armature-node', script, out, 'none'], enabled: true }]);
     await until(async () => (await readRecords(out)).length === 1, 'the added tool to start');
     expect(await driver.ask('addTool', { name: 'probe', command: ['armature-node'] })).toMatchObject({ status: 409, body: { error: 'tool_exists', name: 'probe' } });
+    // Two changes sent together are made one after the other, so neither is lost (the review of 2026-11-26).
+    const missing = join(dataDir, 'no-such-program');
+    await Promise.all([driver.ask('addTool', { name: 'A', command: [missing] }), driver.ask('addTool', { name: 'B', command: [missing] })]);
+    expect((await kept()).tools.map((tool) => tool.name)).toEqual(['Probe', 'A', 'B']);
+    await Promise.all([driver.ask('removeTool', { name: 'A' }), driver.ask('removeTool', { name: 'B' })]);
+    expect((await kept()).tools.map((tool) => tool.name)).toEqual(['Probe']);
 
     expect(await driver.ask('stopTool', { name: 'PROBE' })).toMatchObject({ status: 200, body: { tools: [{ name: 'Probe', enabled: false, state: 'stopped' }] } });
     expect((await readRecords(out))[1]).toMatchObject({ ended: expect.any(Number) });
