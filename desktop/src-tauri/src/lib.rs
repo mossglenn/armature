@@ -27,6 +27,17 @@ async fn core_request(app: AppHandle, request: Value) -> Result<Value, String> {
     if !relay::allowed_from_webview(&request_type) {
         return Ok(json!({ "status": 403, "body": { "error": "shell_only", "message": format!("{request_type} is the shell's own request, not a page's") } }));
     }
+    // A command for the Tools list runs with the person's authority: they confirm it in the shell's own window first.
+    match relay::confirmation(&request) {
+        Some(Err(message)) => return Ok(json!({ "status": 400, "body": { "error": "bad_tool", "field": "command", "message": message } })),
+        Some(Ok(text)) => {
+            if !confirmed(&app, text).await {
+                core::say(&app, "info", "A tool was not added: the command was not confirmed");
+                return Ok(json!({ "status": 409, "body": { "error": "not_confirmed", "message": "The tool was not added, since you did not confirm the command" } }));
+            }
+        }
+        None => {}
+    }
     let mut reply = core::ask(&app, request).await?;
     // A keychain that refused what the reply implies (the sign-in removed, the new pairing key
     // kept) is said in the reply, so the page tells the person rather than only the log.
@@ -36,6 +47,22 @@ async fn core_request(app: AppHandle, request: Value) -> Result<Value, String> {
         }
     }
     Ok(reply)
+}
+
+/// Asks the person in a window of the shell's own, which no page can draw or answer, and waits for
+/// the answer; a window closed without one is a no.
+async fn confirmed(app: &AppHandle, text: String) -> bool {
+    use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog()
+        .message(text)
+        .title("Add a tool")
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::OkCancelCustom("Add and run".to_string(), "Cancel".to_string()))
+        .show(move |yes| {
+            let _ = tx.send(yes);
+        });
+    rx.await.unwrap_or(false)
 }
 
 /// The latest log lines, for a log page opened after them.
@@ -122,6 +149,9 @@ pub fn run() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_opener::init())
+        // Used from Rust alone, to confirm a tool before it is added (relay::confirmation); the webview's
+        // capabilities grant none of its commands, so no page opens a dialog.
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec![login::HIDDEN])))
         .manage(Core::default())
