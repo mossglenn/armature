@@ -69,7 +69,7 @@ app/app/                   # The viewer: page.tsx (modules), coverage/[moduleId]
 app/e2e/                   # The browser smoke tests (Playwright): graph.spec.ts, connect.spec.ts; CI's viewer job
 app/lib/viewer.ts          # The viewer's client of the hub (ARMATURE_HUB_URL; viewerToken.ts its credential under oidc); hub.ts starts the API on a port; envLocal.ts reads .env.local; workspaceFolder.ts is the host side of a workspace hub's folder (records, store files, the lock)
 app/lib/graph/             # The Design Graph's pure modules (no React, no DOM), each tested; stages.ts is the visual language as data
-app/lib/desktop/           # The desktop core's modules: protocol.ts (JSON lines, a reply as the route's), settings.ts (the file is the core's), checks.ts (checks.json's one writer), folder.ts (the synced-folder warning), signIn.ts (PKCE on loopback), credential.ts (hub.remoteToken), core.ts (the requests)
+app/lib/desktop/           # The desktop core's modules, each named in desktop/README.md ("The core"): core.ts the requests, tools.ts the Tools list
 app/lib/operator/          # check.ts (the engine over a whole branch), repair.ts (every repair a marked commit through a transient branch)
 app/lib/api/               # The Armature API, the Hono app (app.ts, basePath /api/v1; never imports from next)
   config.ts, role.ts       #   HubConfig per request (createApp, storeFor), the only env reader; remote_only

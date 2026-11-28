@@ -6,6 +6,40 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-11-26 to 28 (the desktop program's Tools list, P1; PR #208)
+
+**Where things stood at the close.** **Phase 8, 2026-11-28; `main` at `c2c64e1`, client revision 2026-11-25.** The desktop program's Tools list, P1, is on `main` (PR #208; `docs/lint-plan.md` §10 step 1 and its §15 note of 2026-11-26; the desktop plan's §14 step 5b), in no release yet: the person adds a command on a Tools page, confirmed in a window the shell draws, and the core starts it once the hub listens with `ARMATURE_HUB_URL`, `ARMATURE_USER` and `ARMATURE_LOCAL_TOKEN`, starts it again after a growing wait, and stops it before the hub by closing its standard input. Its real-program rehearsal belongs to Armature Desktop 0.2.1 (item 50). **Next: Amos's call between Lint's L3 (item 51), Armature Desktop 0.2.1 (item 50) and the A4L note (M0, item 52).**
+
+### Done
+
+- **The core** (`app/lib/desktop/tools.ts`, wired in `core.ts`): `tools.json` in the data folder (`parseTool`, `parseToolList`, `readTools`, `writeTools`; 400 `bad_tool`, 409 `tool_exists`, 409 `tools_file_invalid`), `ToolSupervisor` (backoff 1 s doubling to 60 s, reset after 60 s running; a stop closes input, terminates after 2 s, kills after 1 s more, inside the shell's 5 s; lines cut at 2,000 characters and 600 a minute; `endsWithInput` on the row), the requests `tools`, `addTool`, `removeTool`, `startTool`, `stopTool`, run one at a time; tools restarted on a reset pairing key, retried on sign-in.
+- **Tests:** `tools.test.ts` (12, over real processes: good, crashing, deaf, chatty, missing), `core.test.ts` (a tool started after the hub listens and its input ending while the lock is held; the list's requests and refusals; concurrent adds and removes; the fake core's parity script), `bundle.test.ts` (the tool's environment the three variables only; no tool left after the core is killed outright), in the files config on Windows too.
+- **The shell and pages:** the five requests in `relay.rs`'s `WEBVIEW_REQUESTS`, `relay::confirmation` (control, direction and line-separator characters escaped, a command over 2,000 characters refused), the dialog from Rust (`tauri-plugin-dialog`; declined is 409 `not_confirmed`); `desktop/src/pages/Tools.tsx`, `src/lib/command.ts`, the fake core's list and `tools` scenario, three Playwright tests.
+- **Documents:** the Lint plan's status and §15 note, the desktop plan (§4 5b, §7, §13, §14 step 5b, question 11), `docs/desktop-program.md` "Tools the app starts", `desktop/README.md` (which now lists the core's modules, moved out of CLAUDE.md's map to make room for `tools.ts`), the README, the explainer, the coverage map's status text, the workspace hub plan's #175 row, the Storyline plan, ADR-0069's note of 2026-11-26.
+- **Verification:** the app's suite (836), the store-free suites, `cargo test` and clippy, Playwright (55), the vocabulary and budgets; the bundled core with Lint's real `watch` as a tool, started 1 ms after the hub reported listening and ended 12 ms after the core's input closed. CI green on the pull request and on `main`.
+
+### Session notes
+
+- Amos gave several unattended hours and asked for a well-defined task; P1 was chosen, then built on its branch with his leave to commit there; pushed, opened and merged on "push the branch, open the PR, the confirm and merge".
+- A cold review by a subagent found nothing serious; three minor findings fixed (two list changes at once could lose one, now serialized with a regression test that fails without it; a failed start left a stop waiting; U+2028 and U+2029 unescaped in the confirmation).
+- CI's first Windows run failed two `bundle.test.ts` cases, both libuv's doing, fixed before the merge (below).
+- `CLAUDE.md` was at its budget to the byte; the core's module list moved to `desktop/README.md` and the map points there.
+
+### Facts from 2026-11-26 to 28 worth keeping
+
+- On Windows libuv starts every child in a job object with `KILL_ON_JOB_CLOSE`, so a core ended outright takes every tool at once, one that ignores its input too, and none finishes what it was doing; elsewhere a tool ends by its own rule when its pipe closes. Home: `tools.ts`'s header, `bundle.test.ts` (asserts each system's way), `docs/desktop-program.md`, the Lint plan's §15 note, ADR-0069's note.
+- On Windows libuv gives a child its required variables (`PATH`, `TEMP`, `USERPROFILE` and eight more) from its parent when the given environment lacks them; a core started from Node passes the parent's on, a core started by the Rust shell does not. Home: `bundle.test.ts`'s `LIBUV_REQUIRED`.
+- The core has no `PATH` (the shell's `KEPT_ENVIRONMENT`), so a tool's command is `armature-node` or an absolute path. Home: `tools.ts`, the Lint plan's §15 note.
+- Lint's `watch` against a hub with no workspace yet logs `404 unknown_ref` and retries with growing waits rather than waiting quietly. Home: item 51.
+- No `client-changes.md` entry: the launched tool's three variables were already promised there (the pairing entry), so the Tools list keeps a promise rather than making a change.
+
+### Decisions taken
+
+- The building choices, all open to overrule, in `docs/lint-plan.md` §15, note of 2026-11-26: a command begins with `armature-node` or an absolute path; adding one is confirmed in the shell's own window (`tauri-plugin-dialog`, a new dependency, from Rust only); at most 20 tools; the supervisor's numbers above; the tool's environment the core's own minus `ARMATURE_*` plus the three; the list's changes serialized.
+- CLAUDE.md's `app/lib/desktop/` row points to `desktop/README.md` for the module list (2026-11-28, Amos, at the session close).
+
+---
+
 ## 2026-11-25 (Lint's step L2; the event feed tells a change to `checks.json`; PRs #206, #207; armature-lint PRs #2, #3)
 
 **Where things stood at the close.** **Phase 8, 2026-11-25; `main` at `90c4002`, client revision 2026-11-25.** Lint is built through its step L2 in `mossglenn/armature-lint` (its PRs #2 and #3, `main` at `38008f7`): `armature-lint watch` beside a workspace hub and `armature-lint serve` beside a remote post the check runs the push and merge gates read (item 51), and Armature's documents follow (PR #206). On a workspace hub the event feed now tells a change to `checks.json` as `requirement.changed` with `personal` (PR #207; revision 2026-11-25, workspace hubs only; ADR-0070's note of that day), so `watch` no longer polls a hub that serves it. The ICICLE demonstration's take is done (item 49). Issues #169 and #170, S10 and the core's wake for `checks.json` are on `main` in no release yet (item 50). **Next: Amos's call between P1, the desktop program's Tools list that starts `watch` (item 18); Lint's L3 (item 51); Armature Desktop 0.2.1 (item 50); and the note to the A4L team (M0, item 52).**
