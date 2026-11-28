@@ -87,7 +87,9 @@ ADR-0065 decision 7 carries a dated note of the same day for the local token kep
 > **Note (2026-11-26):** the Tools list (`docs/lint-plan.md` §10, step 1; the plan's §14 step 5b),
 > built on `phase-8/desktop-tools-list`, in no release yet. The core starts the commands the person
 > adds as its own children, each with a pipe on its standard input, so decision 4's rule reaches
-> them: a shell killed outright ends the core, and the core's end closes every tool's pipe. One
+> them: a shell killed outright ends the core, and the core's end closes every tool's pipe (on
+> Windows the system ends every tool at once instead, since libuv starts each child in a job object
+> killed with the core; CI's first Windows run of the suite, 2026-11-28). One
 > addition to decision 1's relaying: a page's `addTool` is forwarded only after the person confirms
 > the command in a window the shell draws (`relay::confirmation`, `tauri-plugin-dialog` used from
 > Rust, its commands granted to no page), since it is the one request that makes the core run a

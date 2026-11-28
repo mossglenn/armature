@@ -32,7 +32,11 @@ import { writeWhole } from '../workspaceFolder';
  *   the rule ends with it, wherever the chain is cut. A tool that does not
  *   end within `inputMs` of its input closing is ended by force, and its row
  *   says so from then on (`endsWithInput: false`), since a kill of the shell
- *   would leave it running.
+ *   would leave it running. On Windows the system goes further: libuv starts
+ *   every child in a job object that kills its processes when the core ends
+ *   (`KILL_ON_JOB_CLOSE`), so a core ended outright takes every tool with it
+ *   at once, one that ignores its input too, and none has a moment to finish
+ *   (bundle.test.ts asserts both systems' ways).
  * - **JavaScript tools run on the program's Node.** A command whose first
  *   word is `armature-node` runs on the Node the core runs on, the
  *   `armature-node` the program ships, signed with it. Any other first word

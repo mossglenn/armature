@@ -107,7 +107,7 @@ Add only a command you would run yourself. A tool the app starts can do whatever
 
 Each tool's row says what it is doing. **Running** shows since when. **Starting again soon** means it ended by itself: the app starts it again after a wait that grows each time, up to a minute, and **Start now** skips the wait. **Could not start** means there is no program at that path, or this account may not run it; correct the command, or choose **Try again** once the program is there. **Stop** stops a tool until you start it again, the next time the app starts too. **Remove…** stops it and takes it off the list, once you confirm. What a tool writes is on the **Diagnostics** page, each line under the tool's name.
 
-A tool should end when its input closes. That is how the app stops it, and how it ends even when the app itself is ended outright. A tool that does not end that way is ended by force, and its row then says that it may outlive the app.
+A tool should end when its input closes. That is how the app stops it, and how it ends even when the app itself is ended outright. A tool that does not end that way is ended by force, and its row then says that it may outlive the app. On Windows, an app ended outright takes every tool with it at once, whether or not the tool keeps that rule, so a tool there has no moment to finish what it was writing.
 
 The list is kept in `tools.json` in the app's data folder. If that file is edited into something the app cannot read, no tool runs and the page says where the problem is, until the file is put right or removed.
 
