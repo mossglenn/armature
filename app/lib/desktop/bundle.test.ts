@@ -231,6 +231,13 @@ process.stdin.resume();
     for (let i = 0; i < 100 && !existsSync(out); i++) await new Promise((resolve) => setTimeout(resolve, 20));
     return { core, started, pid, out };
   };
+  /**
+   * On Windows, libuv gives every child it starts these variables, from its parent's own when the `env` it is
+   * handed lacks them (`required_vars` in libuv's src/win/process.c). This suite starts the core from Node, so the
+   * core holds the runner's and hands them on; the shell is Rust, whose cleared environment has no such rule, so in
+   * the program they come only from what the shell kept. Neither way do they carry a credential.
+   */
+  const LIBUV_REQUIRED = new Set(['HOMEDRIVE', 'HOMEPATH', 'LOGONSERVER', 'PATH', 'SYSTEMDRIVE', 'SYSTEMROOT', 'TEMP', 'USERDOMAIN', 'USERNAME', 'USERPROFILE', 'WINDIR']);
   const gone = async (pid: number) => {
     for (let i = 0; i < 250; i++) {
       try {
@@ -248,23 +255,35 @@ process.stdin.resume();
     const [record] = (await readFile(out, 'utf8')).split('\n').filter(Boolean).map((line) => JSON.parse(line) as { started: number; env: Record<string, string> });
     expect(record!.started).toBe(pid);
     const { localToken, url } = started.body as { localToken: string; url: string };
-    // The core's environment is what the shell kept (here, nothing but Windows' SystemRoot), and the tool's is that and the three.
-    // macOS's own `__CF_USER_TEXT_ENCODING`, which the system sets in every process it starts, is no one's to give or withhold.
-    const env = Object.fromEntries(Object.entries(record!.env).filter(([key]) => key !== 'SystemRoot' && !key.startsWith('__CF_')));
+    // The core's environment is what the shell kept (here, nothing but what the system adds), and the tool's is that and the three.
+    // macOS's own `__CF_USER_TEXT_ENCODING`, which the system sets in every process it starts, is no one's to give or withhold;
+    // on Windows, libuv's required variables, above.
+    const system = (key: string) => key.startsWith('__CF_') || (process.platform === 'win32' && LIBUV_REQUIRED.has(key.toUpperCase()));
+    const env = Object.fromEntries(Object.entries(record!.env).filter(([key]) => !system(key)));
     expect(env).toEqual({ ARMATURE_HUB_URL: url, ARMATURE_USER: 'u', ARMATURE_LOCAL_TOKEN: localToken });
     core.child.stdin.end();
     expect(await core.exited).toBe(0);
     expect(await gone(pid)).toBe(true);
+    // A core that stops stops its tools first, by closing their input, on every system.
     expect(await readFile(out, 'utf8')).toContain(`"ended":${pid}`);
   }, 30_000);
 
   it('leaves no tool running when the core is ended outright, as when the shell is killed', async () => {
     const { core, pid, out } = await startWithTool('data-tool-killed');
-    // SIGKILL here, TerminateProcess on Windows: the core runs nothing more, and the system closes its end of the tool's pipe.
     core.child.kill('SIGKILL');
     await core.exited;
     expect(await gone(pid)).toBe(true);
-    expect(await readFile(out, 'utf8')).toContain(`"ended":${pid}`);
+    const record = await readFile(out, 'utf8');
+    if (process.platform === 'win32') {
+      // TerminateProcess on Windows, and libuv starts every child in a job object that kills its processes when the
+      // job's last handle closes (`KILL_ON_JOB_CLOSE`), which the core's end closes: the system ends the tool at once,
+      // a tool that ignores its input too, and it has no moment to finish what it was doing. Asserted so that a
+      // libuv that changed this would show here and in what docs/desktop-program.md promises.
+      expect(record).not.toContain(`"ended":${pid}`);
+    } else {
+      // SIGKILL: the core runs nothing more, the system closes its end of the tool's pipe, and the tool ends by its own rule.
+      expect(record).toContain(`"ended":${pid}`);
+    }
   }, 30_000);
 
   it.skipIf(process.platform === 'win32')('stops and releases the lock on SIGTERM, as when the system ends it', async () => {
