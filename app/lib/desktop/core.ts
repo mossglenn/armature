@@ -21,7 +21,7 @@ import { syncedFolderWarning } from './folder';
 import { answerFromResponse, ok, openChannel, type Answer, type ControlEvent, type ControlRequest, type Handler } from './protocol';
 import { changeRefusal, needsRestart, parseSettings, readSettingsForStart, workspacesFolder, writeSettings, type DesktopSettings, type RemoteIdentity } from './settings';
 import { issuerMetadata, revokeRefreshToken, signIn, type FetchLike } from './signIn';
-import { parseTool, parseToolList, readTools, ToolSupervisor, writeTools, type ToolDefinition, type ToolList } from './tools';
+import { parseTool, parseToolList, readTools, ToolSupervisor, writeTools, type ToolContext, type ToolDefinition, type ToolList } from './tools';
 
 /**
  * The desktop program's core (docs/desktop-program-plan.md §3 and §5;
@@ -138,6 +138,16 @@ export function runCore(options: CoreOptions): Core {
   /** The refresh token the keychain kept, until the credential is made from it on first use. */
   let keptRefresh: string | undefined;
   let held: Credential | undefined;
+  /**
+   * Under oidc, whether the shell has said what its keychain kept (`credential`, with a refresh token
+   * or with none) or a sign-in has happened, since this core started. Until then the tools of a start
+   * wait in `toolsBeforeCredential`: the shell reads the keychain only once `start` has answered, so a
+   * tool started with the hub asked for its owner before the credential arrived and logged a warning
+   * at every start (0.2.1's rehearsal). Once settled it stays so: a later start finds the credential
+   * held, or a person signed out, whose tools wait for the sign-in (`ToolSupervisor`).
+   */
+  let credentialSettled = false;
+  let toolsBeforeCredential: ToolContext | undefined;
   /** Who the remote resolved the credential to, asked once per sign-in. */
   let me: { id: string; externalId: string; displayName?: string } | undefined;
   let running: Running | undefined;
@@ -364,8 +374,11 @@ export function runCore(options: CoreOptions): Core {
     if (warning) log(warning, 'warn');
     emit({ event: 'hub', state: 'running', url: hub.url });
     // The tools start once the hub listens (lint plan §10: "after the core reports started"). The owner is
-    // asked at each launch, so under oidc a tool waits for the sign-in rather than failing for good.
-    tools.start({ hubUrl: hub.url, localToken: () => localToken!, user: owner });
+    // asked at each launch, so under oidc a tool waits for the sign-in rather than failing for good; at the
+    // core's first start under oidc they wait for the shell's credential first (`credentialSettled`).
+    const toolContext: ToolContext = { hubUrl: hub.url, localToken: () => localToken!, user: owner };
+    if (current.identity.resolver === 'oidc' && !credentialSettled && !held && keptRefresh === undefined) toolsBeforeCredential = toolContext;
+    else tools.start(toolContext);
     return ok({
       started: true,
       url: hub.url,
@@ -402,6 +415,7 @@ export function runCore(options: CoreOptions): Core {
       const was = running;
       if (!was) return false;
       running = undefined;
+      toolsBeforeCredential = undefined;
       // The tools first, while the hub still answers and the folder is still locked (lint plan §10): a post one
       // of them makes meanwhile is answered, and one cut off is recovered from its event cursor at the next start.
       await tools.stopAll();
@@ -470,6 +484,46 @@ export function runCore(options: CoreOptions): Core {
       compatible: discovery.versions.includes(REMOTE_REVISION),
       ...(warnings.length ? { warning: warnings.join(' ') } : {}),
     };
+  };
+
+  /** `credential`'s work: the kept refresh token checked against the settings and held, or none said to be kept. */
+  const takeCredential = (request: ControlRequest): Answer => {
+    const { settings: current } = opened();
+    const remote = text(request, 'remote').replace(/\/+$/, '');
+    const refresh = optionalText(request, 'refreshToken');
+    const identity = oidcOf(current.identity);
+    if (!identity) throw new ApiError(409, 'not_oidc', `${sentence(instance())} does not sign people in; there is no sign-in to keep`);
+    if (remote !== current.remote) {
+      throw new ApiError(409, 'other_remote', `The app is connected to ${instance()} at ${current.remote}, not to ${remote}; that sign-in is not for it`, { remote: current.remote });
+    }
+    const issuer = text(request, 'issuer').replace(/\/+$/, '');
+    const clientId = text(request, 'clientId');
+    if (issuer !== identity.issuer.replace(/\/+$/, '') || clientId !== identity.clientId) {
+      // The sign-in provider's own word for the app as it knows it: vocabulary-allow: client
+      throw new ApiError(409, 'other_issuer', `The settings name the sign-in provider ${identity.issuer} and the client ${identity.clientId}; that sign-in was issued by ${issuer} to ${clientId} and is not sent there`, {
+        issuer: identity.issuer,
+        clientId: identity.clientId,
+      });
+    }
+    // The keychain kept nothing for this remote and provider, or could not be read: nothing to hold, and whoever is signed in stays so.
+    if (refresh === undefined) return ok({ signedIn: held?.signedIn ?? keptRefresh !== undefined });
+    if (refresh !== keptRefresh) {
+      keptRefresh = refresh;
+      held?.clear();
+      held = undefined;
+      me = undefined;
+    }
+    // A tool that waited for a sign-in to learn the owner from starts now.
+    tools.retryWaiting();
+    return ok({ signedIn: true });
+  };
+
+  /** The shell's word on the credential, or a sign-in, has come: the tools that waited for it start, if their hub still runs. */
+  const settleCredential = () => {
+    credentialSettled = true;
+    const waiting = toolsBeforeCredential;
+    toolsBeforeCredential = undefined;
+    if (waiting && running?.hub.url === waiting.hubUrl) tools.start(waiting);
   };
 
   const handlers: Record<string, Handler> = {
@@ -668,6 +722,7 @@ export function runCore(options: CoreOptions): Core {
         held = makeCredential(identity, tokens, tokenEndpoint);
         keptRefresh = tokens.refreshToken;
         me = undefined;
+        settleCredential();
         if (tokens.refreshToken) context.emit({ event: 'credential', refreshToken: tokens.refreshToken });
         staysSignedIn = tokens.refreshToken !== undefined;
         // Who the remote says the person is, the check the hub makes before any workspace work; a person it does not know sees its refusal.
@@ -696,33 +751,14 @@ export function runCore(options: CoreOptions): Core {
     // settings are a plain file and a remote may change the provider it names, and a refresh token
     // posted to another provider than its own is handed to whoever runs that one (the 2026-11-09
     // review's C6).
+    // After every start under oidc the shell sends this, with the refresh token its keychain kept or, since
+    // 0.2.1, with none when it kept none or could not be read, so the tools held for it start either way.
     credential: async (request) => {
-      const { settings: current } = opened();
-      const remote = text(request, 'remote').replace(/\/+$/, '');
-      const refresh = text(request, 'refreshToken');
-      const identity = oidcOf(current.identity);
-      if (!identity) throw new ApiError(409, 'not_oidc', `${sentence(instance())} does not sign people in; there is no sign-in to keep`);
-      if (remote !== current.remote) {
-        throw new ApiError(409, 'other_remote', `The app is connected to ${instance()} at ${current.remote}, not to ${remote}; that sign-in is not for it`, { remote: current.remote });
+      try {
+        return takeCredential(request);
+      } finally {
+        settleCredential();
       }
-      const issuer = text(request, 'issuer').replace(/\/+$/, '');
-      const clientId = text(request, 'clientId');
-      if (issuer !== identity.issuer.replace(/\/+$/, '') || clientId !== identity.clientId) {
-        // The sign-in provider's own word for the app as it knows it: vocabulary-allow: client
-        throw new ApiError(409, 'other_issuer', `The settings name the sign-in provider ${identity.issuer} and the client ${identity.clientId}; that sign-in was issued by ${issuer} to ${clientId} and is not sent there`, {
-          issuer: identity.issuer,
-          clientId: identity.clientId,
-        });
-      }
-      if (refresh !== keptRefresh) {
-        keptRefresh = refresh;
-        held?.clear();
-        held = undefined;
-        me = undefined;
-      }
-      // The tools started with the hub, before this request, waited for a sign-in to learn the owner from.
-      tools.retryWaiting();
-      return ok({ signedIn: true });
     },
 
     // Ends a sign-in that is waiting on the browser, and nothing else: the person closed the tab or

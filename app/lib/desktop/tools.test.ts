@@ -234,22 +234,46 @@ describe('the supervisor, over real processes', () => {
     expect(row('Missing')).toMatchObject({ state: 'stopped' });
   });
 
-  it('waits to learn the owner, as under oidc before the sign-in, and starts when asked again', async () => {
+  it('waits for the sign-in under oidc with no timer and one line, and starts when the core asks again (0.2.1’s rehearsal)', async () => {
     const out = outputFile();
-    const { supervisor, row } = supervise();
+    const { supervisor, row, logged } = supervise();
     const signedIn: { owner?: string } = {};
     await supervisor.setList([tool('Lint', 'good', out)]);
     supervisor.start(context(async () => {
-      if (!signedIn.owner) throw new Error('The app is not signed in to your instance; sign in');
+      if (!signedIn.owner) throw new ApiError(401, 'signed_out', 'The app is not signed in to your instance; sign in');
       return signedIn.owner;
     }));
-    await until(() => row('Lint')!.state === 'waiting', 'a wait for the owner');
-    expect(row('Lint')!.problem).toBe('Lint waits to learn who you are on the instance (The app is not signed in to your instance; sign in)');
+    await until(() => row('Lint')!.state === 'waiting', 'a wait for the sign-in');
+    expect(row('Lint')).toMatchObject({ problem: 'Lint starts when you sign in (The app is not signed in to your instance; sign in)', restarts: 0 });
+    expect(row('Lint')).not.toHaveProperty('restartAt');
+    // Ten times the first wait passes: no timer starts it again, and nothing more is logged; only a sign-in can tell the owner.
+    await new Promise((resolve) => setTimeout(resolve, 500));
     expect(await records(out)).toEqual([]);
+    expect(logged.filter((l) => l.tool === 'Lint')).toEqual([{ line: 'Lint starts when you sign in (The app is not signed in to your instance; sign in)', level: 'info', tool: 'Lint' }]);
     signedIn.owner = 'sub-1234';
     supervisor.retryWaiting();
     await until(async () => (await records(out)).length === 1, 'the start');
     expect((await records(out))[0]!.armature).toMatchObject({ ARMATURE_USER: 'sub-1234' });
+    expect(logged.some((l) => l.level === 'warn')).toBe(false);
+    await supervisor.stopAll();
+  });
+
+  it('waits with the growing wait when the owner cannot be learned for another reason, the instance away, say', async () => {
+    const out = outputFile();
+    const { supervisor, row, logged } = supervise();
+    let asked = 0;
+    await supervisor.setList([tool('Lint', 'good', out)]);
+    supervisor.start(context(async () => {
+      asked += 1;
+      if (asked < 3) throw new ApiError(503, 'issuer_unreachable', 'The sign-in provider could not be reached');
+      return 'sub-1234';
+    }));
+    await until(() => row('Lint')!.state === 'waiting', 'a timed wait');
+    expect(row('Lint')!.problem).toBe('Lint waits to learn who you are on the instance (The sign-in provider could not be reached)');
+    expect(row('Lint')!.restartAt).toBeDefined();
+    // Started again by its timer, with no one asking, once the provider answers.
+    await until(async () => (await records(out)).length === 1, 'the start after two waits');
+    expect(logged.filter((l) => l.level === 'warn' && l.line.startsWith('Lint waits to learn who you are'))).toHaveLength(2);
     await supervisor.stopAll();
   });
 

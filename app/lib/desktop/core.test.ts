@@ -938,6 +938,32 @@ describe('the sign-in and a push through the token source, against a remote unde
     expect(await driver.ask('whoAmI')).toMatchObject({ status: 200, body: { signedIn: true, person: { id: ownerId, externalId: OWNER }, staysSignedIn: true } });
   });
 
+  it('holds a start’s tools until the shell’s word on the credential, and with none kept waits quietly for the sign-in (0.2.1’s rehearsal)', async () => {
+    driver.end();
+    await driver.core.closed;
+    driver = drive({ fetch: issuer, now: () => clock });
+    const script = join(dataDir, 'probe.mjs');
+    const out = join(dataDir, 'probe-oidc.jsonl');
+    await writeFile(script, PROBE);
+    await writeFile(join(dataDir, 'tools.json'), JSON.stringify({ tools: [{ name: 'Probe', command: ['armature-node', script, out, 'none'] }] }));
+    const probeLines = () => driver.events.filter((m) => m.event === 'log' && m.tool === 'Probe');
+    expect((await driver.ask('start', { dataDir, localToken })).body).toMatchObject({ started: true, signedIn: false });
+    // The shell is still reading the keychain: the tool is not launched, so it neither asks for the owner nor says anything.
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect((await driver.ask('tools')).body).toMatchObject({ tools: [{ name: 'Probe', state: 'stopped' }] });
+    expect(probeLines()).toEqual([]);
+    // The keychain kept nothing: the tool waits for the sign-in, said once at info, with no timer.
+    const binding = { remote: oidcRemote.url, issuer: ISSUER, clientId: CLIENT_ID };
+    expect(await driver.ask('credential', binding)).toMatchObject({ status: 200, body: { signedIn: false } });
+    await vi.waitFor(async () => expect((await driver.ask('tools')).body).toMatchObject({ tools: [{ name: 'Probe', state: 'waiting', restarts: 0 }] }));
+    expect(probeLines().map((m) => [m.level, m.line])).toEqual([['info', expect.stringMatching(/^Probe starts when you sign in \(The app is not signed in to /)]]);
+    // The refresh token arrives after all (a keychain unlocked late, say): the tool starts as the owner the remote names.
+    expect(await driver.ask('credential', { ...binding, refreshToken: `refresh-${refreshes}` })).toMatchObject({ status: 200, body: { signedIn: true } });
+    await vi.waitFor(async () => expect(existsSync(out) && (await readFile(out, 'utf8')).includes(OWNER)).toBe(true), { timeout: 10_000 });
+    expect(probeLines().some((m) => m.level === 'warn')).toBe(false);
+    expect((await driver.ask('removeTool', { name: 'Probe' })).status).toBe(200);
+  });
+
   it('is signed out by a refused refresh and by signOut, each 401 signed_out at the next remote action', async () => {
     expect((await driver.ask('stop')).status).toBe(200);
     expect((await driver.ask('start', { dataDir, localToken, refreshToken: 'revoked' })).status).toBe(200);
