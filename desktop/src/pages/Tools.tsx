@@ -23,6 +23,7 @@ const STATE: Record<ToolRow['state'], { label: string; variant: 'success' | 'mut
 /** What the row says under the command: since when it runs, why it waits or failed, when it starts again. */
 function detail(row: ToolRow, hubRunning: boolean): string | undefined {
   if (row.state === 'running' && row.pid !== undefined) return `Running since ${time(row.since)} (process ${row.pid})`;
+  if (row.state === 'waiting' && row.restartAt === undefined) return `${row.problem ?? 'It waits'}.`;
   if (row.state === 'waiting') return `${row.problem ?? 'It ended'}. It starts again at ${time(row.restartAt)}${row.restarts > 1 ? `, after ${row.restarts} ends in a row` : ''}.`;
   // The tool's executable, not the desktop app: vocabulary-allow: program
   if (row.state === 'failed') return `${row.problem ?? 'It could not be started'}. Correct the command, or start it again once the program is there.`;
@@ -108,7 +109,8 @@ export function Tools({ backend, state }: { backend: Backend; state?: ShellState
       <ul className="flex flex-col gap-3" aria-label="Tools">
         {tools.map((row) => {
           const said = detail(row, hubRunning);
-          const state = STATE[row.state];
+          // A wait with no time is a wait for the sign-in (tools.ts, `waitForSignIn`): nothing starts it again but that.
+          const state = row.state === 'waiting' && row.restartAt === undefined ? { label: 'Waiting', variant: 'warning' as const } : STATE[row.state];
           return (
             <li key={row.name} className="rounded-lg border p-4" aria-label={row.name}>
               <div className="flex flex-wrap items-center gap-2">

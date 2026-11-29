@@ -956,6 +956,13 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
       t.override = { state: 'waiting', restarts: 2, problem: `${name} ended by itself with exit code 1`, lastExit: { code: 1, signal: null, at: new Date().toISOString() }, restartAt: new Date(Date.now() + 4_000).toISOString() };
       emitTools();
     },
+    // Under oidc with no one signed in, the core's supervisor waits for the sign-in with no time (tools.ts, `waitForSignIn`).
+    toolWaitsForSignIn: (name: string) => {
+      const t = model.tools.find((tool) => tool.name === name);
+      if (!t) return;
+      t.override = { state: 'waiting', restarts: 0, problem: `${name} starts when you sign in (The app is not signed in to your instance; sign in)` };
+      emitTools();
+    },
     toolFails: (name: string) => {
       const t = model.tools.find((tool) => tool.name === name);
       if (!t) return;

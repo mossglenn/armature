@@ -393,6 +393,22 @@ export class ToolSupervisor {
     this.options.log(`${problem}; it starts again in ${seconds(delay)}`, 'warn', name);
   }
 
+  /**
+   * Waits for the sign-in, with no timer: only a sign-in can tell the owner, and the core calls
+   * `retryWaiting` when one arrives (a sign-in, or the keychain's credential after a start). Until
+   * 0.2.1's rehearsal this was the timed wait above, which logged a warning at every doubling for as
+   * long as the person stayed signed out, and one at every start under oidc, since the tools started
+   * before the shell's credential arrived. Not a restart: the count of ends in a row is left as it was.
+   */
+  private waitForSignIn(name: string, p: Process, problem: string): void {
+    clearTimeout(p.timer);
+    p.timer = undefined;
+    p.state = 'waiting';
+    p.problem = problem;
+    p.restartAt = undefined;
+    this.options.log(problem, 'info', name);
+  }
+
   /** `fresh`: a start the person or the hub asked for, which begins the count of restarts again. */
   private async launch(name: string, fresh: boolean): Promise<void> {
     const definition = this.definitions.find((d) => d.name === name);
@@ -410,8 +426,12 @@ export class ToolSupervisor {
       user = await context.user();
     } catch (err) {
       if (p.generation !== generation || this.context !== context) return;
-      p.restarts += 1;
-      this.wait(name, p, `${name} waits to learn who you are on the instance (${err instanceof Error ? err.message : String(err)})`);
+      const reason = err instanceof Error ? err.message : String(err);
+      if (err instanceof ApiError && err.code === 'signed_out') this.waitForSignIn(name, p, `${name} starts when you sign in (${reason})`);
+      else {
+        p.restarts += 1;
+        this.wait(name, p, `${name} waits to learn who you are on the instance (${reason})`);
+      }
       this.announce();
       return;
     }

@@ -485,22 +485,42 @@ pub async fn start_hub(app: &AppHandle) {
 /// The keychain's refresh token for the remote and its provider, sent to the core (`credential`)
 /// with the provider and the client it was kept under, which the core holds against its settings.
 /// An entry of the earlier form, under the remote's address alone, is removed and not sent.
+///
+/// Sent with no token too, when the keychain holds none or cannot be read (since 0.2.1): the core
+/// holds the tools of its first start under oidc until this request, so that none asks who the
+/// owner is before the credential arrives, and the request with none is what starts them waiting
+/// for the sign-in (0.2.1's rehearsal; app/lib/desktop/core.ts, `credentialSettled`).
 async fn send_credential(app: &AppHandle, binding: &Binding) {
     let _ = keychain::forget_refresh_token(keychain::legacy_refresh_account(&binding.remote)).await;
-    let request = |token: String| json!({ "type": "credential", "remote": binding.remote, "issuer": binding.issuer, "clientId": binding.client_id, "refreshToken": token });
-    match keychain::refresh_token(binding.account()).await {
-        Ok(Some(token)) => match ask(app, request(token)).await {
-            Ok(reply) if reply["status"] == 200 => set_state(app, |s| {
-                if let Some(started) = s.started.as_mut() {
-                    started["signedIn"] = json!(true);
-                }
-            }),
-            Ok(reply) => say(app, "warn", reply["body"]["message"].as_str().unwrap_or("The core refused the kept credential")),
-            Err(err) => say(app, "warn", &err),
-        },
-        Ok(None) => {}
-        Err(err) => say(app, "warn", &format!("The keychain could not be read ({err}); sign in again")),
+    let token = match keychain::refresh_token(binding.account()).await {
+        Ok(token) => token,
+        Err(err) => {
+            say(app, "warn", &format!("The keychain could not be read ({err}); sign in again"));
+            None
+        }
+    };
+    match ask(app, credential_request(binding, token)).await {
+        Ok(reply) if reply["status"] == 200 => {
+            if reply["body"]["signedIn"] == true {
+                set_state(app, |s| {
+                    if let Some(started) = s.started.as_mut() {
+                        started["signedIn"] = json!(true);
+                    }
+                });
+            }
+        }
+        Ok(reply) => say(app, "warn", reply["body"]["message"].as_str().unwrap_or("The core refused the kept credential")),
+        Err(err) => say(app, "warn", &err),
     }
+}
+
+/// The `credential` request: the binding, with the kept refresh token when there is one.
+fn credential_request(binding: &Binding, token: Option<String>) -> Value {
+    let mut request = json!({ "type": "credential", "remote": binding.remote, "issuer": binding.issuer, "clientId": binding.client_id });
+    if let Some(token) = token {
+        request["refreshToken"] = json!(token);
+    }
+    request
 }
 
 /// `stop`: the hub closes and the folder's lock is released; the core stays for a later start.
@@ -810,6 +830,16 @@ pub fn relaunch(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_credential_request_carries_the_kept_token_or_none() {
+        let binding = Binding { remote: "https://api.example.edu".into(), issuer: "https://login.example.edu/realms/a".into(), client_id: "armature-desktop".into() };
+        let kept = credential_request(&binding, Some("refresh-1".into()));
+        assert_eq!(kept, json!({ "type": "credential", "remote": "https://api.example.edu", "issuer": "https://login.example.edu/realms/a", "clientId": "armature-desktop", "refreshToken": "refresh-1" }));
+        // None kept, or the keychain unreadable: the request still goes, without the field, so the core starts its tools (0.2.1's rehearsal).
+        let none = credential_request(&binding, None);
+        assert_eq!(none, json!({ "type": "credential", "remote": "https://api.example.edu", "issuer": "https://login.example.edu/realms/a", "clientId": "armature-desktop" }));
+    }
 
     #[test]
     fn a_credential_is_bound_to_the_remote_its_issuer_and_the_client() {

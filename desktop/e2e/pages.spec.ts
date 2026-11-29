@@ -925,6 +925,14 @@ test.describe('tools', () => {
     await row.getByRole('button', { name: 'Start now' }).click();
     await expect(row).toContainText('Running');
 
+    // Waiting for the sign-in: no time is said, since only the sign-in starts it (0.2.1's rehearsal).
+    await page.evaluate(() => (window as unknown as { __fakeCore: { toolWaitsForSignIn: (name: string) => void } }).__fakeCore.toolWaitsForSignIn('Lint'));
+    await expect(row).toContainText('Waiting');
+    await expect(row).toContainText('Lint starts when you sign in (The app is not signed in to your instance; sign in).');
+    await expect(row).not.toContainText('It starts again at');
+    await row.getByRole('button', { name: 'Start now' }).click();
+    await expect(row).toContainText('Running');
+
     await page.evaluate(() => (window as unknown as { __fakeCore: { toolFails: (name: string) => void } }).__fakeCore.toolFails('Lint'));
     await expect(row).toContainText('Could not start');
     await expect(row).toContainText('there is no program at armature-node');
