@@ -27,6 +27,7 @@ import { configFromEnv, type HubConfig } from '../api/config';
 import { handleOf } from '../api/routes/workspace';
 import { createOperatorStore, storeConfigFromEnv, type TerminusDocument } from '../api/store';
 import { CURRENT_REVISION } from '../api/version';
+import { REMOTE_REVISION } from '../api/workspace/remote';
 import { startHub, type RunningHub } from '../hub';
 import { runCore, type Core } from './core';
 import type { FetchLike } from './signIn';
@@ -725,6 +726,14 @@ describe('a hub’s account of itself is checked against the address dialed (the
     expect(profile.body!.warning).toContain(`The hub at ${hostile} says its address is ${oidcRemote.url}`);
     // The real remote declares no other address, so no warning.
     expect((await driver.ask('profile', { remote: oidcRemote.url })).body).not.toHaveProperty('warning');
+  });
+
+  it('is compatible with a remote that serves the revision its hub speaks to a remote, though not the one it serves (found at 0.2.1’s rehearsal)', async () => {
+    const instance = { name: 'One revision behind', program: { releases: RELEASES } };
+    const behind = await hub([{ ...declares({ resolver: 'header' }, instance), versions: [REMOTE_REVISION] }]);
+    expect(await driver.ask('profile', { remote: behind })).toMatchObject({ status: 200, body: { revision: REMOTE_REVISION, versions: [REMOTE_REVISION], compatible: true } });
+    const tooOld = await hub([{ ...declares({ resolver: 'header' }, instance), versions: ['2026-10-07'] }]);
+    expect(await driver.ask('profile', { remote: tooOld })).toMatchObject({ status: 200, body: { revision: REMOTE_REVISION, compatible: false } });
   });
 
   it('refuses a profile the program cannot use, naming what is wrong', async () => {

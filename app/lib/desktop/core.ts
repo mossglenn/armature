@@ -13,7 +13,6 @@ import { drawLocalToken, LOCAL_TOKEN_HEADER } from '../api/localToken';
 import { changed } from '../api/notifier';
 import { parentOf } from '../api/workspace/records';
 import { REMOTE_REVISION } from '../api/workspace/remote';
-import { CURRENT_REVISION } from '../api/version';
 import { startHub, type RunningHub } from '../hub';
 import { folderFiles, folderRecords, lockFolder } from '../workspaceFolder';
 import { readChecks, writeChecks } from './checks';
@@ -463,9 +462,12 @@ export function runCore(options: CoreOptions): Core {
       ...(checked.instance ? { instance: checked.instance } : {}),
       identity: checked.identity!,
       versions: discovery.versions,
-      revision: CURRENT_REVISION,
-      // The remote serves the revision this program's hub speaks, or the program is too new or too old for it (plan §8).
-      compatible: discovery.versions.includes(CURRENT_REVISION),
+      // The revision this program's hub speaks to its remote, which it declares on every request there, not the one it serves
+      // to the tools on the machine (ADR-0065 decision 5, note of 2026-11-20, later): the remote serves it, or the program is
+      // too new or too old for it (plan §8). Judged by the served revision until 0.2.1's rehearsal, which found the card
+      // refusing every instance at 2026-11-20 once the desktop hub served 2026-11-21 and later.
+      revision: REMOTE_REVISION,
+      compatible: discovery.versions.includes(REMOTE_REVISION),
       ...(warnings.length ? { warning: warnings.join(' ') } : {}),
     };
   };
