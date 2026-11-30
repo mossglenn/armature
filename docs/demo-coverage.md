@@ -25,7 +25,7 @@ Abbreviations: ADR (Architecture Decision Record), MCP (Model Context Protocol),
 | Ledger | Proposed (`docs/ledger-plan.md`, draft 2026-11-12) | LEED tracker decision logs imported into the graph, decisions captured at the moment they are made, and a revisit queue when a decision's subjects change or outcome data reaches them |
 | Formalizer | Proposed | Proposes structure from the free-text rationale it finds |
 | Ripple | Proposed | Edit on a branch, see everything the change touches, every intelligence read compared with `main` |
-| Lint | Proposed, built in part: its rule engine and command line (L1, 2026-11-22) and its check runs, `watch` beside a desktop hub and `serve` beside a remote (L2, 2026-11-25; `mossglenn/armature-lint`), `watch` started by the desktop app's Tools list (P1, 2026-11-26, in this repository); keeping a hit as a finding and layered policies planned (L3); the Built column does not count its dots yet | Soft design rules, run before and after a merge, including graph patterns: alignment triangles and prerequisite order |
+| Lint | Proposed, built in part: its rule engine and command line (L1, 2026-11-22) and its check runs, `watch` beside a desktop hub and `serve` beside a remote (L2, 2026-11-25; `mossglenn/armature-lint`), `watch` started by the desktop app's Tools list (P1, 2026-11-26, in this repository); keeping a hit as a finding, a dismissal quieting it, and requirements written and read from the command line (L3, 2026-11-30); the Built column does not count its dots yet | Soft design rules, run before and after a merge, including graph patterns: alignment triangles and prerequisite order |
 | Drift | Proposed | The delivered course compared with the design it came from |
 | Crosswalk | Proposed | Objectives mapped to a standards framework, affirmed by an SME, and where else each standard is taught |
 | Whyfinder | Proposed | Why is this here, answered on the live course page as a chain of reasons with its weakest evidence |
@@ -429,7 +429,7 @@ Amos asked what plugins could do by leaning into the data being a graph, with re
 - ○ **Ordered module content.** An activity that loses its only target, or moves out of teaching order.
 - ○ **Typed client.** Built on the client package.
 
-### Lint (proposed; L1 built 2026-11-22, ten rules run once from a command line; L2 built 2026-11-25, check runs posted from the event feed on both roles. What L2 shows: branches, reacting to changes, the verdict at a head that a gated merge relies on, coverage, alignment, ordered module content, the typed client. Keeping a violation as a finding is L3. The Built column is not yet recounted for it, as for the MCP server)
+### Lint (proposed; L1 built 2026-11-22, ten rules run once from a command line; L2 built 2026-11-25, check runs posted from the event feed on both roles. What L2 shows: branches, reacting to changes, the verdict at a head that a gated merge relies on, coverage, alignment, ordered module content, the typed client. L3, built 2026-11-30, keeps a violation as a finding and quiets a dismissed one. The Built column is not yet recounted for it, as for the MCP server)
 
 - ○ **Read any record at a commit.** Checks a branch at its head.
 - ● **Branches.** Runs on a branch before it merges.
