@@ -81,7 +81,7 @@ app/lib/api/               # The Armature API, the Hono app (app.ts, basePath /a
   workspaces.ts            #   The remote's Workspace and MergeRequest records and the link check (ADR-0072)
   http.ts, classes.ts, fragments.ts, errors.ts, memo.ts  # Conventions (?branch=|?ref=, ETag/If-Match); the class maps; parts by fragmentId; ApiError; reads kept by commit
   invariants/              #   The engine; index.ts maps each constraint number to its module
-  intelligence/            #   coverage.ts (ADR-0029, computed on read), graph.ts (per-request cached reads at one ref)
+  intelligence/            #   coverage.ts (ADR-0029, computed on read), graph.ts (per-request cached reads at one ref), paths.ts (the path read's grammar and walk, ADR-0074)
   export/                  #   exporter.ts (slices, profiles, schema normalization), slices.json (a study's slice is an entry here)
   checks.ts, events.ts     #   Check runs in memory, one store per app, and paramsHash over a canonical form (ADR-0070 d3); the event feed derived from the logs, its cursor of branch heads (d2); the gates' verdicts and trailers and the personal requirements of checks.json (d6 to d8; the merge gate is in routes/branches.ts, the push gate in workspace/push.ts)
   routes/                  #   documents, branches, workspaces, mergeRequests, users, checks, events, intelligence, export, discover, workspace; docs/api.md is their reference

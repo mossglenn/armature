@@ -3,6 +3,8 @@
 Oct 28, 2026 · Amos Glenn, with Claude
 
 > **Status (2026-10-28).** A dated research snapshot: a catalogue of graph questions plugins might ask, collected as input for a path read's ADR (`docs/demo-coverage.md`, § Graph-native intelligence). It is not a decision and changes nothing in the API. ADR-0062 decision 6 still declines a raw query route on `/api/v1`, and this document keeps that position; it records what a safe alternative would have to answer.
+>
+> **Note (2026-11-30).** ADR-0074 decided the questions of §"Two ways to offer paths": paths in the request, in the grammar sketched there (forward and backward steps, a bounded repetition, filters on enumeration fields, no grouping), walking only among design records, so questions 36 to 38 are refused by construction (`person_step_refused`). Built the same day as `GET /api/v1/intelligence/paths`. "No such step" (shape C) is deferred until a client needs it; a filter on `createdBy` is refused with every step to a person.
 
 Abbreviations: ADR (Architecture Decision Record), API (application programming interface), CASE (Competencies and Academic Standards Exchange), WOQL (TerminusDB's query language).
 
