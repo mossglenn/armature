@@ -95,6 +95,19 @@ ADR-0065 decision 7 carries a dated note of the same day for the local token kep
 > Rust, its commands granted to no page), since it is the one request that makes the core run a
 > program. The shell decides nothing about the tool; the core checks the command and keeps the list.
 
+> **Note (2026-11-30):** released as `desktop-v0.2.1` (published 19:23 UTC; PR #209), with the Tools
+> list of the note above, S10's keychain line of the review's banner and the conflict list before an
+> update (issues #169 and #170, `docs/workspace-hub-plan.md` §12.1). Its rehearsal on the Mac and the Windows PC (`docs/desktop-program-plan.md`
+> §14 step 5) saw decision 4's rule reach a tool: the shell ended outright, by `kill -9` on the Mac
+> and `taskkill /F` on Windows, left neither the core nor Lint's `watch` running. Two changes came
+> from it. Decision 3's protocol: the shell now sends `credential` after every `start` under
+> `oidc`, with no refresh token when the keychain holds none, and the core starts no tool before
+> that word, since a tool's owner is the instance's answer and the core cannot ask before it knows
+> whether it is signed in. And the connection card compares the instance's versions with the
+> revision the program's hub declares to it (`REMOTE_REVISION`, ADR-0065 decision 5, note of
+> 2026-11-20, later), not the one it serves on the machine, which had called an instance the
+> program works with not compatible.
+
 ## Context
 
 A workspace hub is the API in a second role on a person's machine (ADR-0065). Until now its hosts
