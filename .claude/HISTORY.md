@@ -6,6 +6,37 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-11-30, night (Lint's remaining steps: the quiet wait, contract tests, ADR-0074's path read, the prerequisite rules; PR #212; armature-lint PR #5)
+
+**Where things stood at the close.** **Phase 8, 2026-11-30, night; `main` at `61fd313`, client revision 2026-11-30.** ADR-0074 (the path read) is accepted and built: `GET /intelligence/paths`, a walk the request spells out among design records only (PR #212). Lint is complete through its prerequisite rules, which read it, with `watch` waiting quietly for a first workspace and contract tests of `watch` and `keep` in its CI (armature-lint PR #5, `330e3a2`). CI is green on both `main`s. Officepi still serves revision 2026-11-20 (Tailscale's sign-in had lapsed). **Next: update officepi, then Amos's choice of the A4L note (item 52).**
+
+### Done
+
+- **armature-lint PR #5** (rebase, `6c24151` to `330e3a2`; CI's `check` and `contract` green, the new contract tests run, not skipped): the pin at `61fd313`; `watch` waits for a first workspace (`follow.ts`: a 404 `unknown_ref` on taking a cursor said once, looked at every 2 s, a `ready` hook where `cli.ts` resolves the identity); `test/watch.contract.test.ts` against a workspace hub CI starts with no workspace, `test/keep.contract.test.ts` through the real write; `src/rules/prereq.ts` (`prereq.cycle`, `prereq.assessed-before-taught`, `prereq.bloom-descends`) over one walk read in `load.ts`, not run with the reason against an older hub; the README and `docs/plan.md` (decisions 12 to 15, §3, §5's two reviewed seed lines, §8). Each commit typechecked and tested alone; 112 tests against both real hubs.
+- **ADR-0074** proposed, decided on a decision page (Artifact `ebef5880-…`, eleven cards with Lint's four), accepted and built the same day; **PR #212** (rebase, `7b5c4ee`, `69a81ca`, `61fd313`; CI green on the PR and on `main`): `app/lib/api/intelligence/paths.ts`, the route, `armature/intelligence.paths` with the limits as settings, revision 2026-11-30 in `client-changes.md` and `REVISIONS`, `intelligence.paths` in `@armature/client`, `api.md`, `paths.test.ts` (13), the file-store comparison; the explainer §17.5a, the lint plan's status note, the coverage map, `graph-questions.md`'s banner, CLAUDE.md's map.
+- `armature_test` recreated; the full suite 850 of 853 before it (two item-20 timeouts, and `events.test.ts` pinning the newest revision, fixed in PR #212), the failing files green after.
+
+### Session notes
+
+- Amos asked to "complete all remaining steps in the Lint development" and chose, of the scope offered, the path read and the prerequisite rules (not the release, the decision page for §3 and §5, nor the interface).
+- The first commit attempt was refused by the auto-mode classifier: "accept all recommendations" approved the decisions, not the commits. Commits waited for "commit" in each repository.
+- Lint's pin had to wait for PR #212's merge, since a rebase merge renames the commits; Lint's rules were developed against the new client copied into its `node_modules` meanwhile.
+- Officepi's update was stopped by a lapsed Tailscale check-mode sign-in before anything ran; Amos chose to skip it for now.
+
+### Facts from 2026-11-30, night, worth keeping
+
+- A workspace hub before its first clone has no `main`: `GET /events` and `GET /users/me` answer 404 `unknown_ref`, `GET /branches` and `GET /workspace` `[]`, `/health/ready` 503. Lint's `follow.ts` header.
+- A workspace hub's pairing-key check goes by HTTP method (`localToken.ts`'s `READ_METHODS`), which is why the path read is a `GET`. ADR-0074 §Context.
+- Discovery spreads a capability's settings into its entry; there is no `settings` key. `paths.test.ts`.
+- Lint's contract tests need a workspace hub too, its folder emptied when `armature_lint` is recreated. In Claude's memory, `armature-lint-repo`.
+
+### Decisions taken
+
+- **ADR-0074's seven open questions, each as recommended** (Amos, 2026-11-30): its Decision section; the building choices in its note of that day, open to overrule.
+- **Lint's prerequisite rules, decisions 12 to 15** (Amos): armature-lint `docs/plan.md` §2; the building choices in §3, open to overrule.
+- **Lint pinned straight to the merged commit, `61fd313`**: armature-lint PR #5.
+- **Officepi's update deferred** (Amos): SESSION.md's Notes for Next Session.
+
 ## 2026-11-30, later (Lint's step L3; PRs #210, #211; armature-lint PR #4)
 
 **Where things stood at the close.** **Phase 8, 2026-11-30; `main` at `f8aae8e`, client revision 2026-11-25.** Armature Desktop 0.2.1 is released and its record is on `main` (PR #210). Lint's step L3 is built and merged in `mossglenn/armature-lint` (PR #4, `86fcf19`): `keep`, suppression by a person's Dismissed finding (not under a locked requirement), `requirement set` and `revoke`, and the `requirements` read in place of layering into one run; its record in the lint plan is `f8aae8e` (PR #211, closed by hand after GitHub's merge call failed past the commit). No CI run has been seen on `f8aae8e`; its tree is `76bb583`'s, which passed. **Next: Amos's call between the A4L note (item 52) and Lint's remaining items (item 51).**
