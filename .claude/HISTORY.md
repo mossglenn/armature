@@ -6,6 +6,39 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-11-30, later (Lint's step L3; PRs #210, #211; armature-lint PR #4)
+
+**Where things stood at the close.** **Phase 8, 2026-11-30; `main` at `f8aae8e`, client revision 2026-11-25.** Armature Desktop 0.2.1 is released and its record is on `main` (PR #210). Lint's step L3 is built and merged in `mossglenn/armature-lint` (PR #4, `86fcf19`): `keep`, suppression by a person's Dismissed finding (not under a locked requirement), `requirement set` and `revoke`, and the `requirements` read in place of layering into one run; its record in the lint plan is `f8aae8e` (PR #211, closed by hand after GitHub's merge call failed past the commit). No CI run has been seen on `f8aae8e`; its tree is `76bb583`'s, which passed. **Next: Amos's call between the A4L note (item 52) and Lint's remaining items (item 51).**
+
+### Done
+
+- **PR #210** merged by rebase (`7059553`), CI on `main` green, after the auto-mode classifier refused a first attempt that named #120 (merged 2026-11-09) for #210.
+- **armature-lint PR #4** (rebase, `86fcf19`; CI's `check` and `contract` green): `3bf94ee` suppression (`src/findings.ts`, the engine, `honorDismissed` on a job, `dismissed` and `dismissalsNotHonored` in a run's `counts`, a held run of the other setting checked again); `4d4b0c4` `keep` (`src/keep.ts`), `requirement set` and `revoke` and `requirements` (`src/requirements.ts`), the fake hub's batch writes with `If-Match`; `c48121a` its README and `docs/plan.md` (decisions 8 to 11, §3's L3 choices, §7 the rehearsal). 88 tests on the fake hubs, 94 with a real hub; the seed snapshot unchanged. The first commit was checked alone in a worktree (75 tests).
+- **PR #211** (`f8aae8e` on `main`): the lint plan's §12 notes of 2026-11-30, its §15 "Status (2026-11-30, later)" and step 8 marked built; the README's status line; the coverage map's Lint text (dots not recounted). Built on #210's branch, since both added a Status note at the same place, and moved onto `main` with `rebase --onto` after #210's rebase merge gave its commit a new id.
+- **Rehearsal** against a hub built from `main` on 3198 over a fresh `armature_lint`, as the designer, on branch `l3-rehearsal`: strict `run` failed with 3 required; `keep --dismiss` wrote the finding (`createdBy` filled by the hub, `asOf`, `regarding`, the `ExternalRef` kept), a second `keep` refused; `run` then 2 required and the dismissed hit for information; `lint/team` and a locked `lint/floor` written, the reviewer's write 403 `forbidden`; `requirements` showed both and the floor's dismissals not honored; both revoked. The hub stopped after.
+
+### Session notes
+
+- Amos chose L3 over the A4L note. Its plan read "`effective()` survives inside Lint", but building it showed the cost: ADR-0070 decision 6 judges each Required requirement by its own run under its own `paramsHash`, so a run folding several requirements' `params` would outlive a change to them under an unchanged hash. Four questions went to Amos; all four answered as recommended.
+- A gap found in building: `locked` is not in the hash either, so a requirement locked with the same `params` would keep a run that honored a dismissal; the counts in the run are how the sweep now tells.
+- GitHub's merge of #211 failed with an internal GraphQL error after the rebase commit was written (committed as Amos's noreply address, as #210's was): the PR stayed open, its branch undeleted, no push run. Closed with a comment and the branch deleted, on Amos's choice over retrying the merge.
+
+### Facts from 2026-11-30, later, worth keeping
+
+- `npm run build:hub` is `app/`'s script; at the repository root it does nothing. In Claude's memory, `armature-lint-repo`.
+- The hub refuses to delete a branch holding commits no other branch holds (409 `unmerged_branch`, ADR-0025 decision 6), so the rehearsal's `l3-rehearsal` and two Revoked requirements stay in `armature_lint` until a `--recreate`. In Claude's memory.
+- `POST /branches` takes `from` as `{ "branch": … }` or `{ "commit": … }`, not a string (400 `bad_request`).
+- A rebase merge that fails partway can leave the commit on `main`, the PR open and no CI push run; `ci.yml` has no `workflow_dispatch`, so the next push to `main` is what runs it.
+
+### Decisions taken
+
+- **Each Lint requirement stands alone; `effective()` is the read `armature-lint requirements`** (Amos, 2026-11-30): armature-lint `docs/plan.md` §2 decision 8; `docs/lint-plan.md` §12, note of that day.
+- **A dismissal is not honored under a locked requirement, and counts only when a person wrote it** (Amos): decision 9; §12's second note.
+- **A dismissal answers a hit by rule, subject, part and module (`regarding`)** (Amos): decision 10.
+- **`keep` names a hit by rule and record, not by interactive triage** (Amos): decision 11.
+- **The building choices** (writing against the commit linted, refusing a hit with an Open or Dismissed finding, `requirement set` on Lint's checks and a remote only with a reason required, the counts as the lock's marker): armature-lint `docs/plan.md` §3, open to overrule.
+- **#211 closed by hand rather than merged again** (Amos): its closing comment names `f8aae8e`.
+
 ## 2026-11-29 to 30 (Armature Desktop 0.2.1: two rehearsals, two fixes, the release; PRs #209, #210)
 
 **Where things stood at the close.** **Phase 8, 2026-11-30; `main` at `4e61379`, client revision 2026-11-25.** Armature Desktop 0.2.1 is released (PR #209; published 19:23 UTC on 2026-11-30), carrying the conflict list (#195), S10's keychain line (#201), the feed's wake for `checks.json` (#207) and the Tools list (#208), with two fixes its rehearsal found; the first release that needed no instance update, `REMOTE_REVISION` staying 2026-11-20. Its record in the documents is PR #210, open. **Next: Amos's call between Lint's L3 (item 51) and the A4L note (item 52).**
