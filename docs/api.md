@@ -564,6 +564,36 @@ Response:
 
 Every document that references this one, found from the schema's reference fields: `{ document, summary: { references, byType }, references: [ { id, type, label, field, within? } ] }`. For a junction, `within` names what it sits in (the assessment a placement belongs to, the module a declaration is for).
 
+### `GET /intelligence/paths?from=&path=`
+
+A walk along the design's reference fields that the request spells out (ADR-0074, since 2026-11-30; capability `armature/intelligence.paths`, both roles). It takes `branch` or `ref` as every read does, and answers at one commit, named in the ETag.
+
+- **`from`**: a class name, every document of that class at the ref (at most `maxStart`); or document ids of one class, comma-separated.
+- **`path`**: steps separated by spaces, URL-encoded as any query value:
+
+| Step | Means |
+| --- | --- |
+| `>field` | Forward: the documents the node's reference field names (one, or each of a Set or List) |
+| `<Class.field` | Backward: the documents of `Class` (a concrete class) whose reference field names the node |
+| `…:Class` | After a step: only instances of `Class` or a subclass, and the walk continues from that class |
+| `…[field=A\|B,other=C]` | After a step: only nodes whose enumeration fields hold a value named |
+| `( steps ){min,max}` | The steps taken `min` to `max` times (`max` at most `maxRepeat`), every count yielding paths; no nesting, and the steps must end at the class they start from |
+
+For example, every objective's prerequisites to ten levels: `from=LearningObjective&path=(<PrerequisiteRecord.objective >prerequisite){1,10}`.
+
+A walk moves only among design records (`DesignRecord` and its descendants). A path never visits a node twice: a step that reaches a node already on the path ends the path there, with `cycle: true`.
+
+```
+{
+  from: [ "<id>", ... ],
+  path: "<the path as read>",
+  paths: [ { nodes: [ "<id>", ... ], cycle?: true } ],
+  nodes: { "<id>": { id, type, label?, ...summary, ...every enumeration field } }
+}
+```
+
+Paths are listed once each, by start and then node by node. A node carries the summary the other reads give and every enumeration field it holds (a prerequisite's `prerequisiteType`, a link's `confidence`), never a field naming a person. Errors: 400 `bad_path` (with `step`) for a path or start the schema does not allow, or a missing `from` or `path`; 400 `person_step_refused` for a step along a field naming a person (`createdBy`, `attestedBy`), so a tally by person cannot be written (ADR-0021); 400 `path_outside_design` for a class or step outside the design records; 404 `not_found` for a start the ref does not hold; 422 `path_too_large`, with `limit` and `max`, for more than `maxSteps` steps, `maxRepeat` repetitions, `maxStart` starts, `maxPaths` paths or `maxNodes` nodes reached, refused whole rather than answered in part. The limits are the capability's settings in `GET /discover`.
+
 ---
 
 ## Export
@@ -750,7 +780,7 @@ Since 2026-11-20 a branch the remote keeps stays there as a workspace linked to 
 | 400 | `bad_if_match`, `bad_query`, `range_required`, `since_required` | Malformed headers or query parameters, `If-Match: *` among them |
 | 400 | `not_an_ancestor` | A `since` commit the branch never held |
 | 400 | `bad_name`, `protected_branch` | Branch name or `main` protection |
-| 400 | `untraceable_type`, `users_live_on_main`, `person_filter_refused`, `unknown_profile`, `unknown_slice` | Route-specific refusals |
+| 400 | `untraceable_type`, `users_live_on_main`, `person_filter_refused`, `unknown_profile`, `unknown_slice`, `bad_path`, `person_step_refused`, `path_outside_design` | Route-specific refusals |
 | 400 | `grants_live_on_main` | A `Grant` written to any branch but `main` (rule 21) |
 | 400 | `requirements_live_on_main` | A `CheckRequirement` written to any branch but `main` (rule 23) |
 | 400 | `reserved_trailer` | A message carrying `Armature-On-Behalf-Of`, `Armature-Relayed-By`, `Armature-Check`, `Armature-Check-Override` or `Armature-Merge-Request`, which the hub writes itself (Write envelopes; the last two since 2026-11-15) |

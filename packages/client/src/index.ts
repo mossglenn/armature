@@ -28,7 +28,7 @@
 import type { CheckRequirement, ClassMap, ClassName, Grant, MergeRequest, TerminusDocument, User, Workspace } from '@armature/types';
 
 /** The contract revision this client was written against (a dated entry of docs/client-changes.md). */
-export const CLIENT_REVISION = '2026-11-25';
+export const CLIENT_REVISION = '2026-11-30';
 
 // ── Options and results ──────────────────────────────────────────────────────
 
@@ -584,6 +584,18 @@ export interface ImpactReport {
   references: Array<{ id: string; type: string; label?: string; field: string; within?: unknown }>;
 }
 
+/** `GET /intelligence/paths` (2026-11-30; ADR-0074): every path found, in a stable order, and each node on one. */
+export interface PathsReport {
+  /** Where the walk started, in order; a start with no path appears here and in no path. */
+  from: string[];
+  /** The path as the hub read it. */
+  path: string;
+  /** Each path's nodes from its start; `cycle` when the last node was already on the path, where the path stopped. */
+  paths: Array<{ nodes: string[]; cycle?: true }>;
+  /** Each node once: the summary the intelligence reads give, and every enumeration field it holds. Never a person. */
+  nodes: Record<string, Summary & Record<string, unknown>>;
+}
+
 /** A workspace hub's record of one workspace (2026-11-01): the remote branch it cloned and the remote commit, its base. */
 export interface WorkspaceRecord {
   branch: string;
@@ -1090,6 +1102,16 @@ export function createClient(options: ClientOptions) {
       /** `GET /intelligence/impact/:type/:id`: everything that references a document. */
       impact(type: ClassName, id: string, opts: AtRef = {}) {
         return call<ImpactReport>(`/intelligence/impact/${type}/${encodeURIComponent(localPart(type, id))}`, { query: at(opts) });
+      },
+      /**
+       * `GET /intelligence/paths` (2026-11-30; ADR-0074): a walk the request spells out. `from` is a class name or
+       * ids of one class; `path` is steps separated by spaces: `>field` forward, `<Class.field` backward, `:Class`
+       * to narrow, `[field=A|B]` to filter on an enumeration, `( steps ){min,max}` to repeat. Only among design
+       * records: 400 `bad_path`, `person_step_refused`, `path_outside_design`; 422 `path_too_large` over a limit
+       * in the capability's settings.
+       */
+      paths(from: string, path: string, opts: AtRef = {}) {
+        return call<PathsReport>('/intelligence/paths', { query: { from, path, ...at(opts) } });
       },
     },
 
