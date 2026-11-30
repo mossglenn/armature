@@ -196,6 +196,13 @@ describe('every read of the API answers alike on both stores', () => {
     await agree('/intelligence/impact/AssessmentItem/bias-type-mc');
   });
 
+  it('the path read (ADR-0074): a closure, a chain with a filter, a backward step over a Set', async () => {
+    const paths = (from: string, path: string) => `/intelligence/paths?${new URLSearchParams({ from, path })}`;
+    await agree(paths('LearningObjective', '(<PrerequisiteRecord.objective >prerequisite){1,10}'));
+    await agree(paths('AssessmentItem/bias-type-mc', '>assesses >generatedBy <NeedEvidenceLink.need >evidence'));
+    await agree(paths('LearningObjective', '<AssessmentItem.assesses[status=Approved|InReview] <ItemInstance.implements >assessment >module'));
+  });
+
   it('the export', async () => {
     await agree('/export');
   });

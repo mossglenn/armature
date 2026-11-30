@@ -203,6 +203,10 @@ describe('@armature/client over the app in-process', () => {
     expect(attestations.data.summary.attestations).toBeGreaterThan(0);
     const impact = await hub.intelligence.impact('LearningObjective', 'distinguish-ai-approaches');
     expect(impact.data.summary.references).toBeGreaterThan(0);
+    // The path text travels URL-encoded, spaces, brackets and braces included (ADR-0074).
+    const paths = await hub.intelligence.paths('LearningObjective/distinguish-bias-types', '(<PrerequisiteRecord.objective[prerequisiteType=Hard] >prerequisite){1,10}');
+    expect(paths.commit).toMatch(/^[a-z0-9]+$/);
+    expect(paths.data.paths.map((p) => p.nodes.length)).toEqual([3, 5]);
   });
 
   it('reads item statistics through the typed fields, with the commit and a module in either spelling', async () => {

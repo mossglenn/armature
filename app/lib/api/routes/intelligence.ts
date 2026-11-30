@@ -16,6 +16,7 @@ import {
 } from '../intelligence/coverage';
 import { canonical, fragmentsOf } from '../fragments';
 import { Graph, bloomsRank, idsIn, otherReferences, summarize, type Summary } from '../intelligence/graph';
+import { parsePath, startOf, walk } from '../intelligence/paths';
 import { type TerminusDocument } from '../store';
 
 /**
@@ -774,4 +775,23 @@ intelligence.get('/impact/:type/:id', async (c) => {
 
   setEtag(c, graph.commit);
   return c.json({ document: summarize(root), summary: { references: references.length, byType }, references });
+});
+
+// ── Paths ─────────────────────────────────────────────────────────────────────
+
+/**
+ * The path read (ADR-0074): `from` (a class, or ids of one class) and `path`
+ * (the grammar in intelligence/paths.ts), at the request's branch or ref. The
+ * path is checked against the schema before anything is read.
+ */
+intelligence.get('/paths', async (c) => {
+  const from = c.req.query('from');
+  const source = c.req.query('path');
+  if (!from || !source) throw new ApiError(400, 'bad_path', 'Name where the path starts (from) and the path (path)');
+  const graph = await graphAt(c);
+  const start = await startOf(graph, from);
+  const parsed = parsePath(source, start.cls);
+  const answer = await walk(graph, start.docs, parsed);
+  setEtag(c, graph.commit);
+  return c.json(answer);
 });

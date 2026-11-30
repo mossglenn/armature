@@ -15,6 +15,35 @@ them in full. It is updated whenever a change reaches `main` that a client would
 
 ---
 
+## 2026-11-30 · A path read: a walk the request spells out
+
+A new read, `GET /api/v1/intelligence/paths?from=&path=` (ADR-0074; capability
+`armature/intelligence.paths`, on a remote hub and the desktop hub alike), answers a walk along the
+design's reference fields at one commit: forward (`>field`), backward (`<Class.field`), narrowed to a
+class (`:Class`), filtered on fields with a fixed list of values (`[field=A|B]`), and repeated a
+bounded number of times (`( steps ){min,max}`). Until now a tool asked such a question by reading the
+whole design with `GET /export` and walking it itself.
+
+- **Only among design records.** A step to a person (`createdBy`, `attestedBy`) is **400**
+  `person_step_refused`, a step out of the design **400** `path_outside_design`, so the read cannot
+  be used to count by person (ADR-0021).
+- **A cycle is reported, not followed:** a path that reaches a node already on it ends there with
+  `cycle: true`.
+- **Over a limit is refused whole**, **422** `path_too_large`; the limits are the capability's
+  settings in `GET /discover`.
+- Each node comes with its summary and its enumeration fields; read anything else by id at the same
+  commit (the ETag).
+
+**What a tool does differently.** Nothing, unless it walks the export for a question of this shape;
+it can ask the hub instead, after checking for the capability. `@armature/client` adds
+`intelligence.paths(from, path, at)`. An instance answers it once updated to this revision; the
+desktop hub declares 2026-11-20 to its instance as before, so no instance needs updating for the
+desktop app to work.
+
+**CoQui.** Nothing to change; CoQui asks no question of this shape.
+
+---
+
 ## 2026-11-25 · The event feed tells a change to a person's own required checks
 
 On the desktop hub only. A person's own required checks live in `checks.json` in the hub's
