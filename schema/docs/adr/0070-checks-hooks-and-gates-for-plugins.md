@@ -285,6 +285,9 @@ the hub". It does not touch item 18's first half, the path read.
 > did; the core's write as the only wake, a file watcher being unreliable in synced folders. Revision
 > 2026-11-25, served by a workspace hub only; `REMOTE_REVISION` stays 2026-11-20 (ADR-0065 decision
 > 5, note of 2026-11-20). `events.test.ts`, `cycle.test.ts` and the core's `core.test.ts` hold it.
+>
+> **Note (2026-11-30, released):** the core's wake after it writes `checks.json` is in
+> `desktop-v0.2.1`, which needs no instance update (`docs/desktop-program-plan.md` §14 step 5).
 
 ## Context
 
