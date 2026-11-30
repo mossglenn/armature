@@ -6,6 +6,41 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-11-29 to 30 (Armature Desktop 0.2.1: two rehearsals, two fixes, the release; PRs #209, #210)
+
+**Where things stood at the close.** **Phase 8, 2026-11-30; `main` at `4e61379`, client revision 2026-11-25.** Armature Desktop 0.2.1 is released (PR #209; published 19:23 UTC on 2026-11-30), carrying the conflict list (#195), S10's keychain line (#201), the feed's wake for `checks.json` (#207) and the Tools list (#208), with two fixes its rehearsal found; the first release that needed no instance update, `REMOTE_REVISION` staying 2026-11-20. Its record in the documents is PR #210, open. **Next: Amos's call between Lint's L3 (item 51) and the A4L note (item 52).**
+
+### Done
+
+- **PR #209** (merged by rebase; `58a2e54` the version in its five places, `f2bb8ed`, `4e61379`). The connection card's compatibility now reads `REMOTE_REVISION`, not `CURRENT_REVISION` (`app/lib/desktop/core.ts`; a `core.test.ts` case on each side). Under `oidc` a start holds the tools (`toolsBeforeCredential`) until the shell's `credential` settles it; the shell sends `credential` after every `start`, with no `refreshToken` when the keychain holds none (`core.rs`, `credential_request`, its unit test); `tools.ts` takes a 401 `signed_out` as `waitForSignIn` (state `waiting`, no `restartAt`, one line at info) and any other failure to learn the owner as the growing wait; the Tools page shows a wait with no time as "Waiting"; the fake core's `toolWaitsForSignIn` and a step in `pages.spec.ts`. Tests: the core's oidc case shown failing with the gate removed; two `tools.test.ts` cases replace the old identity wait.
+- **The release:** `desktop-v0.2.1` tagged at `4e61379` once CI and Desktop were green on `main`; four builds; the signing job approved by Amos; published by Amos; 12 assets with `latest.json`.
+- **PR #210** (open, CI green): the plan's §14 step 5 record, 5b accepted, 5a's note marked released; the guide's "Since 0.2.1" and the Waiting state; ADR-0069 and ADR-0070 notes of 2026-11-30; the lint plan's Status of 2026-11-30; the workspace hub plan's #169 and #170 rows; the explainer's paragraph; the README, CLAUDE.md and the Quiver handoff's banner.
+- **officepi:** row 7's edit to `LearningObjective/describe-model-training` on `main` restored by a new commit (`vq64l5x…`); `demo-designer_unit-4` unlinked from the Windows PC's installation `ae99701b…`, whose folder was deleted (`was.linkedAt` 2026-11-20T21:18Z); `pc-rehearsal` stays, linked to the PC.
+- **Cleanup:** the rehearsal-5 and rehearsal-6 drafts and tags deleted; the hub on 3110 and Keycloak stopped; the Mac's own data folder restored (`startAtLogin: true`; the Launch Agent is made again at the next start).
+
+### Session notes
+
+- Rehearsal-5 (with the version alone) passed every row on the Mac under `oidc` with Keycloak: the update over 0.2.0; S10, the keychain item's modification time matching Keycloak's refresh; Lint through Tools as `User/kc-designer` with `lint/personal` posted; `kill -9` leaving no process; tool2's waits 1 s to 60 s; the sign-out revoking the offline session; the sign-in waking Lint. It showed two defects: officepi called "Not compatible" on the Windows PC's fresh connection, and a `warn` for Lint at every start under `oidc`, repeated while signed out. Amos had both fixed before the release ("approve inclusing fix the warn").
+- A refresh is lazy (when the hub calls the remote and the token is within 30 s of expiry), so the step meant to see it needed a page change, not only time.
+- Rehearsal-6 on the Windows PC against officepi: Compatible; Update from main refused with the conflict listed by field beside its starting point; Lint's first run looped on exit code 2 because `watch` had been left off the command, a slip at the desk; with it, Lint followed `127.0.0.1:3101` and linted row 7's commit; `taskkill /F` on the shell alone left nothing within 8 s; the reopen ran Lint by itself. On the Mac: no warning at a start, one info line per tool while signed out, Lint at the sign-in.
+- The installed Mac app was told from rehearsal-5's (both 0.2.1) by the hash of `core/desktop.mjs` against the disk image.
+
+### Facts from 2026-11-29 to 30 worth keeping
+
+- A write to the documents route is an envelope, `{ message, document }`; a bare document is 400 `message_required` (`http.ts`, `readEnvelope`).
+- The program's log is `~/Library/Logs/com.mossglenn.armature/` on the Mac and `%LOCALAPPDATA%\com.mossglenn.armature\logs` on Windows, with `tools.json` beside the settings in `%LOCALAPPDATA%\com.mossglenn.armature` there.
+- The `oidc` rehearsal's store `armature_oidc` and Keycloak's realm were recreated this session; the designer's `sub` is `f228f463-70c4-42eb-9b6a-a2461e4bd4d7`. The Mac's rehearsal data folder was moved to the session's scratchpad.
+- A tool that exits 2 ("could not start", Lint without a subcommand) is restarted every 60 s like a crash; showing it as "Could not start" is a possible refinement, held until a second case.
+- The `checks.json` wake (#207) was released without being seen apart: in rehearsal-5 the save's time and Lint's `lint/personal` post were too close to order from the log.
+
+### Decisions taken
+
+- **The two fixes go into 0.2.1, before the release** (Amos, 2026-11-29); PR #209, the plan's §14 step 5.
+- **A signed-out program's tool waits for the sign-in with no timer; any other reason keeps the growing wait** (chosen in the build, open to overrule); `docs/lint-plan.md` §15, Status of 2026-11-30 (in PR #210).
+- **The connection card judges by `REMOTE_REVISION`** (a fix, no decision needed); ADR-0069's note of 2026-11-30 (in PR #210).
+
+---
+
 ## 2026-11-26 to 28 (the desktop program's Tools list, P1; PR #208)
 
 **Where things stood at the close.** **Phase 8, 2026-11-28; `main` at `c2c64e1`, client revision 2026-11-25.** The desktop program's Tools list, P1, is on `main` (PR #208; `docs/lint-plan.md` §10 step 1 and its §15 note of 2026-11-26; the desktop plan's §14 step 5b), in no release yet: the person adds a command on a Tools page, confirmed in a window the shell draws, and the core starts it once the hub listens with `ARMATURE_HUB_URL`, `ARMATURE_USER` and `ARMATURE_LOCAL_TOKEN`, starts it again after a growing wait, and stops it before the hub by closing its standard input. Its real-program rehearsal belongs to Armature Desktop 0.2.1 (item 50). **Next: Amos's call between Lint's L3 (item 51), Armature Desktop 0.2.1 (item 50) and the A4L note (M0, item 52).**
