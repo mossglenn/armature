@@ -996,6 +996,12 @@ The impact read (`/intelligence/impact/<type>/<id>`) lists every document that r
 
 The impact read needs no list of relationships: it reads every reference field from the schema itself (it is rule 0, Section 13, run in reverse). A new type added to the schema is covered automatically.
 
+### 17.5a Paths: a walk the tool spells out (ADR-0074)
+
+Every read above answers one fixed question. A tool with a question of its own, such as every prerequisite of an objective at any depth, or the evidence behind an item's objective, used to read the whole design with the export and walk it in its own code. The path read (`/intelligence/paths?from=&path=`, since 2026-11-30) takes the walk in the request instead, in a small grammar: steps along reference fields forward (`>prerequisite`) or backward (`<PrerequisiteRecord.objective`), a filter on a field with a fixed list of values (`[prerequisiteType=Hard]`), and a group of steps repeated a bounded number of times. `from=LearningObjective&path=(<PrerequisiteRecord.objective >prerequisite){1,10}` is every objective's prerequisites to ten levels.
+
+It is not a query language, which the project refuses (ADR-0062): the hub checks every step against the schema before reading anything, and a walk moves only among design records, so a step to a person cannot be written, and with it no count of anything by person (ADR-0021). A path that comes back to a node already on it stops there and says so, which is how a prerequisite cycle shows. A request too large for the hub's published limits is refused whole rather than answered in part, so a check never mistakes part of an answer for all of it. Lint's three prerequisite rules are its first users.
+
 **Deferred: redundancy detection.** The paper's second quiz-tool example, "flag when a new item is redundant in a question bank," needs comparison of item *text*, which is not a structural question. It is deferred (principle P4: intelligence from structure).
 
 ### 17.6 Why coverage is computed on read and never stored (ADR-0056)
@@ -1493,6 +1499,7 @@ All API (application programming interface) routes are under `/api/v1`. Reads ac
 | `GET /intelligence/alignment?module=` | Bloom's-level mismatches, objectives without activities, and items that assess nothing |
 | `GET /intelligence/trace/:type/:id` | The design lifecycle walked both ways from a document |
 | `GET /intelligence/impact/:type/:id` | Every document that references a document |
+| `GET /intelligence/paths?from=&path=` | A walk along reference fields that the request spells out, among design records only, each path and each node on it (ADR-0074) |
 | `GET /intelligence/attestations/:type/:id` | Every attestation about a document, each with its state (current, stale or removed) from comparing the judged part at `asOf` with now |
 | `GET /intelligence/item-statistics?module=&unit=` | Every metric about each item, grouped by item, newest administration first; the hub picks no "latest" |
 | `GET /intelligence/module-content/:moduleId` | A module's activities and lessons in teaching order, as a tree of placements |
