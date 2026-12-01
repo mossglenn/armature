@@ -323,6 +323,8 @@ Per rule and event the action is `off`, `inform`, `warn` or `require`. The run's
 
 *As built in L1 (2026-11-22):* the ten rules without "path read" are in `mossglenn/armature-lint` with the defaults above. `order.assessed-before-practiced` checks formative uses only (an item used in an activity earlier than every activity targeting its objective), since an `Assessment` has no place in a module's teaching order; the other rules read as written. That repository's `docs/plan.md` §3 lists every such choice.
 
+*Changed 2026-12-01 (Amos, on his review of that repository's `docs/plan.md` §3 and §5; its §2, decisions 16 to 19):* `alignment.triangle-incomplete` is now `alignment.formative-missing`, its formative side alone, since its other two sides repeated `alignment.untargeted-objective` and `coverage.uncovered`; the triangle is those three rules. `orphan.unreferenced` no longer counts commentary as use (a note's, a finding's or an attestation's references, a metric's `subject`): counting it, as the impact read does, let a kept or dismissed hit erase itself, past a locked requirement too. `review.agent-unattested` needs an affirmation of the whole record, not of one part. `requirement set` warns when a second target would share a run, and so `coverage.regressed`'s base, with a requirement of the same check and `params`.
+
 Two notes on specific rules:
 
 - **`review.agent-unattested` is the brand rule.** "AI-created content goes through the same review process as human-created content" becomes a check an instance can require at merge. It filters on whether the author is an agent, which ADR-0068's 2026-11-05 change already treats as open (`GET /users?kind=agent`): agents are tools, not people.

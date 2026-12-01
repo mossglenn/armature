@@ -435,7 +435,7 @@ Amos asked what plugins could do by leaning into the data being a graph, with re
 - ○ **Attestations that go stale.** Rule: an item attested only by its own author (independent review), about records, never a summary of a person.
 - ● **Coverage at any ref.** Rule: an objective Uncovered or OverAssessed.
 - ● **Alignment.** Rules: Bloom gaps, objectives no activity targets.
-- **Impact, no mark since 2026-12-01.** Its orphan rule (records nothing references) is the impact read's question, answered over the export in one pass rather than one impact read per record.
+- **Impact, no mark since 2026-12-01.** Its orphan rule (an artifact the design does not use) is answered over the export in one pass, not by the impact read, and since the same day counts no note, finding, attestation or metric's `subject` as use, where the impact read counts every reference.
 - ● **Paths.** The three prerequisite rules (a cycle, an objective assessed before its prerequisite is taught, a prerequisite above its objective's Bloom's level) read the path read (ADR-0074), its first user.
 - ● **Ordered module content.** Rule: assessed before it is practiced.
 - ○ **External references.** Every finding it keeps carries `armature/lint:<rule>` as an external reference, which is how a later run finds the dismissal.
@@ -444,7 +444,7 @@ Amos asked what plugins could do by leaning into the data being a graph, with re
 - ● **Typed client.** Ships as a command line on the client package.
 - ○ **No per-person aggregates.** The independent-review rule stays a pattern on records, inside ADR-0021's line.
 - ○ **Authorization.** `requirement set` and `revoke` are the target's owner's or maintainer's on `main`, a locked requirement an administrator's; a person without a grant is refused by the hub (403 `forbidden`).
-- Graph patterns among its rules (2026-10-28): constructive alignment triangles around each objective, with the missing side named; prerequisite cycles and objectives assessed before their prerequisites are taught; Bloom's level along prerequisite edges.
+- Graph patterns among its rules (2026-10-28): constructive alignment triangles around each objective, with the missing side named (*since 2026-12-01 three rules, one per side: `alignment.untargeted-objective`, `coverage.uncovered`, `alignment.formative-missing`*); prerequisite cycles and objectives assessed before their prerequisites are taught; Bloom's level along prerequisite edges.
 
 ### Drift (proposed)
 
