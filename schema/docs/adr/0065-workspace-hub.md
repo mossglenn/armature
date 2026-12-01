@@ -556,6 +556,15 @@ Three facts constrain the answer:
    > as it is, and one is drawn and sent back only when none is kept. The keychain is the shell's,
    > not yet built.
 
+   > **Note (2026-12-01), decided (Amos, on Quiver's issues #174 and #175) and built:** a tool can
+   > check the key before its first write, and needs nothing else pasted. `GET /discover` sent with
+   > `Armature-Local-Token` answers `pairing: { paired }` on a workspace hub, and, only when the key
+   > is the hub's, the owner a tool sends as `Armature-User` (`user`), which the desktop app's core
+   > supplies and the hub otherwise takes from the one owner its workspace records name. Reads
+   > still need no key and writes still do; the owner is named only to a holder of the key, who
+   > could write as the owner anyway, so the threat above is unchanged. Revision 2026-12-01, a
+   > workspace hub's alone (decision 5's note of 2026-11-20).
+
 8. **The store under a workspace hub is a choice behind the adapter.** TerminusDB as a process
    beside the hub and a file-backed store are both admissible. Decisions 3 and 6 limit what the
    store must do (no merge, no branch creation): documents at the head, a log of local commits,
