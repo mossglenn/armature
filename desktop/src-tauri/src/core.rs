@@ -129,6 +129,10 @@ pub struct ShellState {
     /// (a cold launch by the link) still sees it; the connect page clears nothing, it confirms.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub link: Option<String>,
+    /// The workspace's action the last `armature://workspace/<name>/<action>` link asked for (issue
+    /// #176), kept as `link` is, for a page opened after a cold launch by the link.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub workspace_link: Option<crate::relay::WorkspaceLink>,
     /// An update the release channel offers, and how its install is going (update.rs).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub update: Option<crate::update::UpdateState>,
@@ -255,6 +259,29 @@ pub fn linked(app: &AppHandle, remote: String) {
     set_state(app, |s| s.link = Some(remote.clone()));
     let _ = app.emit("core-event", json!({ "event": "deep-link", "remote": remote }));
     crate::tray::show_window(app);
+}
+
+/// A tool's hand-over (issue #176): the workspace's action kept in the state, announced to the page,
+/// which opens that workspace with the action filled in, and the window brought forward. Nothing is
+/// done here: the person does it on the page.
+pub fn workspace_linked(app: &AppHandle, link: crate::relay::WorkspaceLink) {
+    say(app, "info", &format!("A link asked for {} on the workspace {}", link.action, link.workspace));
+    set_state(app, |s| s.workspace_link = Some(link.clone()));
+    let mut event = json!({ "event": "workspace-link", "workspace": link.workspace, "action": link.action });
+    if let Some(message) = &link.message {
+        event["message"] = json!(message);
+    }
+    let _ = app.emit("core-event", event);
+    crate::tray::show_window(app);
+}
+
+/// A link of either kind, as the system handed it over: a connect link, a workspace's action, or nothing.
+pub fn opened_link(app: &AppHandle, url: &str) {
+    if let Some(remote) = crate::relay::connect_remote(url) {
+        linked(app, remote);
+    } else if let Some(link) = crate::relay::workspace_action(url) {
+        workspace_linked(app, link);
+    }
 }
 
 /// A line in the log files and on the log page, in the shell's own words.

@@ -126,6 +126,13 @@ export interface ToolRow {
   problem?: string;
   /** False once the tool did not end when its input closed and was ended by force. */
   endsWithInput?: boolean;
+  /** The agent the tool writes as, once registered on the instance from this page (`registerAgent`; issue #172). */
+  agent?: string;
+}
+
+/** `registerAgent`'s answer: the list, and what became of the agent: registered now or already, and whether this computer's copy of the instance's users holds it yet. */
+export interface AgentRegistered extends ToolsReply {
+  registered: { agent: string; state: 'now' | 'already'; mirror: 'refreshed' | 'later' };
 }
 
 /** `tools`' answer, and every change's: the file, the tools, and why the file cannot be read when it cannot. */

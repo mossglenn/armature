@@ -75,6 +75,25 @@ export interface ToolDefinition {
   command: string[];
   /** Whether it runs with the hub; Stop on the Tools page clears it, so a stopped tool stays stopped at the next start. */
   enabled: boolean;
+  /**
+   * The external identifier of the agent the tool writes as (`agent:…`), once the person has registered it on
+   * the instance from the Tools page (`registerAgent` in ./core.ts; issue #172). Recorded so the row can say
+   * which agent is the tool's; nothing reaches the tool from it.
+   */
+  agent?: string;
+}
+
+const bad = (field: string, message: string) => new ApiError(400, 'bad_tool', message, { field });
+
+/** An agent's external identifier as the Tools list takes it: `agent:` and one word of at most 200 characters, as the instance's registry names agents (identity.ts, `isAgentExternalId`). */
+export const AGENT_ID = /^agent:[^\s\u0000-\u001f\u007f]{1,200}$/;
+
+/** An agent's external identifier, checked; throws 400 `bad_tool` naming `agent`. */
+export function parseAgent(value: unknown): string {
+  if (typeof value !== 'string' || !AGENT_ID.test(value.trim())) {
+    throw bad('agent', 'agent must be an agent\'s ID: agent: and then one word, such as agent:quiver/drafter');
+  }
+  return value.trim();
 }
 
 export type ToolState = 'stopped' | 'running' | 'stopping' | 'waiting' | 'failed';
@@ -105,16 +124,14 @@ export interface ToolList {
   invalid?: string;
 }
 
-const bad = (field: string, message: string) => new ApiError(400, 'bad_tool', message, { field });
-
 /** One tool as given, checked; throws 400 `bad_tool` naming the field. */
 export function parseTool(value: unknown, at = 'tool'): ToolDefinition {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) throw bad(at, `${at} must be an object with a name and a command`);
   const given = value as Record<string, unknown>;
   for (const key of Object.keys(given)) {
-    if (!['name', 'command', 'enabled'].includes(key)) throw bad(key, `${key} is not a field of a tool (known: name, command, enabled)`);
+    if (!['name', 'command', 'enabled', 'agent'].includes(key)) throw bad(key, `${key} is not a field of a tool (known: name, command, enabled, agent)`);
   }
-  const { name, command, enabled } = given;
+  const { name, command, enabled, agent } = given;
   if (typeof name !== 'string' || !name.trim()) throw bad('name', 'name must be a non-empty string');
   const trimmed = name.trim();
   if (trimmed.length > 60 || /[\u0000-\u001f\u007f]/.test(trimmed)) throw bad('name', 'name must be one line of at most 60 characters');
@@ -133,7 +150,7 @@ export function parseTool(value: unknown, at = 'tool'): ToolDefinition {
     );
   }
   if (enabled !== undefined && typeof enabled !== 'boolean') throw bad('enabled', 'enabled must be true or false');
-  return { name: trimmed, command: [...words], enabled: enabled ?? true };
+  return { name: trimmed, command: [...words], enabled: enabled ?? true, ...(agent === undefined ? {} : { agent: parseAgent(agent) }) };
 }
 
 /** A whole list as the file holds it, checked: `{ "tools": [...] }`, each tool valid and named once. */

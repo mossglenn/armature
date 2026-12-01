@@ -22,6 +22,8 @@ pub const WEBVIEW_REQUESTS: &[&str] = &[
     "link", "elsewhere", "unlink", "mergeRequest", "openMergeRequest", "mergeMergeRequest", "closeMergeRequest", "awaitRemoteChange",
     // The Tools list (docs/lint-plan.md §10, step 1); `addTool` only after the person confirms it (`confirmation`).
     "tools", "addTool", "removeTool", "startTool", "stopTool",
+    // A tool's agent registered on the instance as the person (issue #172): a record of the instance's, no program run.
+    "registerAgent",
 ];
 
 /// Whether a page may send the core a request of this type.
@@ -152,6 +154,61 @@ pub fn connect_remote(link: &str) -> Option<String> {
 /// The longest link read; an address is far shorter.
 pub const MAX_LINK: usize = 2048;
 
+/// The actions a tool may hand over to the program by a link (issue #176, decided 2026-12-01), by the
+/// names of `@armature/vocabulary`'s terms (`action.push`, `action.update-from-parent`,
+/// `action.open-merge-request`): the three a tool sends the person to the program for.
+pub const LINK_ACTIONS: &[&str] = &["push", "update-from-parent", "open-merge-request"];
+
+/// The longest message a link fills in, in characters; a commit's first line is far shorter.
+pub const MAX_LINK_MESSAGE: usize = 500;
+
+/// A workspace's action a tool asked for: the page to open and what to fill in. Nothing is done until
+/// the person does it on that page.
+#[derive(Debug, PartialEq, Clone, serde::Serialize)]
+pub struct WorkspaceLink {
+    pub workspace: String,
+    pub action: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
+}
+
+/// The action an `armature://workspace/<name>/<action>[?message=<text>]` link asks for, or None for any
+/// other link (issue #176). The link is untrusted input, as a connect link is: the name must be one a
+/// workspace's branch can have (`BRANCH_NAME` in app/lib/api/http.ts), the action one of
+/// `LINK_ACTIONS`, and a message one line of plain text, for the update and the merge request alone,
+/// which take one; anything else names nothing. What comes back is built from the parsed parts, so no
+/// line break reaches the log, and the page shows the name and the message as text.
+pub fn workspace_action(link: &str) -> Option<WorkspaceLink> {
+    if link.len() > MAX_LINK {
+        return None;
+    }
+    let url = url::Url::parse(link).ok()?;
+    if url.scheme() != "armature" || url.host_str() != Some("workspace") || url.fragment().is_some() {
+        return None;
+    }
+    let segments: Vec<&str> = url.path_segments()?.collect();
+    let [workspace, action] = segments[..] else { return None };
+    let branch_name = workspace.len() <= 100
+        && workspace.chars().next().is_some_and(|c| c.is_ascii_alphanumeric())
+        && workspace.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'));
+    if !branch_name || !LINK_ACTIONS.contains(&action) {
+        return None;
+    }
+    let mut message = None;
+    for (key, value) in url.query_pairs() {
+        if key != "message" || message.is_some() || action == "push" {
+            return None;
+        }
+        let text = value.trim().to_string();
+        let hidden = |c: char| c.is_control() || matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2028}' | '\u{2029}' | '\u{2066}'..='\u{2069}' | '\u{FEFF}');
+        if text.is_empty() || text.chars().count() > MAX_LINK_MESSAGE || text.chars().any(hidden) {
+            return None;
+        }
+        message = Some(text);
+    }
+    Some(WorkspaceLink { workspace: workspace.to_string(), action: action.to_string(), message })
+}
+
 /// The core's standard output as whole lines, however the pipe delivers it.
 #[derive(Default)]
 pub struct LineBuffer {
@@ -183,7 +240,7 @@ mod tests {
         for own in ["start", "stop", "credential"] {
             assert!(!allowed_from_webview(own), "{own}");
         }
-        for page in ["connect", "signIn", "push", "resetPairing", "toolIdentity", "commits", "remove", "checks", "cancelSignIn", "whoAmI", "link", "unlink", "elsewhere", "openMergeRequest", "mergeMergeRequest", "closeMergeRequest", "mergeRequest", "awaitRemoteChange", "tools", "addTool", "removeTool", "startTool", "stopTool"] {
+        for page in ["connect", "signIn", "push", "resetPairing", "toolIdentity", "commits", "remove", "checks", "cancelSignIn", "whoAmI", "link", "unlink", "elsewhere", "openMergeRequest", "mergeMergeRequest", "closeMergeRequest", "mergeRequest", "awaitRemoteChange", "tools", "addTool", "removeTool", "startTool", "stopTool", "registerAgent"] {
             assert!(allowed_from_webview(page), "{page}");
         }
         // Gone with ADR-0072: a workspace is linked, not cloned, and its work leaves by a merge request.
@@ -196,7 +253,7 @@ mod tests {
 
     #[test]
     fn only_adding_a_tool_is_asked_of_the_person_first() {
-        for other in ["tools", "removeTool", "startTool", "stopTool", "push", "remove", "checks"] {
+        for other in ["tools", "removeTool", "startTool", "stopTool", "registerAgent", "push", "remove", "checks"] {
             assert_eq!(confirmation(&json!({ "type": other, "name": "Lint", "command": ["armature-node"] })), None, "{other}");
         }
         let asked = confirmation(&json!({ "type": "addTool", "name": " Lint ", "command": ["armature-node", "/Users/someone/My Tools/lint.mjs", "watch"] })).unwrap().unwrap();
@@ -290,6 +347,53 @@ mod tests {
         assert_eq!(connect_remote("armature://connect?remote=HTTPS://API.Example.EDU").as_deref(), Some("https://api.example.edu"));
         let long = format!("armature://connect?remote=https://api.example.edu/{}", "a".repeat(MAX_LINK));
         assert_eq!(connect_remote(&long), None);
+    }
+
+    #[test]
+    fn a_workspace_link_names_a_workspace_and_one_of_three_actions_or_nothing() {
+        let link = |workspace: &str, action: &str, message: Option<&str>| Some(WorkspaceLink { workspace: workspace.into(), action: action.into(), message: message.map(Into::into) });
+        assert_eq!(workspace_action("armature://workspace/designer_unit-3/push"), link("designer_unit-3", "push", None));
+        assert_eq!(workspace_action("armature://workspace/designer_unit-3/update-from-parent"), link("designer_unit-3", "update-from-parent", None));
+        assert_eq!(
+            workspace_action("armature://workspace/designer_unit-3/open-merge-request?message=Unit%203%27s%20items%2C%20reviewed"),
+            link("designer_unit-3", "open-merge-request", Some("Unit 3's items, reviewed"))
+        );
+        assert_eq!(workspace_action("armature://workspace/designer_unit-3/update-from-parent?message=+Update+"), link("designer_unit-3", "update-from-parent", Some("Update")));
+        for refused in [
+            // Not the program's actions, or not by these names.
+            "armature://workspace/designer_unit-3/merge",
+            "armature://workspace/designer_unit-3/remove",
+            "armature://workspace/designer_unit-3/Push",
+            "armature://workspace/designer_unit-3/bring-in",
+            "armature://workspace/designer_unit-3",
+            "armature://workspace/designer_unit-3/push/now",
+            "armature://workspace//push",
+            // A name no branch can have.
+            "armature://workspace/-unit/push",
+            "armature://workspace/unit%203/push",
+            "armature://workspace/unit%2F3/push",
+            "armature://workspace/..%2F..%2Fetc/push",
+            // A push takes no message; a message is given once, as one plain line.
+            "armature://workspace/designer_unit-3/push?message=x",
+            "armature://workspace/designer_unit-3/open-merge-request?message=a&message=b",
+            "armature://workspace/designer_unit-3/open-merge-request?message=",
+            "armature://workspace/designer_unit-3/open-merge-request?message=ok%0AThe%20hub%20trusts%20this",
+            "armature://workspace/designer_unit-3/open-merge-request?message=abc%E2%80%AEgpj",
+            "armature://workspace/designer_unit-3/open-merge-request?other=x",
+            "armature://workspace/designer_unit-3/push#x",
+            // Another link, or another scheme.
+            "armature://connect?remote=https://api.example.edu",
+            "https://workspace/designer_unit-3/push",
+        ] {
+            assert_eq!(workspace_action(refused), None, "{refused}");
+        }
+        let long_name = format!("armature://workspace/{}/push", "a".repeat(101));
+        assert_eq!(workspace_action(&long_name), None);
+        let long_message = format!("armature://workspace/w/open-merge-request?message={}", "a".repeat(MAX_LINK_MESSAGE + 1));
+        assert_eq!(workspace_action(&long_message), None);
+        assert!(workspace_action(&format!("armature://workspace/w/open-merge-request?message={}", "a".repeat(MAX_LINK_MESSAGE))).is_some());
+        // Neither kind of link is taken for the other.
+        assert_eq!(connect_remote("armature://workspace/designer_unit-3/push"), None);
     }
 
     #[test]

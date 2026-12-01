@@ -157,7 +157,9 @@ interface Model {
   /** The instance's required checks for a merge into main. */
   remoteRequirements: Array<{ check: string; locked: boolean }>;
   /** `tools.json` and what each tool is doing, as far as a test has said: running when enabled and the hub runs, unless a test says otherwise. */
-  tools: Array<{ name: string; command: string[]; enabled: boolean; override?: Pick<ToolRow, 'state' | 'problem' | 'lastExit' | 'restartAt' | 'restarts' | 'endsWithInput'> }>;
+  tools: Array<{ name: string; command: string[]; enabled: boolean; agent?: string; override?: Pick<ToolRow, 'state' | 'problem' | 'lastExit' | 'restartAt' | 'restarts' | 'endsWithInput'> }>;
+  /** The agents the instance has registered, by external identifier (`registerAgent`). */
+  agents: Set<string>;
 }
 
 interface Run {
@@ -256,7 +258,7 @@ function modelFor(scenario: string): Model {
   const base = { port: 3101, snapshots: 20, startAtLogin: false, installation: INSTALLATION };
   const localToken = 'f'.repeat(16) + 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4';
   const log: CoreEvent[] = [{ event: 'log', level: 'info', line: `Armature hub (revision ${REVISION}) listening at ${HUB_URL}/api/v1` }];
-  const none = { tools: [] as Model['tools'], checks: [], runs: new Map<string, Run>(), remoteRuns: new Map<string, Run>(), remoteRequirements: [], elsewhere: { unlinked: [], linkedElsewhere: [] }, mayMerge: true, remoteEvents: 0 };
+  const none = { tools: [] as Model['tools'], checks: [], runs: new Map<string, Run>(), remoteRuns: new Map<string, Run>(), remoteRequirements: [], elsewhere: { unlinked: [], linkedElsewhere: [] }, mayMerge: true, remoteEvents: 0, agents: new Set<string>() };
   if (scenario === 'fresh') return { settings: base, running: false, workspaces: new Map(), localToken, log: [], ...none };
   if (scenario.startsWith('oidc')) {
     const p = profiles[OIDC_REMOTE]!;
@@ -405,11 +407,13 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
   const toolRows = (): ToolRow[] =>
     model.tools.map((t, i) => {
       const live = t.enabled && model.running && started().started === true;
-      if (live && t.override) return { name: t.name, command: [...t.command], enabled: t.enabled, ...t.override };
+      const agent = t.agent ? { agent: t.agent } : {};
+      if (live && t.override) return { name: t.name, command: [...t.command], enabled: t.enabled, ...agent, ...t.override };
       return {
         name: t.name,
         command: [...t.command],
         enabled: t.enabled,
+        ...agent,
         state: live ? 'running' : 'stopped',
         ...(live ? { pid: 4242 + i, since: new Date(Date.now() - 60_000).toISOString() } : {}),
         restarts: 0,
@@ -594,6 +598,28 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
       model.tools.push({ name: trimmed, command: [...(command as string[])], enabled: true });
       emitTools();
       return ok(toolsBody());
+    },
+    // As the core (issue #172): the tool named, the agent's ID checked, the instance asked as the owner; one it holds already is taken as it is.
+    registerAgent: (fields) => {
+      let state: 'now' | 'already' = 'now';
+      let agent = '';
+      let refusal: CoreReply | undefined;
+      const reply = withTool('registerAgent', fields, (t) => {
+        agent = typeof fields.agent === 'string' ? fields.agent.trim() : '';
+        // eslint-disable-next-line no-control-regex
+        if (!/^agent:[^\s\u0000-\u001f\u007f]{1,200}$/.test(agent)) {
+          refusal = refuse(400, 'bad_tool', "agent must be an agent's ID: agent: and then one word, such as agent:quiver/drafter", { field: 'agent' });
+          return;
+        }
+        refusal = needsOwner() ?? (remoteDown ? refuse(502, 'remote_unreachable', `${Instance()} cannot be reached (${model.settings.remote})`, { remote: true }) : undefined);
+        if (refusal) return;
+        if (model.agents.has(agent)) state = 'already';
+        model.agents.add(agent);
+        t.agent = agent;
+      });
+      if (refusal) return refusal;
+      if (reply.status >= 300) return reply;
+      return ok({ ...toolsBody(), registered: { agent, state, mirror: model.running && started().started === true ? 'refreshed' : 'later' } });
     },
     removeTool: (fields) => withTool('removeTool', fields, (t) => model.tools.splice(model.tools.indexOf(t), 1)),
     startTool: (fields) =>
@@ -925,6 +951,8 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
       model.remoteEvents += 1;
     },
     link: (remote: string) => emit({ event: 'deep-link', remote }),
+    // A tool's hand-over (issue #176), as the shell announces a link it has checked (src-tauri/src/core.rs `workspace_linked`).
+    workspaceLink: (workspace: string, action: string, message?: string) => emit({ event: 'workspace-link', workspace, action, ...(message ? { message } : {}) }),
     // A tool on this machine reports on a workspace's latest commit, as a local linter would (POST /checks/runs).
     reportRun: (branch: string, check: string, conclusion: Run['conclusion'], summary?: string, detailsUrl?: string) => {
       const w = model.workspaces.get(branch);

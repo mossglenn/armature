@@ -184,9 +184,7 @@ pub fn run() {
             let on_link = handle.clone();
             app.deep_link().on_open_url(move |event| {
                 for url in event.urls() {
-                    if let Some(remote) = relay::connect_remote(url.as_str()) {
-                        core::linked(&on_link, remote);
-                    }
+                    core::opened_link(&on_link, url.as_str());
                 }
             });
             if let Err(err) = core::launch(&handle) {
@@ -196,9 +194,7 @@ pub fn run() {
             // A link that launched the program.
             if let Ok(Some(urls)) = app.deep_link().get_current() {
                 for url in urls {
-                    if let Some(remote) = relay::connect_remote(url.as_str()) {
-                        core::linked(&handle, remote);
-                    }
+                    core::opened_link(&handle, url.as_str());
                 }
             }
             Ok(())

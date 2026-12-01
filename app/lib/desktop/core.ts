@@ -12,7 +12,8 @@ import { openFileStore } from '../api/filestore/store';
 import { drawLocalToken, LOCAL_TOKEN_HEADER } from '../api/localToken';
 import { changed } from '../api/notifier';
 import { parentOf } from '../api/workspace/records';
-import { REMOTE_REVISION } from '../api/workspace/remote';
+import { mirrorMain } from '../api/workspace/clone';
+import { REMOTE_REVISION, remoteClient } from '../api/workspace/remote';
 import { startHub, type RunningHub } from '../hub';
 import { folderFiles, folderRecords, lockFolder } from '../workspaceFolder';
 import { readChecks, writeChecks } from './checks';
@@ -21,7 +22,7 @@ import { syncedFolderWarning } from './folder';
 import { answerFromResponse, ok, openChannel, type Answer, type ControlEvent, type ControlRequest, type Handler } from './protocol';
 import { changeRefusal, needsRestart, parseSettings, readSettingsForStart, workspacesFolder, writeSettings, type DesktopSettings, type RemoteIdentity } from './settings';
 import { issuerMetadata, revokeRefreshToken, signIn, type FetchLike } from './signIn';
-import { parseTool, parseToolList, readTools, ToolSupervisor, writeTools, type ToolContext, type ToolDefinition, type ToolList } from './tools';
+import { parseAgent, parseTool, parseToolList, readTools, ToolSupervisor, writeTools, type ToolContext, type ToolDefinition, type ToolList } from './tools';
 
 /**
  * The desktop program's core (docs/desktop-program-plan.md §3 and §5;
@@ -701,6 +702,49 @@ export function runCore(options: CoreOptions): Core {
         const found = toolNamed(list, text(request, 'name'));
         await saveTools(list.tools.map((tool) => (tool === found ? { ...tool, enabled: false } : tool)));
         return toolsAnswer();
+      }),
+
+    // Registers the agent a tool writes as on the instance, as the owner, and records it on the tool's row (issue #172,
+    // decided 2026-12-01). A desktop hub registers no one (`POST /users` is the remote's alone), and a tool reaches
+    // the instance only through the hub, so on an instance where nobody had registered it a tool could not make its
+    // own agent exist; any person may register an agent (ADR-0068). One already registered is taken as it is
+    // (`registered: 'already'`), since what the tool needs is that it exists. Then, with the hub running, the hub's
+    // copy of the instance's users is refreshed at once (`mirrorMain`), so the tool can write as the agent before
+    // the next push or create, which refresh it too; the registration stands if that refresh fails.
+    registerAgent: (request) =>
+      oneAtATime(async () => {
+        const list = editableTools();
+        const found = toolNamed(list, text(request, 'name'));
+        const agent = parseAgent(request.agent);
+        const displayName = optionalText(request, 'displayName') ?? found.name;
+        const { settings: current } = opened();
+        const remote = current.remote;
+        if (!remote || !current.identity) throw new ApiError(409, 'not_connected', 'The app is not connected to an instance; connect first');
+        const asOwner = oidcOf(current.identity)
+          ? createClient({ baseUrl: remote, token: remoteToken, version: REMOTE_REVISION, timeout: REMOTE_CALL_MS })
+          : createClient({ baseUrl: remote, user: await owner(), version: REMOTE_REVISION, timeout: REMOTE_CALL_MS });
+        let registered: 'now' | 'already' = 'now';
+        try {
+          await fromRemote(remote, instance(), () => asOwner.users.register({ message: `Register ${agent}, the agent of the tool ${found.name}, from Armature Desktop`, user: { externalId: agent, displayName } }));
+        } catch (err) {
+          if (!(err instanceof ApiError && err.code === 'user_exists')) throw err;
+          registered = 'already';
+        }
+        // Recorded once the instance holds the agent, so the row never names one it does not.
+        await saveTools(list.tools.map((tool) => (tool === found ? { ...tool, agent } : tool)));
+        let mirror: 'refreshed' | 'later' = 'later';
+        if (running) {
+          try {
+            const ownerId = await owner();
+            const me = (await fromRemote(remote, instance(), () => asOwner.users.me())).data;
+            await mirrorMain(running.config, remoteClient(running.config, ownerId), { id: me['@id'], externalId: ownerId });
+            mirror = 'refreshed';
+          } catch (err) {
+            log(`${agent} is registered on ${instance()}, but this computer's copy of the instance's users could not be refreshed (${err instanceof Error ? err.message : String(err)}); it is refreshed at the next push`, 'warn');
+          }
+        }
+        log(registered === 'now' ? `Registered ${agent}, the agent of ${found.name}, on ${instance()}` : `${agent}, the agent of ${found.name}, was already registered on ${instance()}`);
+        return ok({ ...(toolsAnswer().body as object), registered: { agent, state: registered, mirror } });
       }),
 
     signIn: async (request, context) => {

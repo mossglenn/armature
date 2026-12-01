@@ -638,6 +638,42 @@ describe('the Tools list (docs/lint-plan.md §10, step 1; §16 for P1)', () => {
     driver.end();
     await driver.core.closed;
   });
+
+  it("registers a tool's agent on the instance as the owner, and this computer's copy of the users holds it at once (issue #172)", async () => {
+    const driver = drive();
+    const dataDir = await dataFolder();
+    const port = await freePort();
+    const agent = `agent:desk-tool/${stamp}`;
+    await writeFile(join(dataDir, 'settings.json'), JSON.stringify({ remote: headerRemote.url, identity: { resolver: 'header' }, user: DESIGNER, port }));
+    // A command that is not there: the tool need not run for its agent to be registered.
+    await writeFile(join(dataDir, 'tools.json'), JSON.stringify({ tools: [{ name: 'Drafter', command: [join(dataDir, 'no-such-program')], enabled: false }] }));
+    const started = await driver.ask('start', { dataDir });
+    expect(started).toMatchObject({ status: 200, body: { started: true } });
+    const agentsAt = async (url: string) => {
+      const res = await fetch(`${url}/api/v1/users?kind=agent`, { headers: { 'Armature-User': DESIGNER, 'Armature-Local-Token': String(started.body!.localToken) } });
+      const body = (await res.json()) as unknown;
+      return Array.isArray(body) ? (body as Array<{ externalId: string; displayName: string }>).filter((u) => u.externalId === agent) : body;
+    };
+    // Before any contact with the instance this hub holds no copy at all, and so no agent.
+    expect(await agentsAt(String(started.body!.url))).not.toEqual([expect.objectContaining({ externalId: agent })]);
+
+    expect(await driver.ask('registerAgent', { name: 'Drafter', agent: 'quiver/drafter' })).toMatchObject({ status: 400, body: { error: 'bad_tool', field: 'agent' } });
+    expect(await driver.ask('registerAgent', { name: 'Nobody', agent })).toMatchObject({ status: 404, body: { error: 'not_found', name: 'Nobody' } });
+    const registered = await driver.ask('registerAgent', { name: 'drafter', agent, displayName: 'The drafter' });
+    expect(registered).toMatchObject({ status: 200, body: { registered: { agent, state: 'now', mirror: 'refreshed' }, tools: [{ name: 'Drafter', agent }] } });
+    expect(JSON.parse(await readFile(join(dataDir, 'tools.json'), 'utf8'))).toEqual({ tools: [{ name: 'Drafter', command: [join(dataDir, 'no-such-program')], enabled: false, agent }] });
+    expect(await agentsAt(headerRemote.url)).toEqual([expect.objectContaining({ displayName: 'The drafter' })]);
+    // This hub's copy, which identity resolves `Armature-Agent` against, holds it without a push.
+    expect(await agentsAt(String(started.body!.url))).toEqual([expect.objectContaining({ displayName: 'The drafter' })]);
+
+    // Registered already, by this app or anyone: taken as it is, and the copy refreshed all the same.
+    expect(await driver.ask('registerAgent', { name: 'Drafter', agent })).toMatchObject({ status: 200, body: { registered: { agent, state: 'already', mirror: 'refreshed' } } });
+    // With the hub paused, the instance is still asked; the copy waits for the next contact.
+    expect((await driver.ask('stop')).status).toBe(200);
+    expect(await driver.ask('registerAgent', { name: 'Drafter', agent })).toMatchObject({ status: 200, body: { registered: { state: 'already', mirror: 'later' } } });
+    driver.end();
+    await driver.core.closed;
+  });
 });
 
 describe("a faulty settings file does not keep the program from starting (the 2026-11-09 review's C12)", () => {
@@ -1097,6 +1133,12 @@ describe('the fake core answers as the core does (the 2026-11-09 review’s D8)'
     ['addTool', { name: 'Probe', command: ['probe', 'watch'] }],
     ['addTool', { name: 'Probe', command: ['/nonexistent/armature-probe', 'watch'] }],
     ['addTool', { name: 'probe', command: ['/nonexistent/armature-probe'] }],
+    // A tool's agent (issue #172): the tool named first, then the agent's ID; registered on the instance, then registered already.
+    ['registerAgent', {}],
+    ['registerAgent', { name: 'Nothing', agent: `agent:alike/${stamp}` }],
+    ['registerAgent', { name: 'Probe', agent: 'alike' }],
+    ['registerAgent', { name: 'Probe', agent: `agent:alike/${stamp}` }],
+    ['registerAgent', { name: 'Probe', agent: `agent:alike/${stamp}` }],
     ['stopTool', { name: 'Probe' }],
     ['startTool', { name: 'Probe' }],
     ['startTool', { name: 'Nothing' }],

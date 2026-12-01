@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Backend, ShellState } from '@/lib/backend';
 import { joinCommand, splitCommand } from '@/lib/command';
-import type { Refusal, ToolRow, ToolsReply } from '@/lib/types';
+import { sentence, useInstance } from '@/lib/instance';
+import type { AgentRegistered, Refusal, ToolRow, ToolsReply } from '@/lib/types';
 import { useRequest } from '@/lib/useShell';
 
 const time = (iso: string | undefined) => (iso ? new Date(iso).toLocaleTimeString() : '');
@@ -42,6 +43,10 @@ function detail(row: ToolRow, hubRunning: boolean): string | undefined {
  * A tool started here has the authority a paired tool has, so adding one is the person's own act: in
  * the app, the shell asks in a window of its own before the core is told (src-tauri/src/relay.rs), and
  * the page says what the tool will be given before that.
+ *
+ * A tool that writes as an agent of its own (Quiver's drafter, a linter posting check runs) needs that
+ * agent registered on the instance, which a tool cannot do through the hub. Each row registers it, as
+ * the person, and says once this computer's copy of the instance's users holds it (issue #172).
  */
 export function Tools({ backend, state }: { backend: Backend; state?: ShellState }) {
   const { run, busy } = useRequest(backend);
@@ -50,6 +55,10 @@ export function Tools({ backend, state }: { backend: Backend; state?: ShellState
   const [name, setName] = useState('');
   const [line, setLine] = useState('');
   const [removing, setRemoving] = useState<string | undefined>();
+  /** The row whose agent form is open, and what is typed in it. */
+  const [registering, setRegistering] = useState<{ tool: string; agent: string; displayName: string } | undefined>();
+  const [registered, setRegistered] = useState<AgentRegistered['registered'] & { tool: string } | undefined>();
+  const instance = useInstance();
   const hubRunning = state?.core === 'running';
 
   // Read again when the hub starts or stops; each change in between comes as the core's `tools` event.
@@ -71,6 +80,7 @@ export function Tools({ backend, state }: { backend: Backend; state?: ShellState
 
   const act = async (type: string, fields: Record<string, unknown>) => {
     setRefusal(undefined);
+    setRegistered(undefined);
     const outcome = await run<ToolsReply>(type, fields);
     if (!outcome.ok) {
       setRefusal(outcome);
@@ -78,6 +88,17 @@ export function Tools({ backend, state }: { backend: Backend; state?: ShellState
     }
     setReply(outcome.body);
     return true;
+  };
+
+  const register = async (form: NonNullable<typeof registering>) => {
+    setRefusal(undefined);
+    setRegistered(undefined);
+    const outcome = await run<AgentRegistered>('registerAgent', { name: form.tool, agent: form.agent.trim(), ...(form.displayName.trim() ? { displayName: form.displayName.trim() } : {}) });
+    if (!outcome.ok) return setRefusal(outcome);
+    const { registered: result, ...list } = outcome.body;
+    setReply(list);
+    setRegistering(undefined);
+    setRegistered({ ...result, tool: form.tool });
   };
 
   const split = splitCommand(line);
@@ -132,6 +153,11 @@ export function Tools({ backend, state }: { backend: Backend; state?: ShellState
                       Stop
                     </Button>
                   )}
+                  {registering?.tool !== row.name && (
+                    <Button size="sm" variant="ghost" disabled={busy !== undefined} onClick={() => setRegistering({ tool: row.name, agent: row.agent ?? '', displayName: '' })}>
+                      {row.agent ? 'Register its agent again…' : 'Register its agent…'}
+                    </Button>
+                  )}
                   {removing === row.name ? null : (
                     <Button size="sm" variant="ghost" disabled={busy !== undefined} onClick={() => setRemoving(row.name)}>
                       Remove…
@@ -140,6 +166,57 @@ export function Tools({ backend, state }: { backend: Backend; state?: ShellState
                 </span>
               </div>
               <p className="mt-2 font-mono text-xs break-all">{joinCommand(row.command)}</p>
+              {row.agent && (
+                <p className="text-muted-foreground mt-1 text-sm">
+                  Writes as <span className="text-foreground font-mono text-xs">{row.agent}</span>, registered on {instance}.
+                </p>
+              )}
+              {registered?.tool === row.name && (
+                <p className="mt-2 rounded-md bg-emerald-50 p-2 text-sm text-emerald-900" role="status">
+                  {registered.state === 'now' ? `${registered.agent} is registered on ${instance}.` : `${registered.agent} was already registered on ${instance}.`}{' '}
+                  {registered.mirror === 'refreshed' ? `${row.name} can write as it now.` : `${row.name} can write as it once the hub runs and you next push or create a workspace.`}
+                </p>
+              )}
+              {registering?.tool === row.name && (
+                <form
+                  className="mt-3 grid gap-3 rounded-md border p-3"
+                  aria-label={`Register the agent of ${row.name}`}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void register(registering);
+                  }}
+                >
+                  <p className="text-muted-foreground text-sm">
+                    {sentence(instance)} gets a record of the agent {row.name} writes as, so its commits name it as their author, on your behalf. The tool&apos;s own instructions give its agent&apos;s ID. The
+                    record is added in your name.
+                  </p>
+                  <div className="grid gap-1">
+                    <Label htmlFor={`agent-${row.name}`}>Agent ID</Label>
+                    <Input
+                      id={`agent-${row.name}`}
+                      value={registering.agent}
+                      className="font-mono text-xs"
+                      placeholder="agent:quiver/drafter"
+                      spellCheck={false}
+                      autoComplete="off"
+                      autoCapitalize="off"
+                      onChange={(e) => setRegistering({ ...registering, agent: e.target.value })}
+                    />
+                  </div>
+                  <div className="grid gap-1">
+                    <Label htmlFor={`agent-name-${row.name}`}>Name shown for it (optional)</Label>
+                    <Input id={`agent-name-${row.name}`} value={registering.displayName} placeholder={row.name} onChange={(e) => setRegistering({ ...registering, displayName: e.target.value })} />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button type="submit" size="sm" disabled={busy !== undefined || !registering.agent.trim()}>
+                      {busy === 'registerAgent' ? 'Registering…' : 'Register'}
+                    </Button>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setRegistering(undefined)}>
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
+              )}
               {said && <p className={row.state === 'failed' || row.state === 'waiting' ? 'mt-2 text-sm text-amber-900' : 'text-muted-foreground mt-2 text-sm'}>{said}</p>}
               {row.endsWithInput === false && (
                 <p className="mt-2 rounded-md bg-amber-50 p-2 text-sm text-amber-900">
