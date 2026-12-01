@@ -6,7 +6,7 @@ The state a session needs: where things stand, what is next, what is in flight. 
 
 ## Current Phase
 
-**Phase 8, 2026-11-30, night; `main` at `61fd313`, client revision 2026-11-30.** ADR-0074 (the path read) is accepted and built: `GET /intelligence/paths`, a walk the request spells out among design records only (PR #212). Lint is complete through its three prerequisite rules, which read it, with `watch` waiting quietly for a first workspace and contract tests of `watch` and `keep` in its CI (armature-lint PR #5, `330e3a2`). CI is green on both `main`s. **Next: update officepi (below), then Amos's choice of the A4L note (item 52).**
+**Phase 8, 2026-11-30, night; `main` at `61fd313`, client revision 2026-11-30.** ADR-0074 (the path read) is accepted and built: `GET /intelligence/paths`, a walk the request spells out among design records only (PR #212). Lint is complete through its three prerequisite rules, which read it, with `watch` waiting quietly for a first workspace and contract tests of `watch` and `keep` in its CI (armature-lint PR #5, `330e3a2`). CI is green on both `main`s; officepi serves revision 2026-11-30. **Next: Amos's choice of the A4L note (item 52).**
 
 ---
 
@@ -104,7 +104,7 @@ No open blockers. **Watch:** a 0.1.5 app cannot merge into `main` on an instance
 
 The conventions every session applies (spelling, annotation, which documents follow a change, `client-changes.md` as the revision list) are in CLAUDE.md's "Documents and records"; `CLIENT_REVISION` is 2026-11-25.
 
-**First:** update officepi to `main` (`61fd313`, revision 2026-11-30) by its recipe in Claude's memory, `officepi-raspberry-pi`: no schema change and no file deleted since its `5e15c2e`; the one compose change adds two empty viewer settings. Tailscale's check-mode sign-in had lapsed on 2026-11-30, so Amos renews it first (`/usr/bin/ssh amosglenn@100.70.195.100` in his terminal). Until then Lint's `serve` there reports the prerequisite rules not run. The Mac and the Windows PC still take 0.2.1 by hand. Then Amos's choice of the A4L note (item 52).
+**First:** Amos's choice of the A4L note (item 52). Officepi was updated to `main` on 2026-11-30, night (revision 2026-11-30, the operator's `check` clean); Lint's prerequisite rules run there, flagging the seed's two `assessed-before-taught` gaps. The Mac and the Windows PC still take 0.2.1 by hand.
 
 **Also waiting on Amos:** the note to the A4L team (item 52); the S9 issue for `tauri-apps/plugins-workspace`, drafted in the 2026-11-22 session's scratchpad (it may be cleared; redraft from the plan's §5 note) and filed only on "file it"; the rehearsal VM `armature-viewer-issuer`, stopped, deleted when he says; the coverage map's recount (item 13), now with Lint's prerequisite rules.
 
