@@ -346,6 +346,8 @@ export function runCore(options: CoreOptions): Core {
       identity: 'header',
       snapshotBudget: current.snapshots,
       localToken,
+      // Whom a paired tool sends as Armature-User, named by GET /discover to a holder of the key (#175); asked at each call.
+      owner: () => owner().catch(() => undefined),
       actionRoutes: false,
       allowedHosts: new Set(),
       allowedOrigins: new Set(),
