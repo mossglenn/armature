@@ -65,6 +65,15 @@ TerminusDB cannot express a cross-document conditional, so this is enforced by t
 > for rules the store cannot express now lives in the invariants engine, where this rule is
 > constraint 10 (`app/lib/api/invariants/index.ts`).
 
+> **Note (2026-12-01), decided (Amos, on Quiver's `docs/asks.md` §1, its related finding;
+> `docs/workspace-hub-plan.md` §12):** the rule stays as written; a `Retired` item under an
+> `Approved` placement is allowed. Quiver asked whether constraint 10 should also refuse it, since
+> its scenario 8 expected `instance_ahead_of_item` there. It should not: the rule binds both ways
+> (an item may not drop back to `Draft` or `InReview` under an `Approved` placement), so adding
+> `Retired` would stop anyone retiring an item an assessment already cleared and administered,
+> and its placement's clearance is a fact about that assessment, kept as history. What retiring
+> should change already does: coverage counts no `Retired` item in either figure (ADR-0029).
+
 ### 5. The hub carries the minimum vocabulary; plugins carry their own workflow
 
 `ItemStatus`'s four values are meaningful to any tool. Finer workflow states — "revision needed", "parked pending a policy decision", "awaiting second reviewer" — are plugin concerns and are not added here. A tool with a richer lifecycle maps its states onto these four at the boundary.
