@@ -6,6 +6,42 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-01, evening (the coverage map recount, Lint's plan review, and Quiver's handoff asks decided and four built; PRs #214 to #218; armature-lint PR #6)
+
+**Where things stood at the close.** **Phase 8, 2026-12-01, evening; `main` at `8be2a0a`, client revision 2026-12-01.** The coverage map is recounted with the MCP server and Lint (PR #214); Lint's plan review is done, its four answers built (armature-lint PR #6, PR #215); Quiver's handoff asks are decided and four built: a desktop hub's pairing in discovery (#174, #175; PR #216, revision 2026-12-01), `InsertConflict` in part (PR #217), a tool's agent registered from the Tools list (#172) and a tool's hand-over link (#176's first half; PR #218), the last two for Armature Desktop 0.2.2. CI is green on `main`. **Next: Armature Desktop 0.2.2, rehearsed on the Mac and the Windows PC (the desktop plan's step 5c acceptance), then released; no instance needs updating for it, though officepi gets `InsertConflict` when next updated.**
+
+### Done
+
+- **PR #214** (item 13): `docs/demo-coverage.md` counts the MCP server and Lint as built. MCP's Findings ●, Lint's merge ○, Lint's impact mark removed and its ○ marks added, a Paths row (ADR-0074, Lint ●); 29 capabilities; Built U5 / P10 / F14, All U3 / P1 / F9 / O16; the gaps table recounted.
+- **armature-lint PR #6** (`3b0cb1a`) and **PR #215** (item 51): the orphan rule counts design references only (a `DesignNote`, `DesignFinding`, `Attestation`, or a metric's `subject` is no use); the triangle rule narrowed and renamed `alignment.formative-missing`; `review.agent-unattested` requires an affirmation of the whole record; a `requirement set` warning for runs shared between requirements. That repository's `docs/plan.md` decisions 16 to 19; the lint plan's §13 note; the coverage map's Lint lines.
+- **PR #216** (#174, #175; client revision 2026-12-01): `GET /discover` on a desktop hub says whether the pairing key sent is its own (`pairing`) and names the owner to its holder; the desktop core passes `owner`. ADR-0065 decision 7's note; ADR-0018's note (constraint 10 allows `Retired`); the workspace hub plan's §12 and §12.1 decisions. Comments on #171 and #173 (held).
+- **PR #217** (`InsertConflict`): every conflict entry carries `target`, `source`, `fields` (nested ids set aside) and `sameContent` (only `createdBy`, `asOf` differ); a record both sides made alike with no parts merges through the transient branch, the target's copy kept, `mergeSource` still recorded. `insertConflicts.ts` and its tests, three contract tests with the seed's two people; ADR-0025 decision 5's note; a second 2026-12-01 entry in `client-changes.md`.
+- **PR #218** (#172; #176's first half): the core's `registerAgent` (the instance asked as the owner, one already registered taken as it is, `agent` kept in `tools.json`, `mirrorMain` at once while the hub runs) and the Tools page's form; `armature://workspace/<workspace>/<action>` (`push`, `update-from-parent`, `open-merge-request`, optional `message`) checked by `relay::workspace_action`, kept as `workspaceLink`, announced as `workspace-link`, opening the Workspace page with the action marked and the message filled in. The desktop plan's §7, §8 and step 5c; the guide; ADR-0069's note. A comment on #176 with the link's grammar; #172 closed.
+
+### Session notes
+
+- Session start, then three items Amos named in turn: the coverage recount (four questions, answered), Lint's review (four questions, answered), Quiver's asks ("Accept all as recommended").
+- Lint's review found a defect by a probe test before deciding: a `DesignFinding` about an orphan counted as its use, so the rule erased its own finding's subject once someone wrote one.
+- #172's mirror half was already built (`push.ts` mirrors on every push), and the mirror is one per hub, so one `mirrorMain` call serves every workspace.
+- `InsertConflict`'s first approach failed on records with parts: the store draws nested ids on every write (checks AB4, AE), so no write makes two copies one. Amos re-decided it as "Report + junctions".
+- After PR #217's merge the session stayed on `main` and PR #218's work began there; the branch was made before any commit.
+
+### Facts from 2026-12-01, evening, worth keeping
+
+- `scripts/seed_data.js:948` hard-codes `/admin/armature` in a GraphQL line (item 49's note of the main seed).
+- GitHub warns that `actions/checkout@v4` and `actions/setup-node@v4` target Node 20, now forced onto Node 24 (item 40).
+- Vitest run without `TERMINUS_DB=armature_test` warms the default `armature`, whose older schema refuses (item 20).
+
+### Decisions taken
+
+- **Quiver's asks** (Amos, as recommended): build #174+#175, `InsertConflict`, #172 and #176's tool-to-app half; hold #171, #173, the authoring slice, `@armature/rules`, `createdBy` on replace, the unfiled linked-elsewhere refusal and #176's app-to-tool half; constraint 10 unchanged for `Retired`. Home: `docs/workspace-hub-plan.md` §12 and §12.1; ADR-0018's note.
+- **`InsertConflict` as "Report + junctions"** (Amos, re-decided in building); three building choices open to overrule. Home: ADR-0025 decision 5, note of 2026-12-01.
+- **#172 and #176's building choices**, open to overrule: the link's actions by the vocabulary's names; no confirmation window for `registerAgent`; an agent already registered taken as it is; merging and closing not handed over. Home: `docs/desktop-program-plan.md` §7, §8, §14 step 5c; ADR-0069's note of 2026-12-01.
+- **Lint's four answers** (Amos). Home: armature-lint `docs/plan.md` decisions 16 to 19; `docs/lint-plan.md` §13's note.
+- **The coverage map's four answers** (Amos: count both, MCP's finding ●, Lint's merge ○, a Paths row with Lint ● only). Home: `docs/demo-coverage.md`.
+
+---
+
 ## 2026-11-30 to 12-01 (the note to the A4L team, reviewed and sent; PR #213; armature-a4l PR #1)
 
 **Where things stood at the close.** **Phase 8, 2026-12-01; `main` at `f95daf4`, client revision 2026-11-30.** The note to the A4L team was sent 2026-11-30 (PR #213; armature-a4l PR #1); M0 waits on the A4L team's reply. ADR-0074 and Lint's prerequisite rules are built and on officepi. CI is green on both `main`s. **Next: Amos's choice among the items waiting on him (Notes).**
