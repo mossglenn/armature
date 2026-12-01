@@ -108,6 +108,18 @@ ADR-0065 decision 7 carries a dated note of the same day for the local token kep
 > 2026-11-20, later), not the one it serves on the machine, which had called an instance the
 > program works with not compatible.
 
+> **Note (2026-12-01):** two of Quiver's asks built for 0.2.2 (`docs/workspace-hub-plan.md` §12.1;
+> the plan's §14 step 5c), in no release yet. Decision 1's `armature://` scheme carries a second
+> link, a tool's hand-over (issue #176): `armature://workspace/<workspace>/<action>`, with `push`,
+> `update-from-parent` or `open-merge-request` and an optional `message`, taken as untrusted input
+> as the connect link is (`relay::workspace_action`), and kept in the shell's state and announced
+> to the page as `workspace-link`. The page opens that workspace with the action marked and the
+> message filled in; nothing is done until the person does it, so the action stays the program's
+> as ADR-0065 decision 7 has it. And decision 3's protocol gains one request a page may send,
+> `registerAgent` (issue #172): the core registers a tool's agent on the instance as the owner and
+> refreshes the hub's copy of the instance's users. It needs no confirmation window, unlike
+> `addTool`: it runs no program, and writes one record the person asked for on the page.
+
 ## Context
 
 A workspace hub is the API in a second role on a person's machine (ADR-0065). Until now its hosts
