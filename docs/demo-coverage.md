@@ -1,6 +1,6 @@
 # Demo coverage
 
-**Date:** 2026-10-27, graph-native tools added 2026-10-28, Quiver's status 2026-10-30, authorization recounted 2026-11-01 (push built), Ledger and the totals recounted 2026-11-12, reacting to changes built in the hub 2026-11-15 (no cell changed), the shared vocabulary's row added 2026-11-19, Quiver resumed 2026-11-20 (from its handoff; no mark changed), the A4L bridge added 2026-11-22 (its plan accepted; the totals recounted), Lint's L2 built 2026-11-25 (no mark changed; its dots not yet counted as built), the desktop app's Tools list built 2026-11-26 (no mark changed) · **Status:** Working document. It places the built, planned and proposed client tools against the hub's capabilities, so that the next demo tool is chosen for what no demo shows yet. Read against `docs/development-plan.md` and `.claude/SESSION.md` as of 2026-10-26; update it when a tool changes status or the hub gains a capability.
+**Date:** 2026-10-27, graph-native tools added 2026-10-28, Quiver's status 2026-10-30, authorization recounted 2026-11-01 (push built), Ledger and the totals recounted 2026-11-12, reacting to changes built in the hub 2026-11-15 (no cell changed), the shared vocabulary's row added 2026-11-19, Quiver resumed 2026-11-20 (from its handoff; no mark changed), the A4L bridge added 2026-11-22 (its plan accepted; the totals recounted), Lint's L2 built 2026-11-25 (no mark changed; its dots not yet counted as built), the desktop app's Tools list built 2026-11-26 (no mark changed), the MCP server and Lint counted as built and the path read's row added 2026-12-01 (their cells checked against their repositories; the totals recounted) · **Status:** Working document. It places the built, planned and proposed client tools against the hub's capabilities, so that the next demo tool is chosen for what no demo shows yet. Read against `docs/development-plan.md` and `.claude/SESSION.md` as of 2026-10-26; update it when a tool changes status or the hub gains a capability.
 
 **How to read it.** Capabilities run down the side and tools across the top, grouped by who is in the loop (interactive, agent, batch, gate; § Kinds of plugin). ● means the tool's demo *shows* the capability; ○ means the tool *uses* it without making it the point. Each row gets the hub's own coverage verdict (ADR-0029's default thresholds), counting only ● for the tools in scope: Uncovered is 0, Partially is 1, Fully is 2 to 4, Over is 5 or more. Three verdict columns give the three scopes: built tools only, built and planned, and everything including the proposed tools. *Partial* marks a hub capability that is not finished.
 
@@ -25,7 +25,7 @@ Abbreviations: ADR (Architecture Decision Record), MCP (Model Context Protocol),
 | Ledger | Proposed (`docs/ledger-plan.md`, draft 2026-11-12) | LEED tracker decision logs imported into the graph, decisions captured at the moment they are made, and a revisit queue when a decision's subjects change or outcome data reaches them |
 | Formalizer | Proposed | Proposes structure from the free-text rationale it finds |
 | Ripple | Proposed | Edit on a branch, see everything the change touches, every intelligence read compared with `main` |
-| Lint | Proposed, built in part: its rule engine and command line (L1, 2026-11-22) and its check runs, `watch` beside a desktop hub and `serve` beside a remote (L2, 2026-11-25; `mossglenn/armature-lint`), `watch` started by the desktop app's Tools list (P1, 2026-11-26, in this repository); keeping a hit as a finding, a dismissal quieting it, and requirements written and read from the command line (L3, 2026-11-30); the Built column does not count its dots yet | Soft design rules, run before and after a merge, including graph patterns: alignment triangles and prerequisite order |
+| Lint | Built, not yet released: its rule engine and command line (L1, 2026-11-22) and its check runs, `watch` beside a desktop hub and `serve` beside a remote (L2, 2026-11-25; `mossglenn/armature-lint`), `watch` started by the desktop app's Tools list (P1, 2026-11-26, in this repository); keeping a hit as a finding, a dismissal quieting it, and requirements written and read from the command line (L3, 2026-11-30); the prerequisite rules over the path read (2026-11-30); counted as built since 2026-12-01 | Soft design rules, run before and after a merge, including graph patterns: alignment triangles and prerequisite order |
 | Drift | Proposed | The delivered course compared with the design it came from |
 | Crosswalk | Proposed | Objectives mapped to a standards framework, affirmed by an SME, and where else each standard is taught |
 | Whyfinder | Proposed | Why is this here, answered on the live course page as a chain of reasons with its weakest evidence |
@@ -34,18 +34,18 @@ Abbreviations: ADR (Architecture Decision Record), MCP (Model Context Protocol),
 | Response tracker | Proposed | What the design changed after each administration's results, and whether the next results moved |
 | Structure analyzer | Proposed | Graph algorithms over the design: single points of failure, load-bearing objectives, hidden modules, structural duplicates |
 
-The viewer is counted as a tool because the Coverage View and the Design Graph are clients of the hub like any plugin. Quiver's cells come from its plan and, since it was built (2026-10-26 to 28), its code as Armature's documents describe them (`mossglenn/quiver`, `docs/plan.md` there); check them against that repository.
+The viewer is counted as a tool because the Coverage View and the Design Graph are clients of the hub like any plugin. Quiver's cells come from its plan and, since it was built (2026-10-26 to 28), its code as Armature's documents describe them (`mossglenn/quiver`, `docs/plan.md` there); check them against that repository. The MCP server's and Lint's cells were checked against their code on 2026-12-01 (`mossglenn/armature-mcp` at `954356c`, `mossglenn/armature-lint` at `330e3a2`), and their columns counted as built from then: every ● of either is built, and the one ○ not yet built is the MCP server's export (its M2).
 
 ## Kinds of plugin (2026-10-28)
 
 No single division of plugins holds: designer against administrator, or who installs a plugin, each break on a counterexample (a designer wants a linter for their own way of working; any designer could host CoQui for their SMEs). Four separate dimensions do hold, and a plugin has a value on each:
 
-1. **Who is in the loop**, which is when it acts. *Interactive*: a person works in it. *Agent*: an AI acting as a `User`. *Batch*: run on demand or on a schedule. *Gate*: checks a change before it lands. The matrix's columns are grouped by this dimension, since a demo set is best with one of each; today no gate is built or planned.
+1. **Who is in the loop**, which is when it acts. *Interactive*: a person works in it. *Agent*: an AI acting as a `User`. *Batch*: run on demand or on a schedule. *Gate*: checks a change before it lands. The matrix's columns are grouped by this dimension, since a demo set is best with one of each; as first written no gate was built or planned. *Since 2026-12-01 Lint, a gate, is counted as built, and each kind has a built tool.*
 2. **Acts as whom.** The person using it; a service or agent `User`; or nobody, because it only reads.
 3. **Where it runs.** The designer's machine, beside the hub on its server's network, or anywhere. This mostly follows from dimension 2 and the hub's identity system rather than from the plugin: under the `header` resolver the hub trusts its caller, so it is reachable only from its own server or network (`deployment.md`, "A client on the same server"), and a client elsewhere reaches a hub published under the `oidc` resolver, specified in ADR-0067 (accepted 2026-10-30; the resolver and the hub's public name beside the viewer built 2026-11-05, `deployment.md`, "An instance under `oidc`"), which also decides the reads question: under `oidc` every request needs a token, `/discover` excepted. A tool on a person's machine is planned to talk to a workspace hub there instead (ADR-0065, accepted 2026-10-30). The link between a plugin and a hub is a credential, not an installation: with OIDC, any designer can host CoQui on a Droplet for their SMEs.
 4. **Whose rules configure it.** Personal, team or project, or institutional. Only Lint has configuration that matters so far, and it could be any of the three; where a rule set lives (in the plugin, or as records in the graph, versioned and inspectable like everything else) is Lint's question until a second configurable tool exists.
 
-**A gate had no mechanism in the hub until 2026-11-15.** `/api/v1` had no events, no webhooks and no checks the merge route calls, so a gate either polled (`GET /branches/:name/changes?since=`) or ran inside the client before it acted, as Quiver planned to. An administrator "installing a linter" as policy needs merge-time checks the hub runs, close to Quiver's first ask (the merge route running the invariants engine over the merged state), which already passes the two-client test. The matrix carries this as **Reacting to changes**, marked *Partial* until 2026-11-15. ADR-0070, accepted 2026-11-12, gives it one, built on the hub's side whole by 2026-11-15: a feed of changes a tool pulls (`GET /events`), check runs a tool posts about a commit, requirements on `main` the merge route enforces with overrides and a record in the merge commit, and on a workspace hub the same gate at the push, by the owner's `checks.json`. The hub runs no rule and calls no tool. What is left is outside the hub. The desktop app's editor for personal requirements and its showing of verdicts were built the same night (released in the app's 0.1.3 on 2026-11-16); a tool that posts a verdict is not built. Lint's rule engine and command line came first (its step L1, 2026-11-22, `mossglenn/armature-lint`), and post nothing yet (`docs/lint-plan.md`).
+**A gate had no mechanism in the hub until 2026-11-15.** `/api/v1` had no events, no webhooks and no checks the merge route calls, so a gate either polled (`GET /branches/:name/changes?since=`) or ran inside the client before it acted, as Quiver planned to. An administrator "installing a linter" as policy needs merge-time checks the hub runs, close to Quiver's first ask (the merge route running the invariants engine over the merged state), which already passes the two-client test. The matrix carries this as **Reacting to changes**, marked *Partial* until 2026-11-15. ADR-0070, accepted 2026-11-12, gives it one, built on the hub's side whole by 2026-11-15: a feed of changes a tool pulls (`GET /events`), check runs a tool posts about a commit, requirements on `main` the merge route enforces with overrides and a record in the merge commit, and on a workspace hub the same gate at the push, by the owner's `checks.json`. The hub runs no rule and calls no tool. What is left is outside the hub. The desktop app's editor for personal requirements and its showing of verdicts were built the same night (released in the app's 0.1.3 on 2026-11-16); a tool that posts a verdict is not built. Lint's rule engine and command line came first (its step L1, 2026-11-22, `mossglenn/armature-lint`), and post nothing yet (`docs/lint-plan.md`). *Since 2026-11-25 Lint is that tool (its step L2): it follows the feed, posts a check run for each head, and its runs gate a push and a merge; the row counts it as built since 2026-12-01.*
 
 **Profiles.** Each tool's natural home under the first three dimensions; "beside the hub" and "the designer's machine" become "anywhere" once the hub authenticates its callers.
 
@@ -71,7 +71,7 @@ No single division of plugins holds: designer against administrator, or who inst
 | Process miner | Batch | Nobody | A study's machine, over a pseudonymous export |
 | Response tracker | Batch | Nobody | Beside the hub |
 | Structure analyzer | Batch | Nobody; a person keeps its proposals as findings | Anywhere the export reaches |
-| Lint | Gate | Nobody; a person keeps a violation as a finding | The designer's machine before a push (through a workspace hub, ADR-0065, accepted 2026-10-30); beside the hub as policy, once merge-time checks exist |
+| Lint | Gate | Nobody when it lints; the agent its requirements name when it posts a run beside a remote; a person keeps a violation as a finding | The designer's machine before a push (`watch` beside a workspace hub, started by the desktop app's Tools list); beside a remote as policy (`serve`, since 2026-11-25) |
 
 ## The matrix
 
@@ -79,66 +79,59 @@ No single division of plugins holds: designer against administrator, or who inst
 |---|---|---|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | *In the loop* |  |  |  | *Interactive* |  |  |  |  |  | *Agent* |  | *Batch* |  |  |  |  |  |  |  |  |  |  |  | *Gate* |
 | **Version control** | | | | | | | | | | | | | | | | |  | | | | | | | |
-| Read any record at a commit<br>`?ref= on every read` | Fully 2 | Fully 2 | Over 15 | ● | ● | ○ | ● | ○ | ● | ● | ○ | ● | ● | ● | ● | ● | ● | ○ | ● | ● | ● | ● | ○ | ○ |
-| Branches<br>`POST /branches` | Fully 2 | Fully 2 | Over 6 | ● | ○ | ● | ● | ○ |  | ○ |  | ○ | ○ |  | ● | ○ | ○ | ● |  |  | ○ |  |  | ● |
-| History and changes since<br>`history · changes?since=` | Fully 2 | Fully 2 | Over 11 | ○ | ● | ● | ○ |  |  | ● | ○ | ● | ○ | ○ | ● | ● | ● | ● | ● | ○ | ● | ● |  |  |
-| Reacting to changes<br>`GET /events · check runs · required checks gate a merge or a push` | Uncovered 0 | Uncovered 0 | Fully 2 |  |  | ○ |  |  |  |  |  |  |  |  |  |  |  | ● | ○ | ○ |  | ○ |  | ● |
-| Three-way merge with conflicts *(Partial)*<br>`merge route · policy open (§6)` | Partially 1 | Partially 1 | Fully 3 | ○ |  | ● | ○ |  |  |  |  |  |  |  | ● | ○ |  | ○ |  |  | ○ |  |  | ● |
-| Merge requests and linked workspaces<br>`/merge-requests · /workspaces · ADR-0072, built 2026-11-20` | Uncovered 0 | Uncovered 0 | Uncovered 0 | | | | | | | | | | | | | |  | | | | | | | |
+| Read any record at a commit<br>`?ref= on every read` | Fully 3 | Fully 3 | Over 15 | ● | ● | ○ | ● | ○ | ● | ● | ○ | ● | ● | ● | ● | ● | ● | ○ | ● | ● | ● | ● | ○ | ○ |
+| Branches<br>`POST /branches` | Fully 3 | Fully 3 | Over 6 | ● | ○ | ● | ● | ○ |  | ○ |  | ○ | ○ |  | ● | ○ | ○ | ● |  |  | ○ |  |  | ● |
+| History and changes since<br>`history · changes?since=` | Fully 3 | Fully 3 | Over 11 | ○ | ● | ● | ○ |  |  | ● | ○ | ● | ○ | ○ | ● | ● | ● | ● | ● | ○ | ● | ● |  |  |
+| Reacting to changes<br>`GET /events · check runs · required checks gate a merge or a push` | Partially 1 | Partially 1 | Fully 2 |  |  | ○ |  |  |  |  |  |  |  |  |  |  |  | ● | ○ | ○ |  | ○ |  | ● |
+| Three-way merge with conflicts *(Partial)*<br>`merge route · policy open (§6)` | Partially 1 | Partially 1 | Fully 2 | ○ |  | ● | ○ |  |  |  |  |  |  |  | ● | ○ |  | ○ |  |  | ○ |  |  | ○ |
+| Merge requests and linked workspaces<br>`/merge-requests · /workspaces · ADR-0072, built 2026-11-20` | Uncovered 0 | Uncovered 0 | Uncovered 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | **Writes** | | | | | | | | | | | | | | | | |  | | | | | | | |
 | One write path with invariants<br>`generic writes · ADR-0024` | Fully 2 | Fully 2 | Over 9 | ● |  | ● | ● | ● |  | ○ | ○ | ● | ● |  | ○ | ● | ● | ● |  |  |  |  |  |  |
-| Batch writes with If-Match<br>`batch · optimistic concurrency` | Partially 1 | Partially 1 | Fully 3 | ○ |  | ● |  |  |  |  |  | ○ | ○ |  |  | ● | ○ | ● |  |  |  |  |  |  |
-| Identity on every write *(Partial)*<br>`Armature-User · Armature-Agent · the oidc resolver built 2026-11-05, not yet published; ADR-0067` | Fully 2 | Fully 2 | Fully 2 | ● |  | ● |  |  |  | ○ |  | ○ |  |  | ○ | ○ | ○ | ○ |  |  | ○ |  |  |  |
+| Batch writes with If-Match<br>`batch · optimistic concurrency` | Partially 1 | Partially 1 | Fully 3 | ○ |  | ● |  |  |  | ○ |  | ○ | ○ |  |  | ● | ○ | ● |  |  |  |  |  | ○ |
+| Identity on every write *(Partial)*<br>`Armature-User · Armature-Agent · the oidc resolver built 2026-11-05, not yet published; ADR-0067` | Fully 2 | Fully 2 | Fully 2 | ● |  | ● |  |  |  | ○ |  | ○ |  |  | ○ | ○ | ○ | ○ |  |  | ○ |  |  | ○ |
 | **Review** | | | | | | | | | | | | | | | | |  | | | | | | | |
-| Findings and notes, by fragment<br>`ADR-0020 · ADR-0023` | Partially 1 | Partially 1 | Over 11 | ● | ○ | ○ | ● |  | ○ | ○ | ● | ● | ● |  | ● | ● | ● | ● | ● |  | ○ | ○ | ○ | ● |
+| Findings and notes, by fragment<br>`ADR-0020 · ADR-0023` | Fully 3 | Fully 3 | Over 12 | ● | ○ | ○ | ● |  | ○ | ● | ● | ● | ● |  | ● | ● | ● | ● | ● |  | ○ | ○ | ○ | ● |
 | Attestations that go stale<br>`ADR-0028` | Fully 2 | Fully 2 | Over 5 | ● | ● |  | ● | ● | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |  | ● |  | ○ | ○ |  |  | ○ |
 | **Design intelligence** | | | | | | | | | | | | | | | | |  | | | | | | | |
-| Coverage at any ref<br>`/intelligence/coverage · ADR-0029` | Fully 2 | Fully 2 | Over 10 | ● | ● | ○ | ● | ● |  | ● |  | ○ | ● | ○ | ● | ● |  |  |  | ○ |  | ○ | ● | ● |
-| Alignment<br>`/intelligence/alignment` | Fully 2 | Fully 2 | Over 6 | ● | ● | ○ | ● |  |  | ● |  |  | ○ | ● |  | ○ | ○ |  |  |  |  |  | ○ | ● |
-| Trace<br>`/intelligence/trace` | Partially 1 | Partially 1 | Over 8 |  | ● |  | ○ | ○ | ● | ● |  | ● | ● |  | ○ | ● |  | ● |  | ● |  | ○ | ○ |  |
-| Impact<br>`/intelligence/impact` | Uncovered 0 | Uncovered 0 | Over 5 |  | ○ |  | ● |  |  | ● |  | ● |  |  | ○ | ● |  |  | ○ |  |  |  | ● | ○ |
-| Ordered module content<br>`/intelligence/module-content · ADR-0005` | Partially 1 | Partially 1 | Fully 4 |  | ● | ○ | ○ |  | ○ | ○ |  | ○ |  |  | ○ | ● | ○ |  |  | ● |  |  | ○ | ● |
+| Coverage at any ref<br>`/intelligence/coverage · ADR-0029` | Fully 4 | Fully 4 | Over 10 | ● | ● | ○ | ● | ● |  | ● |  | ○ | ● | ○ | ● | ● |  |  |  | ○ |  | ○ | ● | ● |
+| Alignment<br>`/intelligence/alignment` | Fully 4 | Fully 4 | Over 6 | ● | ● | ○ | ● |  |  | ● |  |  | ○ | ● |  | ○ | ○ |  |  |  |  |  | ○ | ● |
+| Trace<br>`/intelligence/trace` | Fully 2 | Fully 2 | Over 8 |  | ● |  | ○ | ○ | ● | ● |  | ● | ● |  | ○ | ● |  | ● |  | ● |  | ○ | ○ |  |
+| Impact<br>`/intelligence/impact` | Partially 1 | Partially 1 | Over 5 |  | ○ |  | ● |  |  | ● |  | ● |  |  | ○ | ● |  |  | ○ |  |  |  | ● |  |
+| Paths<br>`/intelligence/paths · ADR-0074, built 2026-11-30` | Partially 1 | Partially 1 | Partially 1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | ● |
+| Ordered module content<br>`/intelligence/module-content · ADR-0005` | Fully 2 | Fully 2 | Fully 4 |  | ● | ○ | ○ |  | ○ | ○ |  | ○ |  |  | ○ | ● | ○ |  |  | ● |  |  | ○ | ● |
 | Item statistics<br>`/intelligence/item-statistics · ADR-0058` | Partially 1 | Partially 1 | Over 5 |  | ● |  |  |  |  | ○ |  | ● | ● |  | ● | ○ | ○ |  |  |  |  | ● |  |  |
 | **Ecosystem** | | | | | | | | | | | | | | | | |  | | | | | | | |
-| External references<br>`ExternalRef · ADR-0030` | Uncovered 0 | Uncovered 0 | Over 9 |  |  |  |  | ● | ● |  |  | ● | ● | ○ | ● | ● | ● | ● | ● | ○ |  |  |  |  |
+| External references<br>`ExternalRef · ADR-0030` | Uncovered 0 | Uncovered 0 | Over 9 |  |  |  |  | ● | ● |  |  | ● | ● | ○ | ● | ● | ● | ● | ● | ○ |  |  |  | ○ |
 | Attachments *(Partial)*<br>`tool-managed only · hub endpoints deferred` | Uncovered 0 | Uncovered 0 | Over 5 |  |  |  |  |  |  |  |  | ● | ● |  |  | ○ | ● | ● | ● |  |  |  |  |  |
-| Export profiles and slices<br>`GET /export · ADR-0031` | Fully 2 | Fully 2 | Over 8 |  | ● | ● |  | ○ |  | ○ | ● | ○ | ● | ● | ○ | ○ | ○ |  | ○ | ● | ● |  | ● |  |
+| Export profiles and slices<br>`GET /export · ADR-0031` | Fully 2 | Fully 2 | Over 8 |  | ● | ● |  | ○ |  | ○ | ● | ○ | ● | ● | ○ | ○ | ○ |  | ○ | ● | ● |  | ● | ○ |
 | Outcome records at asOf<br>`datasets, metrics · ADR-0057, ADR-0063` | Partially 1 | Partially 1 | Over 7 |  | ● |  |  | ○ |  |  |  | ● | ● |  | ● | ○ | ● |  | ● |  |  | ● |  |  |
 | **Toolkit and guards** | | | | | | | | | | | | | | | | |  | | | | | | | |
-| Discovery and capabilities<br>`/discover · ADR-0059` | Uncovered 0 | Uncovered 0 | Fully 3 |  | ○ |  |  |  |  | ● | ● |  |  | ● |  |  | ○ |  |  |  |  |  |  | ○ |
-| Typed client<br>`@armature/client` | Fully 2 | Fully 2 | Over 12 | ○ | ● | ● | ○ |  | ● | ● |  | ● | ● | ● | ● | ● | ● | ● |  |  | ○ | ○ | ○ | ● |
+| Discovery and capabilities<br>`/discover · ADR-0059` | Partially 1 | Partially 1 | Fully 3 |  | ○ |  |  |  |  | ● | ● |  |  | ● |  |  | ○ |  |  |  |  |  |  | ○ |
+| Typed client<br>`@armature/client` | Fully 4 | Fully 4 | Over 12 | ○ | ● | ● | ○ |  | ● | ● |  | ● | ● | ● | ● | ● | ● | ● |  |  | ○ | ○ | ○ | ● |
 | Shared vocabulary<br>`@armature/vocabulary · ADR-0073, built 2026-11-19` | Uncovered 0 | Uncovered 0 | Uncovered 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Agent provenance<br>`agent User · Armature-On-Behalf-Of · endorsements` | Uncovered 0 | Uncovered 0 | Fully 2 |  |  | ○ |  |  |  | ● | ● |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| No per-person aggregates<br>`person_filter_refused · ADR-0021` | Uncovered 0 | Uncovered 0 | Fully 3 |  |  |  |  |  |  | ● | ● |  |  |  |  |  |  | ○ |  |  | ● |  |  | ○ |
+| Agent provenance<br>`agent User · Armature-On-Behalf-Of · endorsements` | Partially 1 | Partially 1 | Fully 2 |  |  | ○ |  |  |  | ● | ● |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| No per-person aggregates<br>`person_filter_refused · ADR-0021` | Partially 1 | Partially 1 | Fully 3 |  |  |  |  |  |  | ● | ● |  |  |  |  |  |  | ○ |  |  | ● |  |  | ○ |
 | Loopback boundary<br>`host_not_allowed · origin_not_allowed · ADR-0067 decision 7, built 2026-10-30` | Uncovered 0 | Uncovered 0 | Uncovered 0 | ○ | ○ | ○ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| Authorization<br>`Grant · 403 forbidden · ADR-0068, built 2026-11-01` | Fully 2 | Fully 2 | Fully 2 | ● |  | ● |  |  |  | ○ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Authorization<br>`Grant · 403 forbidden · ADR-0068, built 2026-11-01` | Fully 2 | Fully 2 | Fully 2 | ● |  | ● |  |  |  | ○ |  |  |  |  |  |  |  |  |  |  |  |  |  | ○ |
 
-Totals over 28 capabilities (Quiver counted as built since 2026-10-30, so no planned tool remains and the first two scopes agree): built tools, Uncovered 10, Partially 7, Fully 11, Over 0; built and planned, Uncovered 10, Partially 7, Fully 11, Over 0; everything, Uncovered 3, Partially 0, Fully 9, Over 16 (the A4L bridge, 2026-11-22, moved attachments from Fully to Over). *The twenty-eighth is merge requests and linked workspaces (ADR-0072, 2026-11-20): the desktop app shows both and is no column here, and no demo tool does yet, so its row is empty until Quiver's strip shows a request's health or CoQui opens one for a round.* *The twenty-seventh is the shared vocabulary (2026-11-19), a package of the toolkit and not a capability of the hub; no tool uses it yet, so its row is empty until Quiver, CoQui or the desktop app takes its words from it.* *Recounted 2026-11-12 from the rows, with Ledger's revisit queue and reaffirmations (`docs/ledger-plan.md`): before that change the line already disagreed with the rows, reading Partially 8, Fully 10 for the first two scopes (the rows gave 7 and 11) and Partially 2, Fully 9, Over 14 for everything (the rows gave 1, 10 and 14).*
+Totals over 29 capabilities (Quiver counted as built since 2026-10-30, the MCP server and Lint since 2026-12-01, so no planned tool remains and the first two scopes agree): built tools, Uncovered 5, Partially 10, Fully 14, Over 0; built and planned, the same; everything, Uncovered 3, Partially 1, Fully 9, Over 16. *Recounted 2026-12-01 from the rows. Counting the MCP server and Lint took five capabilities out of Uncovered for the built tools (reacting to changes, impact, discovery and capabilities, agent provenance, no per-person aggregates) and raised trace, ordered module content and findings to Fully. Three cells changed on the evidence of their code: the MCP server's finding is ● (the ICICLE demonstration's fourth beat files one), Lint's merge is ○ (it never merges; its verdict gates one, which is the reacting row), and Lint's impact mark is gone (it finds orphans over the export, not through the impact read); Lint's ○ marks on batch writes, identity, external references, export and authorization were added. Before it, as of 2026-11-22: built Uncovered 10, Partially 7, Fully 11; everything Uncovered 3, Fully 9, Over 16 (the A4L bridge moved attachments from Fully to Over).* *The twenty-ninth is the path read (ADR-0074, built 2026-11-30), with Lint's prerequisite rules its one user; a proposed tool gets a mark there when its plan says it reads paths.* *The twenty-eighth is merge requests and linked workspaces (ADR-0072, 2026-11-20): the desktop app shows both and is no column here, and no demo tool does yet, so its row is empty until Quiver's strip shows a request's health or CoQui opens one for a round.* *The twenty-seventh is the shared vocabulary (2026-11-19), a package of the toolkit and not a capability of the hub; no tool uses it yet, so its row is empty until Quiver, CoQui or the desktop app takes its words from it.* *Recounted 2026-11-12 from the rows, with Ledger's revisit queue and reaffirmations (`docs/ledger-plan.md`): before that change the line already disagreed with the rows, reading Partially 8, Fully 10 for the first two scopes (the rows gave 7 and 11) and Partially 2, Fully 9, Over 14 for everything (the rows gave 1, 10 and 14).*
 
 ## Gaps, and which proposed tool closes them
 
-With the built and planned tools, 10 capabilities have no demo that shows them: merge requests and linked workspaces, which the desktop app shows and no tool here does yet; reacting to changes, impact, external references, attachments, discovery and capabilities, agent provenance, no per-person aggregates, and the loopback boundary, which no proposed tool shows either (every tool that calls a hub by name only uses it); and the shared vocabulary, which no tool, built or proposed, uses yet.
+With the built and planned tools, 5 capabilities have no demo that shows them (10 before the MCP server and Lint were counted, 2026-12-01): merge requests and linked workspaces, which the desktop app shows and no tool here does yet; external references and attachments, which several proposed bridges would show (Lint writes an external reference on every finding it keeps, as a use, not the point); the loopback boundary, which no proposed tool shows either (every tool that calls a hub by name only uses it); and the shared vocabulary, which no tool, built or proposed, uses yet.
 
 | Proposed tool | Gaps closed | Which |
 |---|:-:|---|
-| MCP server | 4 | Impact; Discovery and capabilities; Agent provenance; No per-person aggregates |
-| Storyline bridge | 3 | Impact; External references; Attachments |
-| Formalizer | 3 | Discovery and capabilities; Agent provenance; No per-person aggregates |
-| Ledger | 3 | Reacting to changes; External references; Attachments |
+| Storyline bridge | 2 | External references; Attachments |
 | DataShop bridge | 2 | External references; Attachments |
 | A4L bridge | 2 | External references; Attachments |
-| Torus bridge | 2 | Impact; External references |
+| Ledger | 2 | External references; Attachments |
 | Drift | 2 | External references; Attachments |
-| Lint | 1 | Reacting to changes |
-| Process miner | 1 | No per-person aggregates |
-| Structure analyzer | 1 | Impact |
-| Q-matrix exporter | 1 | Discovery and capabilities |
+| Torus bridge | 1 | External references |
 | Experiment bridge | 1 | External references |
-| Ripple | 1 | Impact |
 | Crosswalk | 1 | External references |
 | Whyfinder | 1 | External references |
-| Projection | 0 | none |
-| Response tracker | 0 | none |
+| Ripple, Formalizer, Q-matrix exporter, Projection, Process miner, Response tracker, Structure analyzer | 0 | none; what they would have closed (impact, discovery, agent provenance, no per-person aggregates, reacting to changes) the MCP server and Lint now show |
 
 ## Notes and corrections (2026-10-27)
 
@@ -247,14 +240,15 @@ Amos asked what plugins could do by leaning into the data being a graph, with re
 - ● **Authorization.** A workspace's owner is whoever created it on the remote; a push to a branch the owner may not write meets 403 `forbidden`, and the workspace hub warns at creation (ADR-0068 decision 9; push built 2026-11-01, so the demo shows it).
 - ○ **Loopback boundary.** Its desktop shell sends `Origin: tauri://localhost`, a non-web origin the hub serves.
 
-### MCP server (reads and proposals built, M1 and M4 on 2026-11-21; the ICICLE demonstration is its demo)
+### MCP server (reads and proposals built, M1 and M4 on 2026-11-21; the ICICLE demonstration is its demo; counted as built since 2026-12-01)
 
 - ● **Read any record at a commit.** Every tool takes a ref, and every answer names its commit.
 - ○ **Branches.** Summarizes what a branch changed.
 - ● **History and changes since.** 'What changed on this branch since Tuesday?'
 - ○ **One write path with invariants.** If given write tools, proposals land on a branch only.
+- ○ **Batch writes with If-Match.** A proposal is a one-document batch sent with `If-Match` at the commit the model last read (`basedOn`); a stale one is 412.
 - ○ **Identity on every write.** Runs as an agent User.
-- ○ **Findings and notes, by fragment.** Files a finding as the agent.
+- ● **Findings and notes, by fragment.** Files a note or a finding as the agent for the person, on a proposal branch, never on `main`: the ICICLE demonstration's fourth beat (`propose_finding`). *A ○ until 2026-12-01.*
 - ○ **Attestations that go stale.** A person accepts the agent's proposal with a claimless attestation.
 - ● **Coverage at any ref.** One tool per intelligence read.
 - ● **Alignment.** One tool per intelligence read.
@@ -262,7 +256,7 @@ Amos asked what plugins could do by leaning into the data being a graph, with re
 - ● **Impact.** 'What breaks if I change this objective?'
 - ○ **Ordered module content.** Context for sequencing questions.
 - ○ **Item statistics.** Context for item-quality questions.
-- ○ **Export profiles and slices.** Declared slices for larger context, never a raw query (ADR-0062).
+- ○ **Export profiles and slices.** Declared slices for larger context, never a raw query (ADR-0062). *Not built: its M2.*
 - ● **Discovery and capabilities.** The tool list is generated from /discover, so a missing capability is a missing tool.
 - ● **Typed client.** Built on @armature/client.
 - ● **Agent provenance.** Every write is marked as the agent's; acceptance is a person's endorsement.
@@ -429,21 +423,27 @@ Amos asked what plugins could do by leaning into the data being a graph, with re
 - ○ **Ordered module content.** An activity that loses its only target, or moves out of teaching order.
 - ○ **Typed client.** Built on the client package.
 
-### Lint (proposed; L1 built 2026-11-22, ten rules run once from a command line; L2 built 2026-11-25, check runs posted from the event feed on both roles. What L2 shows: branches, reacting to changes, the verdict at a head that a gated merge relies on, coverage, alignment, ordered module content, the typed client. L3, built 2026-11-30, keeps a violation as a finding and quiets a dismissed one. The Built column is not yet recounted for it, as for the MCP server)
+### Lint (built, not yet released: L1 2026-11-22, ten rules run once from a command line; L2 2026-11-25, check runs posted from the event feed on both roles; L3 2026-11-30, a violation kept as a finding and a dismissed one quieted; the prerequisite rules the same day, over the path read; counted as built since 2026-12-01)
 
 - ○ **Read any record at a commit.** Checks a branch at its head.
 - ● **Branches.** Runs on a branch before it merges.
 - ● **Reacting to changes.** Follows the event feed and posts a check run for every change it is shown; as a team's policy it is a `CheckRequirement` on `main` the merge route enforces, and as a person's own, a requirement in `checks.json` that gates their push (ADR-0070, built 2026-11-15; the desktop app's editor for `checks.json` and its override fields the same night, released in the app's 0.1.3 on 2026-11-16).
-- ● **Three-way merge with conflicts.** Its verdict on a branch's head is a verdict on what will land, since a gated merge needs the branch updated from the target first (`bring_in_first`); the hub's own rules are run over the merged state by the merge route since 2026-11-01.
-- ● **Findings and notes, by fragment.** A violation the person keeps becomes a finding.
+- ○ **Three-way merge with conflicts.** Its verdict on a branch's head is a verdict on what will land, since a gated merge needs the branch updated from the target first (`bring_in_first`); the hub's own rules are run over the merged state by the merge route since 2026-11-01. Lint merges nothing and shows no conflict, so this is a use; the gate is the reacting row. *A ● until 2026-12-01.*
+- ○ **Batch writes with If-Match.** `keep` writes its finding as a batch at the commit it linted, so a branch that moved since is 412; `requirement set` and `revoke` write a batch on `main` without a precondition.
+- ○ **Identity on every write.** `keep` writes as the person; `serve` posts its runs as the agent its requirements name.
+- ● **Findings and notes, by fragment.** A violation the person keeps becomes a finding (`keep`), and a Dismissed one quiets the rule's hit on that record.
 - ○ **Attestations that go stale.** Rule: an item attested only by its own author (independent review), about records, never a summary of a person.
 - ● **Coverage at any ref.** Rule: an objective Uncovered or OverAssessed.
 - ● **Alignment.** Rules: Bloom gaps, objectives no activity targets.
-- ○ **Impact.** Orphans: records nothing references.
+- **Impact, no mark since 2026-12-01.** Its orphan rule (records nothing references) is the impact read's question, answered over the export in one pass rather than one impact read per record.
+- ● **Paths.** The three prerequisite rules (a cycle, an objective assessed before its prerequisite is taught, a prerequisite above its objective's Bloom's level) read the path read (ADR-0074), its first user.
 - ● **Ordered module content.** Rule: assessed before it is practiced.
-- ○ **Discovery and capabilities.** Rule sets declared against a schema version.
+- ○ **External references.** Every finding it keeps carries `armature/lint:<rule>` as an external reference, which is how a later run finds the dismissal.
+- ○ **Export profiles and slices.** Most rules read the graph at one commit through the export.
+- ○ **Discovery and capabilities.** Reads `/discover` for the hub's role, `armature/checks` and the revisions it serves; the prerequisite rules are not run against a hub without the path read. (Rule sets declared against a schema version, as first proposed, are not built.)
 - ● **Typed client.** Ships as a command line on the client package.
 - ○ **No per-person aggregates.** The independent-review rule stays a pattern on records, inside ADR-0021's line.
+- ○ **Authorization.** `requirement set` and `revoke` are the target's owner's or maintainer's on `main`, a locked requirement an administrator's; a person without a grant is refused by the hub (403 `forbidden`).
 - Graph patterns among its rules (2026-10-28): constructive alignment triangles around each objective, with the missing side named; prerequisite cycles and objectives assessed before their prerequisites are taught; Bloom's level along prerequisite edges.
 
 ### Drift (proposed)
