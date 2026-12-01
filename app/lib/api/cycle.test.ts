@@ -711,7 +711,7 @@ describe('over the file-backed store in memory', () => {
       await onMain.documents.put('LearningNeed', id, { message: 'The same record, on main', document: { label: id, rationale: 'theirs' } });
       const conflicted = (await json(await on('GET', `/workspace/${branch}/merge-request`))).body.health;
       expect(conflicted.mergeable).toBe(false);
-      expect(conflicted.conflicts).toEqual([{ id: `LearningNeed/${id}`, op: 'InsertConflict' }]);
+      expect(conflicted.conflicts).toEqual([expect.objectContaining({ id: `LearningNeed/${id}`, op: 'InsertConflict', sameContent: false })]);
       expect((await json(await on('POST', `/workspace/${branch}/merge-request/merge`))).body).toMatchObject({ error: 'merge_conflict', remote: true });
       // Resolved in the source (decision 5): the update reports the same conflict; its owner removes theirs by matching main's record, pushes and updates.
       expect((await json(await on('POST', `/workspace/${branch}/bring-in`))).body.error).toBe('merge_conflict');

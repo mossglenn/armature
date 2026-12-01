@@ -11,8 +11,9 @@ import { livesOnMain } from '../classes';
 import { commitMessage, registry, REGISTRY_BRANCH, resolveUser, type ResolvedUser } from '../identity';
 import { activeWorkspace, closed, newWorkspace, parseLink, requireLink, type WorkspaceDocument } from '../workspaces';
 import { isInternalBranch } from '../role';
-import { changesOf, idFromIri, isRecord, isUnknownRef, mergeSourceOf, StoreError, type Commit, type ConflictWitness, type Ref, type Store, type WitnessField } from '../store';
+import { changesOf, idFromIri, isRecord, isUnknownRef, mergeSourceOf, StoreError, type Commit, type ConflictWitness, type Ref, type Store, type TerminusDocument, type WitnessField } from '../store';
 import { checkBranch } from '../../operator/check';
+import { differingFields, hasParts, sameContent } from '../insertConflicts';
 import type { Violation } from '../invariants';
 
 /**
@@ -91,9 +92,18 @@ function mergeMetadata(sourceCommit: string): Record<string, unknown> {
  * values, or a document both sides inserted with different content (check
  * W2d), which has no field.
  */
-type MergeConflict =
-  | { id: string; field: string; base: unknown; target: unknown; source: unknown }
-  | { id: string; op: 'InsertConflict' };
+type MergeConflict = FieldConflict | InsertConflict;
+type FieldConflict = { id: string; field: string; base: unknown; target: unknown; source: unknown };
+/**
+ * A document both sides inserted (since 2026-12-01, with both copies): each copy as its side holds it, the
+ * fields that differ with nested ids set aside, and `sameContent` when only what the hub fills differs
+ * (`../insertConflicts.ts`). A copy a side no longer holds is absent.
+ */
+type InsertConflict = { id: string; op: 'InsertConflict'; target?: TerminusDocument; source?: TerminusDocument; fields: string[]; sameContent: boolean };
+
+/** An insert the merge takes the target's copy of: the same record on both sides, with no part whose nested id differs. */
+const takesTarget = (c: MergeConflict): c is InsertConflict & { target: TerminusDocument; source: TerminusDocument } =>
+  'op' in c && c.sameContent && c.target !== undefined && c.source !== undefined && !hasParts(c.target) && !hasParts(c.source);
 
 const LOG_PAGE = 100;
 const LOG_PAGES = 50;
@@ -268,16 +278,23 @@ branches.get('/:name', async (c) => {
 });
 
 /** The conflicts of a failed apply, each with the source's value read from the source head. */
-async function conflictsOf(witnesses: ConflictWitness[], atSource: Store): Promise<MergeConflict[]> {
+async function conflictsOf(witnesses: ConflictWitness[], atSource: Store, atTarget: Store): Promise<MergeConflict[]> {
   // A per-field witness carries the base and target values; the source value
   // is read from the source head so the client sees all three sides (decision
   // 5). An InsertConflict witness means both sides inserted the same id with
   // different content (check W2d, ADR-0032 decision 8); it names the document
-  // and no field.
+  // and no field, so both copies are read and compared (since 2026-12-01).
+  const copy = (at: Store, id: string) => at.getDocument(id).then((r) => r.document, () => undefined);
   return Promise.all(
     witnesses.flatMap((witness): Promise<MergeConflict>[] => {
       if (witness['@op'] === 'InsertConflict') {
-        return [Promise.resolve({ id: idFromIri(String(witness['@id_already_exists'] ?? '')), op: 'InsertConflict' as const })];
+        const id = idFromIri(String(witness['@id_already_exists'] ?? ''));
+        return [
+          Promise.all([copy(atTarget, id), copy(atSource, id)]).then(([target, source]): InsertConflict => {
+            const fields = target && source ? differingFields(target, source) : [];
+            return { id, op: 'InsertConflict', ...(target ? { target } : {}), ...(source ? { source } : {}), fields, sameContent: Boolean(target && source) && sameContent(fields) };
+          }),
+        ];
       }
       const id = witness['@id'] ?? '';
       return Object.keys(witness)
@@ -419,6 +436,8 @@ export async function mergeBranches(c: Context, who: ResolvedUser, opts: MergeOp
   // The check, on a transient branch cut at the target's head.
   let conflicts: MergeConflict[] = [];
   let violations: Violation[] = [];
+  // The transient branch the merge lands from, when it took the target's copy of a record both sides made alike.
+  let landFrom: { branch: string; commit: string } | undefined;
   // Commit identifiers are the store's own random ones, so the three name one merge in whatever database.
   const dryRunKey = `${base}|${sourceHead.id}|${targetHead.id}`;
   const kept = dryRun ? DRY_RUNS.get(dryRunKey) : undefined;
@@ -426,70 +445,98 @@ export async function mergeBranches(c: Context, who: ResolvedUser, opts: MergeOp
   else {
     const transientName = `operator-merge-${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
     await target.createBranch(transientName, { commit: targetHead.id });
+    const transient = target.at({ branch: transientName });
+    const [atSource, atTarget] = [target.at({ commit: sourceHead.id }), target.at({ commit: targetHead.id })];
+    let keep = false;
     try {
-      const tried = await target.apply(transientName, { base, source: sourceHead.id, author, message: 'merge check' });
-      if (!tried.ok) conflicts = await conflictsOf(tried.witnesses, target.at({ commit: sourceHead.id }));
-      else violations = (await checkBranch(target.at({ branch: transientName }))).violations;
+      let tried = await target.apply(transientName, { base, source: sourceHead.id, author, message: 'merge check' });
+      if (!tried.ok) {
+        conflicts = await conflictsOf(tried.witnesses, atSource, atTarget);
+        // Records both sides made alike, differing only in what the hub filled, with no part (ADR-0025 decision 5,
+        // note of 2026-12-01): the source's copy is written here so the store takes the insert as identical (W2),
+        // then the target's copy is written back, so the merge changes neither. A copy with parts cannot be made
+        // identical, its nested ids being the store's to draw (AB4), and still stops the merge, named as the same
+        // record. Only when nothing else conflicts, so a merge that stops reports everything that stops it.
+        const alike = conflicts.filter(takesTarget);
+        if (alike.length && alike.length === conflicts.length) {
+          await transient.putDocuments(alike.map((c) => c.source), { author, message: "merge check: the source's copies of records both sides made alike" });
+          tried = await target.apply(transientName, { base, source: sourceHead.id, author, message: 'merge check' });
+          if (tried.ok) {
+            const kept = await transient.putDocuments(alike.map((c) => c.target), { author, message: "merge check: the target's copies kept" });
+            conflicts = [];
+            landFrom = { branch: transientName, commit: kept.commit };
+          } else conflicts = await conflictsOf(tried.witnesses, atSource, atTarget);
+        }
+      }
+      if (!conflicts.length) violations = (await checkBranch(transient)).violations;
+      keep = landFrom !== undefined && !dryRun && !violations.length;
     } finally {
-      await target.deleteBranch(transientName).catch(() => undefined);
+      if (!keep) await target.deleteBranch(transientName).catch(() => undefined);
     }
+    if (!keep) landFrom = undefined;
     if (dryRun) {
       if (DRY_RUNS.size >= DRY_RUNS_KEPT) DRY_RUNS.delete(DRY_RUNS.keys().next().value as string);
       DRY_RUNS.set(dryRunKey, { conflicts, violations });
     }
   }
-  if (dryRun) {
-    // What the merge would bring, counted without the records kept on `main` alone: a branch that is behind its
-    // parent only by those (a grant, a workspace's record, a merge request) has nothing of the design to take,
-    // and a client says so rather than offering an update that changes nothing a person works on (2026-11-20).
-    const brings = changesOf(await target.diff(base, sourceHead.id)).filter((change) => !livesOnMain(change.id.split('/')[0])).length;
-    return { etag: targetHead.id, body: { ...sides, upToDate: false, dryRun: true, brings, conflicts, violations, ...(required.length ? { checks: verdicts(), bringInFirst } : {}) } };
-  }
-  if (conflicts.length) {
-    throw new ApiError(409, 'merge_conflict', `Merging ${sourceName} into ${targetName} conflicts on ${conflicts.length} field(s)`, { ...sides, conflicts });
-  }
-  if (violations.length) {
-    throw new ApiError(422, 'invariant_violation', `Merging ${sourceName} into ${targetName} would break ${violations.length} rule(s); ${targetName} is unchanged`, {
-      ...sides,
-      violations,
-    });
-  }
-
-  // Steps 2 and 3, read as late as may be so that a run posted during the check counts.
-  const found = verdicts();
-  const stopping = found.filter(blocks);
-  if (stopping.some((v) => v.conclusion !== 'pending')) {
-    const failed = stopping.filter((v) => v.conclusion !== 'pending').map((v) => v.check);
-    throw new ApiError(422, 'checks_failed', `Merging ${sourceName} into ${targetName} needs ${failed.join(', ')} to pass at ${sourceHead.id}; ${targetName} is unchanged`, { ...sides, failed, checks: found });
-  }
-  if (stopping.length) {
-    const pending = stopping.map((v) => v.check);
-    throw new ApiError(409, 'checks_pending', `Merging ${sourceName} into ${targetName} waits for ${pending.join(', ')} to report on ${sourceHead.id}`, { ...sides, pending, checks: found });
-  }
-  // The hub's trailers: what the gate relied on, and the request the merge was made through (ADR-0070 decision 7; ADR-0072 decision 5).
-  const trailers = [...checkTrailers(found), ...(opts.request ? [`${MERGE_REQUEST_TRAILER}: ${opts.request}`] : [])];
-  const message = trailers.reduce(withTrailer, commitMessage(who, opts.message));
-
-  // The checked result lands only on the head it was checked against (check AK: apply takes no precondition).
-  const result = await target.exclusive(async () => {
-    const now = await target.head();
-    if (now?.id !== targetHead.id) {
-      throw new ApiError(409, 'branch_moved', `Branch ${targetName} received commit ${now?.id} during the merge check; retry`, { checked: targetHead.id, current: now?.id });
+  /** The rest of the merge: the dry run's answer, the refusals, the gate, and the landing. */
+  const landMerge = async (): Promise<MergeOutcome> => {
+    if (dryRun) {
+      // What the merge would bring, counted without the records kept on `main` alone: a branch that is behind its
+      // parent only by those (a grant, a workspace's record, a merge request) has nothing of the design to take,
+      // and a client says so rather than offering an update that changes nothing a person works on (2026-11-20).
+      const brings = changesOf(await target.diff(base, sourceHead.id)).filter((change) => !livesOnMain(change.id.split('/')[0])).length;
+      return { etag: targetHead.id, body: { ...sides, upToDate: false, dryRun: true, brings, conflicts, violations, ...(required.length ? { checks: verdicts(), bringInFirst } : {}) } };
     }
-    return target.apply(targetName, {
-      base,
-      source: sourceHead.id,
-      author,
-      message,
-      metadata: mergeMetadata(sourceHead.id),
+    if (conflicts.length) {
+      throw new ApiError(409, 'merge_conflict', `Merging ${sourceName} into ${targetName} conflicts on ${conflicts.length} field(s)`, { ...sides, conflicts });
+    }
+    if (violations.length) {
+      throw new ApiError(422, 'invariant_violation', `Merging ${sourceName} into ${targetName} would break ${violations.length} rule(s); ${targetName} is unchanged`, {
+        ...sides,
+        violations,
+      });
+    }
+
+    // Steps 2 and 3, read as late as may be so that a run posted during the check counts.
+    const found = verdicts();
+    const stopping = found.filter(blocks);
+    if (stopping.some((v) => v.conclusion !== 'pending')) {
+      const failed = stopping.filter((v) => v.conclusion !== 'pending').map((v) => v.check);
+      throw new ApiError(422, 'checks_failed', `Merging ${sourceName} into ${targetName} needs ${failed.join(', ')} to pass at ${sourceHead.id}; ${targetName} is unchanged`, { ...sides, failed, checks: found });
+    }
+    if (stopping.length) {
+      const pending = stopping.map((v) => v.check);
+      throw new ApiError(409, 'checks_pending', `Merging ${sourceName} into ${targetName} waits for ${pending.join(', ')} to report on ${sourceHead.id}`, { ...sides, pending, checks: found });
+    }
+    // The hub's trailers: what the gate relied on, and the request the merge was made through (ADR-0070 decision 7; ADR-0072 decision 5).
+    const trailers = [...checkTrailers(found), ...(opts.request ? [`${MERGE_REQUEST_TRAILER}: ${opts.request}`] : [])];
+    const message = trailers.reduce(withTrailer, commitMessage(who, opts.message));
+
+    // The checked result lands only on the head it was checked against (check AK: apply takes no precondition).
+    const result = await target.exclusive(async () => {
+      const now = await target.head();
+      if (now?.id !== targetHead.id) {
+        throw new ApiError(409, 'branch_moved', `Branch ${targetName} received commit ${now?.id} during the merge check; retry`, { checked: targetHead.id, current: now?.id });
+      }
+      // From the transient branch when it took the target's copies (the check above): its head is the target's
+      // head and the source's changes, the records made alike left as the target holds them (check AF's pattern).
+      const from = landFrom ? { base: targetHead.id, source: landFrom.commit } : { base, source: sourceHead.id };
+      return target.apply(targetName, { ...from, author, message, metadata: mergeMetadata(sourceHead.id) });
     });
-  });
-  if (!result.ok) {
-    // A second hub or the operator tools landed a commit between the read above and the apply.
-    const conflictsNow = await conflictsOf(result.witnesses, target.at({ commit: sourceHead.id }));
-    throw new ApiError(409, 'merge_conflict', `Merging ${sourceName} into ${targetName} conflicts on ${conflictsNow.length} field(s)`, { ...sides, conflicts: conflictsNow });
+    if (!result.ok) {
+      // A second hub or the operator tools landed a commit between the read above and the apply.
+      const conflictsNow = await conflictsOf(result.witnesses, target.at({ commit: sourceHead.id }), target.at({ commit: targetHead.id }));
+      throw new ApiError(409, 'merge_conflict', `Merging ${sourceName} into ${targetName} conflicts on ${conflictsNow.length} field(s)`, { ...sides, conflicts: conflictsNow });
+    }
+    return { etag: result.commit, body: { commit: result.commit, ...sides, upToDate: false, ...(found.length ? { checks: found } : {}) } };
+  };
+  try {
+    return await landMerge();
+  } finally {
+    // The transient branch the merge landed from, or would have, deleted on every outcome.
+    if (landFrom) await target.deleteBranch(landFrom.branch).catch(() => undefined);
   }
-  return { etag: result.commit, body: { commit: result.commit, ...sides, upToDate: false, ...(found.length ? { checks: found } : {}) } };
 }
 
 /**

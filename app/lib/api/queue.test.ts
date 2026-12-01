@@ -101,9 +101,10 @@ describe('every commit of the API is in the write queue', () => {
     'write.ts': { calls: 1, queue: 'write.ts' },
     'routes/users.ts': { calls: 1, queue: 'routes/users.ts' },
     'routes/branches.ts': {
-      calls: 6,
+      calls: 10,
       queue: 'routes/branches.ts',
-      outside: "A merge's check: a transient branch made, merged into and deleted (three calls), which no one else writes (the note of 2026-11-06)",
+      outside:
+        "A merge's check: a transient branch made, merged into and deleted (three calls), which no one else writes (the note of 2026-11-06); since 2026-12-01 a second merge into it between two writes of the copies of records both sides made alike, and its deletion after a merge that lands from it (four calls), on the same branch no one else writes",
     },
     'workspace/bringIn.ts': { calls: 1, queue: 'workspace/bringIn.ts' },
     'workspace/requests.ts': { calls: 1, queue: 'workspace/requests.ts' },
