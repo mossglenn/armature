@@ -240,6 +240,32 @@ Phase 2's routes land (ADR-0054 consequences).
    > branch will want the engine scoped to the documents the merge changed, when one shows the
    > cost. `app.test.ts` and `cycle.test.ts`.
 
+   > **Note (2026-12-01), decided (Amos, on Quiver's `docs/asks.md` §3; re-decided the same day on
+   > what building it showed) and built:** a document both sides inserted. The store refuses such a
+   > merge whole, naming the id only (W2d), unless the two copies are identical (W2), and through
+   > the API they never are: the hub fills `createdBy` and `asOf` on create, and the store draws a
+   > fresh nested id for every subdocument on every write (AB4, AE). So two people who make the same
+   > placement on two branches conflicted, and two who import the same file conflict on every item.
+   > **The report** now carries both copies (`target`, `source`), the fields that differ with nested
+   > ids set aside, a `Set` compared as a set (`fields`), and `sameContent` when only `createdBy` or
+   > `asOf` differ (`insertConflicts.ts`). **The merge** takes the target's copy of a record made
+   > alike when neither copy has parts: on the transient branch the source's copy is written, so the
+   > store takes the insert as identical, the apply repeated, the target's copy written back, and
+   > the merge lands from the transient head as one commit, check AF's pattern, carrying
+   > `mergeSource` as before; the transient branch is then kept until the landing and deleted after
+   > it. A record with parts made alike still stops the merge, named as the same record: no write
+   > can give its parts the other copy's nested ids, so the store cannot take it as identical. The
+   > first decision that morning included it; building showed the cost, and the hub writing that
+   > part of the merge itself (the target's copy deleted with what references it, the apply, the
+   > copy restored with new nested ids) waits for evidence beyond Quiver's import, as an ADR then.
+   > Choices made in building, open to overrule: the fix-up runs only when every conflict is such a
+   > record, so a merge that stops reports everything that stops it; the commits on the transient
+   > branch are the hub's own writes there, the documents being copies the pipeline already wrote on
+   > their branches, and the whole result is checked by the engine before it lands, as every merge's
+   > is; the schema's one `List`, `AssessmentItem.options`, is compared in order, held to the schema
+   > by a test. `app.test.ts` (two people, a real conflict beside an alike one, the merge once only
+   > `createdBy` differs, a record with parts) and `insertConflicts.test.ts`.
+
 6. **Shared history is never rewritten.** The hub exposes no reset, squash or rebase, on any
    branch, and does not call them. Rebase changes commit identifiers (Q2), and a pinned id would
    then name a commit no branch reaches. Reads at a commit id still work after a rebase or a
