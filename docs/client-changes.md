@@ -15,6 +15,35 @@ them in full. It is updated whenever a change reaches `main` that a client would
 
 ---
 
+## 2026-12-01 · A record both sides made: both copies in the report, and the same record merged
+
+On a remote hub (Quiver's `docs/asks.md` §3). When two branches create a document with the same
+identifier, the store refuses the merge unless the two copies are identical, and through the API
+they never were: the hub fills `createdBy` (and `asOf` where it applies) from whoever wrote each,
+and the store draws new ids for every subdocument on every write. Two changes follow:
+
+- **Every `InsertConflict` entry carries both copies** in a merge's **409** `merge_conflict`, a
+  dry run's `conflicts`, a merge request's `health.conflicts` and a workspace status's
+  `remote.parent.conflicting`: `target` and `source` (each side's copy, absent if that side no
+  longer holds it), `fields` (the top-level fields that differ, nested subdocument ids set aside,
+  a `Set` compared as a set) and `sameContent` (true when only `createdBy` or `asOf` differ).
+- **The same record with no subdocument merges.** Two people who make the same placement, the
+  same formative use or the same need with the same content no longer conflict: the merge keeps
+  the target's copy, its `createdBy` included, and carries everything else from the source. A
+  record with subdocuments (an item with parts, anything with an external reference or an
+  attachment) made alike still conflicts, now with `sameContent: true`.
+
+Instances take it when updated; a workspace hub needs nothing, the merge being the remote's.
+
+**What a tool does differently.** Show a person what differs from `fields` and the two copies
+rather than the identifier alone. Where `sameContent` is true and the merge still stopped (a
+record with parts), say it is the same record on both sides; resolving it still means removing one
+copy where the API allows it. Don't treat a merge that used to conflict on a record both sides
+made alike as an error that will recur: it merges now. The old entry `{ id, op }` keeps both keys,
+so a tool reading only them needs no change.
+
+**CoQui:** nothing to do; a review round does not create the same record on two branches.
+
 ## 2026-12-01 · A desktop hub says whether a pairing key is its own, and names its owner to the holder
 
 On a workspace hub only (issues #174 and #175, from Quiver's handoff). A tool started outside

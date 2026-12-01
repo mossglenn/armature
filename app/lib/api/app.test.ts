@@ -816,6 +816,88 @@ describe('users and identity resolution (ADR-0032)', () => {
     expect(res.status).toBe(409);
     const body = await res.json();
     expect(body.error).toBe('merge_conflict');
-    expect(body.conflicts).toEqual([{ id: doc, op: 'InsertConflict' }]);
+    expect(body.conflicts).toEqual([
+      {
+        id: doc,
+        op: 'InsertConflict',
+        target: expect.objectContaining({ '@id': doc, label: 'Late version' }),
+        source: expect.objectContaining({ '@id': doc, label: 'Early version' }),
+        fields: ['label'],
+        sameContent: false,
+      },
+    ]);
+  });
+});
+
+describe('a record both sides made (ADR-0025 decision 5, note of 2026-12-01; Quiver asks.md §3)', () => {
+  // Two people: the designer's branch is the target, the reviewer's own branch (the seed's reviewer holds
+  // no grant, and owns what they create) the source, so every copy the two make differs in createdBy.
+  const MINE = `test-alike-mine-${stamp}`;
+  const THEIRS = `test-alike-theirs-${stamp}`;
+  const asReviewer = { 'Armature-User': 'demo-reviewer@example.edu' };
+  const need = (name: string) => `LearningNeed/${name}-${stamp}`;
+  const put = (branch: string, id: string, document: Record<string, unknown>, headers: Record<string, string> = {}) =>
+    write(`/api/v1/documents/${id}?branch=${branch}`, { message: `Write ${id}`, document }, headers);
+  const merge = (dryRun = false) => post(`/api/v1/branches/${MINE}/merge`, { message: 'Merge the reviewer’s work', from: THEIRS, ...(dryRun ? { dryRun: true } : {}) });
+  const transients = async () => (await createOperatorStore({ branch: 'main' }).listBranches()).filter((b) => b.startsWith('operator-merge-'));
+
+  beforeAll(async () => {
+    expect((await post('/api/v1/branches', { name: MINE, from: { branch: 'main' } })).status).toBe(201);
+    expect((await post('/api/v1/branches', { name: THEIRS, from: { branch: 'main' } }, asReviewer)).status).toBe(201);
+  });
+
+  afterAll(async () => {
+    for (const name of [MINE, THEIRS]) await deleteScratchBranch(name, AS_OPERATOR).catch(() => undefined);
+  });
+
+  it('names both copies and what differs, an alike one beside a real conflict, and stops on both', async () => {
+    expect((await put(MINE, need('alike'), { label: 'Alike', rationale: 'the same need' })).status).toBe(200);
+    expect((await put(THEIRS, need('alike'), { label: 'Alike', rationale: 'the same need' }, asReviewer)).status).toBe(200);
+    expect((await put(MINE, need('differs'), { label: 'Mine', rationale: 'r' })).status).toBe(200);
+    expect((await put(THEIRS, need('differs'), { label: 'Theirs', rationale: 'r' }, asReviewer)).status).toBe(200);
+
+    const res = await merge();
+    expect(res.status).toBe(409);
+    const conflicts = (await res.json()).conflicts as Array<Record<string, unknown>>;
+    const byId = Object.fromEntries(conflicts.map((c) => [c.id, c]));
+    expect(Object.keys(byId).sort()).toEqual([need('alike'), need('differs')].sort());
+    expect(byId[need('alike')]).toMatchObject({ op: 'InsertConflict', fields: ['createdBy'], sameContent: true });
+    expect(byId[need('differs')]).toMatchObject({
+      fields: ['createdBy', 'label'],
+      sameContent: false,
+      target: { label: 'Mine', createdBy: AUTHOR },
+      source: { label: 'Theirs', createdBy: 'User/demo-reviewer' },
+    });
+  });
+
+  it('merges once only what the hub filled differs, keeping the target’s copy and carrying the rest of the source', async () => {
+    // The reviewer matches the designer's record; their createdBy stays theirs, which no write can change.
+    expect((await put(THEIRS, need('differs'), { label: 'Mine', rationale: 'r' }, asReviewer)).status).toBe(200);
+    expect((await put(THEIRS, need('only-theirs'), { label: 'Only theirs', rationale: 'r' }, asReviewer)).status).toBe(200);
+    const before = await transients();
+
+    const dry = await merge(true);
+    expect(dry.status).toBe(200);
+    expect(await dry.json()).toMatchObject({ dryRun: true, conflicts: [], violations: [] });
+
+    const res = await merge();
+    expect(res.status, JSON.stringify(await res.clone().json())).toBe(200);
+    for (const name of ['alike', 'differs']) {
+      expect((await (await get(`/api/v1/documents/${need(name)}?branch=${MINE}`)).json()).createdBy).toBe(AUTHOR);
+    }
+    expect((await (await get(`/api/v1/documents/${need('only-theirs')}?branch=${MINE}`)).json()).createdBy).toBe('User/demo-reviewer');
+    // One commit on the target, read by the next merge as the source's (mergeSource), and no transient branch left.
+    expect((await merge()).status).toBe(200);
+    expect(await (await merge(true)).json()).toMatchObject({ upToDate: true });
+    expect(await transients()).toEqual(before);
+  });
+
+  it('still stops on a record with parts made alike, named as the same record, since its nested ids are the store’s', async () => {
+    const document = { label: 'With a part', rationale: 'r', externalRefs: [{ '@type': 'ExternalRef', system: 'Other', identifier: `part-${stamp}` }] };
+    expect((await put(MINE, need('parts'), document)).status).toBe(200);
+    expect((await put(THEIRS, need('parts'), document, asReviewer)).status).toBe(200);
+    const res = await merge();
+    expect(res.status).toBe(409);
+    expect((await res.json()).conflicts).toEqual([expect.objectContaining({ id: need('parts'), op: 'InsertConflict', fields: ['createdBy'], sameContent: true })]);
   });
 });

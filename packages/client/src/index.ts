@@ -312,7 +312,17 @@ export interface Violation {
 
 export type MergeConflict =
   | { id: string; field: string; base: unknown; target: unknown; source: unknown }
-  | { id: string; op: 'InsertConflict' };
+  | {
+      id: string;
+      op: 'InsertConflict';
+      /** Since 2026-12-01: each side's copy of the record both created, absent when that side no longer holds it. */
+      target?: Record<string, unknown>;
+      source?: Record<string, unknown>;
+      /** Since 2026-12-01: the top-level fields that differ, nested subdocument ids set aside. */
+      fields?: string[];
+      /** Since 2026-12-01: only `createdBy` or `asOf` differ, the same record made twice; it stops a merge only when it has subdocuments. */
+      sameContent?: boolean;
+    };
 
 export interface ChangesResult {
   branch: string;
