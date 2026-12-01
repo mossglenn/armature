@@ -6,7 +6,7 @@ The state a session needs: where things stand, what is next, what is in flight. 
 
 ## Current Phase
 
-**Phase 8, 2026-11-30, night; `main` at `61fd313`, client revision 2026-11-30.** ADR-0074 (the path read) is accepted and built: `GET /intelligence/paths`, a walk the request spells out among design records only (PR #212). Lint is complete through its three prerequisite rules, which read it, with `watch` waiting quietly for a first workspace and contract tests of `watch` and `keep` in its CI (armature-lint PR #5, `330e3a2`). CI is green on both `main`s; officepi serves revision 2026-11-30. **Next: Amos's choice of the A4L note (item 52).**
+**Phase 8, 2026-12-01; `main` at `f95daf4`, client revision 2026-11-30.** The note to the A4L team was sent 2026-11-30 (PR #213; armature-a4l PR #1); M0 waits on the A4L team's reply. ADR-0074 (the path read, `GET /intelligence/paths`; PR #212) and Lint's prerequisite rules, which read it (armature-lint PR #5), are built, and officepi serves revision 2026-11-30. CI is green on both `main`s. **Next: Amos's choice among the items waiting on him (Notes).**
 
 ---
 
@@ -65,7 +65,7 @@ Numbered items keep their numbers, since documents cite them. A done item keeps 
 49. *Done 2026-11-25: the take, run by Amos with Claude Desktop, went well (HISTORY.md, 2026-11-25); the walk's two risks are in HISTORY.md, 2026-11-22.* What a later take finds still goes to item 13's evaluation set. `seed_data.js` still authors every commit as admin, for when the main seed is next touched
 50. *Done 2026-11-30 (PRs #209, #210, both merged; HISTORY.md, 2026-11-29 to 30): Armature Desktop 0.2.1 rehearsed on both machines, two fixes, released; `docs/desktop-program-plan.md` §14 step 5.* **Left, when a second case shows it:** a tool that exits 2 ("could not start") shown as Could not start rather than restarted every minute
 51. **Lint, in `mossglenn/armature-lint` (its `docs/plan.md`; `docs/lint-plan.md` here is the design).** *L1 to L3 and the prerequisite rules done 2026-11-22 to 2026-11-30 (its PRs #2 to #5; HISTORY.md, 2026-11-30, later and night).* **Left:** a small interface for policy and triage, if the command line proves not enough; Amos's review of its plan's §3 (the building choices, the prerequisite rules' included) and §5 (the triangle rule repeating two others). Its pin (`61fd313`) moves with a newer route, and then the seed snapshot is reviewed again, not regenerated
-52. **The A4L bridge, in `mossglenn/armature-a4l` (its `docs/plan.md`; `docs/a4l-bridge-plan.md` here is the design).** *Planned and accepted 2026-11-22, night (PRs #204, #205, merged 2026-11-23; HISTORY.md, 2026-11-22, night).* **Left:** the note to the A4L team, sent by Amos or on his approval (drafted, uncommitted, in that repository's `docs/a4l-team-note.md`); M0's four questions; then M1, the core and `manifest`. A `measure` enum (item 11) gains its evidence here
+52. **The A4L bridge, in `mossglenn/armature-a4l` (its `docs/plan.md`; `docs/a4l-bridge-plan.md` here is the design).** *Planned and accepted 2026-11-22, night (PRs #204, #205; HISTORY.md, 2026-11-22, night); the note to the A4L team sent 2026-11-30 (armature-a4l PR #1, PR #213; HISTORY.md, 2026-11-30 to 12-01).* **Left:** M0's four questions, waiting on the A4L team's reply (recorded in that repository's `docs/plan.md`, M0); then M1, the core and `manifest`. A `measure` enum (item 11) gains its evidence here
 
 ---
 
@@ -102,11 +102,11 @@ No open blockers. **Watch:** a 0.1.5 app cannot merge into `main` on an instance
 
 ## Notes for Next Session
 
-The conventions every session applies (spelling, annotation, which documents follow a change, `client-changes.md` as the revision list) are in CLAUDE.md's "Documents and records"; `CLIENT_REVISION` is 2026-11-25.
+The conventions every session applies (spelling, annotation, which documents follow a change, `client-changes.md` as the revision list) are in CLAUDE.md's "Documents and records"; `CLIENT_REVISION` is 2026-11-30.
 
-**First:** Amos's choice of the A4L note (item 52). Officepi was updated to `main` on 2026-11-30, night (revision 2026-11-30, the operator's `check` clean); Lint's prerequisite rules run there, flagging the seed's two `assessed-before-taught` gaps. The Mac and the Windows PC still take 0.2.1 by hand.
+**First:** no step is queued; Amos chooses. A reply from the A4L team comes first when it arrives (item 52, M0). Otherwise the candidates: Amos's review of Lint's plan §3 and §5 (item 51), the coverage map's recount (item 13), which of Quiver's handoff issues to build (item 17). Officepi serves revision 2026-11-30, Lint's prerequisite rules flagging the seed's two `assessed-before-taught` gaps there. The Mac and the Windows PC still take 0.2.1 by hand.
 
-**Also waiting on Amos:** the note to the A4L team (item 52); the S9 issue for `tauri-apps/plugins-workspace`, drafted in the 2026-11-22 session's scratchpad (it may be cleared; redraft from the plan's §5 note) and filed only on "file it"; the rehearsal VM `armature-viewer-issuer`, stopped, deleted when he says; the coverage map's recount (item 13), now with Lint's prerequisite rules.
+**Also waiting on Amos:** the S9 issue for `tauri-apps/plugins-workspace`, drafted in the 2026-11-22 session's scratchpad (it may be cleared; redraft from the plan's §5 note) and filed only on "file it"; the rehearsal VM `armature-viewer-issuer`, stopped, deleted when he says; the coverage map's recount (item 13), now with Lint's prerequisite rules.
 
 **Standing facts awaiting a home:** none.
 

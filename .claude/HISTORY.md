@@ -6,6 +6,36 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-11-30 to 12-01 (the note to the A4L team, reviewed and sent; PR #213; armature-a4l PR #1)
+
+**Where things stood at the close.** **Phase 8, 2026-12-01; `main` at `f95daf4`, client revision 2026-11-30.** The note to the A4L team was sent 2026-11-30 (PR #213; armature-a4l PR #1); M0 waits on the A4L team's reply. ADR-0074 and Lint's prerequisite rules are built and on officepi. CI is green on both `main`s. **Next: Amos's choice among the items waiting on him (Notes).**
+
+### Done
+
+- **The note to the A4L team** (item 52), drafted 2026-11-23, reviewed in three rounds and sent by Amos by email on 2026-11-30 to Dr. Goel and Dr. Thajchayapong.
+- **armature-a4l PR #1** (rebase, `321a8e0`; CI's `check` green on the PR and on `main`): `docs/a4l-team-note.md`, the note as sent below a banner (when, to whom, kept unedited, replies recorded in `plan.md`'s M0); `docs/plan.md` §1, "Before M0" sent and M0 asked, waiting on the reply; the README's status line the same.
+- **PR #213** (rebase, `f95daf4`; documents only, CI green on the PR and on `main`): `docs/a4l-bridge-plan.md`'s status line and §14's "Before M0" step, a dated note that the note was sent, where it is kept and what it covered.
+
+### Session notes
+
+- Session start found the note uncommitted in `armature-a4l` and SESSION.md's Notes giving `CLIENT_REVISION` as 2026-11-25; it is 2026-11-30 (`packages/client/src/index.ts:31`), corrected at this close.
+- Round one of the review, against the design plan: the *Evolution of A4L* paper (arXiv:2511.11877) called a chapter; the salutation's order the reverse of the journal paper's (Goel, A., & Thajchayapong, P.); "which version of a course a cohort met" claimed more than the bridge knows without a stamp or a confirmed `asOf` (§17 question 7); the threshold of ten rounded off from "or A4L's threshold where stricter". Amos also added the ICICLE Design SIG presentation and a two-way case for the bridge.
+- Round two: that revision had dropped the privacy sentence (nothing about learners to A4L, aggregates only), restored; a typo in Q1, "those designs" without an antecedent, "leverage" twice, "etc." for the records, the quotation unverified. Amos confirmed the quotation ("supports evidence-based instructional design and continuous improvement") against the paper himself.
+- Round three: Q3 (Caliper `learningObjectives` and `extensions` kept by validation) had no setup once the note described only the manifest. Asked whether to include the other two forms of the join, the recommendation was one sentence, as later steps, the manifest leading because it asks nothing of A4L; Amos wrote it in.
+- Amos sent the email himself; Claude sent nothing.
+
+### Facts from 2026-11-30 to 12-01 worth keeping
+
+- A reply from the A4L team is recorded in M0's row of the bridge repository's `docs/plan.md`; M0's acceptance is "a written note of what holds, and the fixtures of §13 adjusted to it" (the design plan's §14).
+- The note as sent still reads "Armature models those designs the evidence is about" (line 7's grammar, flagged before sending, kept as sent).
+
+### Decisions taken
+
+- **The note's content**, within the plan's decided §17: the manifest first (question 3's (a)); enrichment at ingestion offered as the A4L team's choice and stamps from tools built on Armature as later steps, one sentence; the privacy limits stated (nothing about learners, aggregates for groups of ten or A4L's stricter threshold); Q3 framed as a stamp from such a tool. Home: the note itself and the design plan's §14 note of 2026-11-30.
+- **The sent note is kept as sent with a banner**, its text unedited, as a kept record. Home: `armature-a4l`'s `docs/a4l-team-note.md`.
+
+---
+
 ## 2026-11-30, night (Lint's remaining steps: the quiet wait, contract tests, ADR-0074's path read, the prerequisite rules; PR #212; armature-lint PR #5)
 
 **Where things stood at the close.** **Phase 8, 2026-11-30, night; `main` at `61fd313`, client revision 2026-11-30.** ADR-0074 (the path read) is accepted and built: `GET /intelligence/paths`, a walk the request spells out among design records only (PR #212). Lint is complete through its prerequisite rules, which read it, with `watch` waiting quietly for a first workspace and contract tests of `watch` and `keep` in its CI (armature-lint PR #5, `330e3a2`). CI is green on both `main`s. Officepi still serves revision 2026-11-20 (Tailscale's sign-in had lapsed). **Next: update officepi, then Amos's choice of the A4L note (item 52).**
