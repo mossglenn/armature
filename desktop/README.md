@@ -18,7 +18,7 @@ the page (src/, React)  ──invoke core_request──▶  the shell (src-tauri
 | Module | What it does |
 |---|---|
 | `src-tauri/src/core.rs` | The core's life: spawn, `start`, `credential`, `stop`, quit (stop, wait five seconds, end it), and the exit macOS sends without asking |
-| `src-tauri/src/relay.rs` | The rules: what a page may ask, what the person confirms first (a tool's command, shown as it will run), what happens to each core event, the `armature://connect` link's remote, whole lines from the pipe |
+| `src-tauri/src/relay.rs` | The rules: what a page may ask, what the person confirms first (a tool's command, shown as it will run), what happens to each core event, the `armature://connect` link's remote and the `armature://workspace/<workspace>/<action>` link's action (a tool's hand-over, since 2026-12-01), whole lines from the pipe |
 | `src-tauri/src/keychain.rs` | The refresh token under `refresh:<remote>\|<issuer>\|<client id>` (bound to the provider that issued it; the earlier `refresh:<remote>` is removed, never read) and the pairing key under `local-token`, service `com.mossglenn.armature` |
 | `src-tauri/src/logs.rs` | The core's log, one file per day, seven kept |
 | `src-tauri/src/tray.rs` | The tray: Open, Pause or Resume the hub, Quit |
@@ -42,7 +42,7 @@ Rust (stable) is required, and on Linux Tauri's prerequisites (WebKitGTK 4.1 and
 
 To start from nothing, quit the program, remove the data folder, and remove the keychain's items for the service `com.mossglenn.armature` (on macOS, `security delete-generic-password -s com.mossglenn.armature -a local-token`, and the same with `-a 'refresh:<remote>|<issuer>|<client id>'`).
 
-**A link** (`armature://connect?remote=https://api.<site>`) reaches the program on macOS only from a bundle, since the scheme is registered from its `Info.plist`: `npm run tauri build -- --debug --bundles app`, open the `.app` under `src-tauri/target/debug/bundle/macos/`, then `open "armature://connect?remote=..."`. Windows and Linux register it at run time.
+**A link** (`armature://connect?remote=https://api.<site>`, or a tool's hand-over, `armature://workspace/<workspace>/push`) reaches the program on macOS only from a bundle, since the scheme is registered from its `Info.plist`: `npm run tauri build -- --debug --bundles app`, open the `.app` under `src-tauri/target/debug/bundle/macos/`, then `open "armature://connect?remote=..."`. Windows and Linux register it at run time.
 
 ## Checks
 

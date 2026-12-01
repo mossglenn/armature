@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { UpdateNotice } from '@/components/UpdateNotice';
 import type { Backend, ShellState } from '@/lib/backend';
 import { InstanceProvider, instanceName } from '@/lib/instance';
-import { useShell } from '@/lib/useShell';
+import { useShell, type WorkspaceLink } from '@/lib/useShell';
 import { cn } from '@/lib/utils';
 import { Connect } from '@/pages/Connect';
 import { Log } from '@/pages/Log';
@@ -14,7 +14,7 @@ import { Tools } from '@/pages/Tools';
 import { Workspace } from '@/pages/Workspace';
 import { Workspaces } from '@/pages/Workspaces';
 
-type Page = { name: 'connect' } | { name: 'signIn' } | { name: 'workspaces'; notice?: string } | { name: 'workspace'; branch: string } | { name: 'pairing' } | { name: 'tools' } | { name: 'settings' } | { name: 'log' };
+type Page = { name: 'connect' } | { name: 'signIn' } | { name: 'workspaces'; notice?: string } | { name: 'workspace'; branch: string; requested?: WorkspaceLink } | { name: 'pairing' } | { name: 'tools' } | { name: 'settings' } | { name: 'log' };
 
 /** Where the program opens (docs/desktop-program-plan.md §4, in the order a person meets the pages). */
 function firstPage(state: ShellState): Page {
@@ -34,13 +34,18 @@ function hubLine(state?: ShellState): string {
   return state.core === 'running' ? 'The hub is running' : 'The hub is paused';
 }
 
+/** A tool's hand-over as a sentence: "push demo-designer_unit-3". */
+const handOverSentence = (link: WorkspaceLink) =>
+  `${link.action === 'push' ? 'push' : link.action === 'update-from-parent' ? 'update' : 'open a merge request for'} ${link.workspace}`;
+
 /**
  * The program's window: the pages of docs/desktop-program-plan.md §4 behind a sidebar (the Tools page
  * since P1, docs/lint-plan.md §10), which also says what the hub is doing and pauses or resumes it, as the tray does. An `armature://connect`
- * link opens the connect page with its address filled in.
+ * link opens the connect page with its address filled in; an `armature://workspace/<name>/<action>` link,
+ * a tool's hand-over (issue #176), opens that workspace's page with the action filled in, for the person to do.
  */
 export function App({ backend }: { backend: Backend }) {
-  const { state, refresh, link, clearLink } = useShell(backend);
+  const { state, refresh, link, clearLink, workspaceLink, clearWorkspaceLink } = useShell(backend);
   const [page, setPage] = useState<Page | undefined>();
   /**
    * What the shell could not do about an action that otherwise went through, said on the page the
@@ -71,6 +76,16 @@ export function App({ backend }: { backend: Backend }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [link]);
 
+  // A tool's hand-over opens its workspace's page the same way, and waits in the same way while an action runs.
+  const [waitingHandOver, setWaitingHandOver] = useState(false);
+  useEffect(() => {
+    if (!workspaceLink) return setWaitingHandOver(false);
+    if (acting) return setWaitingHandOver(true);
+    setWaitingHandOver(false);
+    setPage({ name: 'workspace', branch: workspaceLink.workspace, requested: workspaceLink });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspaceLink]);
+
   const running = state?.core === 'running';
   const connected = state?.started !== undefined && !state.started.needs;
   const oidc = state?.started?.resolver === 'oidc';
@@ -87,6 +102,9 @@ export function App({ backend }: { backend: Backend }) {
     // A link is for the visit it opened: leaving the connect page ends it, so a later visit starts from the address in use.
     if (page?.name === 'connect' && next.name !== 'connect' && !waitingLink) clearLink();
     if (next.name === 'connect') setWaitingLink(false);
+    // So is a hand-over: leaving the page it opened ends it.
+    if (page?.name === 'workspace' && page.requested && !waitingHandOver) clearWorkspaceLink();
+    if (next.name === 'workspace' && next.requested) setWaitingHandOver(false);
     setPage(next);
     setWarning(said);
     void refresh();
@@ -160,6 +178,26 @@ export function App({ backend }: { backend: Backend }) {
             </Button>
           </div>
         )}
+        {waitingHandOver && workspaceLink && (
+          <div className="mb-4 flex max-w-2xl flex-wrap items-center gap-3 rounded-md border p-3 text-sm" role="status" aria-label="A tool's request">
+            <span className="min-w-0 flex-1">
+              A tool asked you to {handOverSentence(workspaceLink)}. It waits here while the workspace finishes what it is doing.
+            </span>
+            <Button size="sm" variant="outline" onClick={() => go({ name: 'workspace', branch: workspaceLink.workspace, requested: workspaceLink })}>
+              Open the workspace
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setWaitingHandOver(false);
+                clearWorkspaceLink();
+              }}
+            >
+              Dismiss
+            </Button>
+          </div>
+        )}
         {warning && (
           <p className="mb-4 max-w-2xl rounded-md bg-amber-50 p-3 text-sm text-amber-900" role="alert">
             {warning}
@@ -168,7 +206,19 @@ export function App({ backend }: { backend: Backend }) {
         {page?.name === 'connect' && <Connect backend={backend} state={state} link={link?.remote} arrival={link?.arrival} onDone={(next, said) => go({ name: next }, said)} />}
         {page?.name === 'signIn' && <SignIn backend={backend} state={state} onDone={() => go({ name: 'workspaces' })} />}
         {page?.name === 'workspaces' && <Workspaces backend={backend} notice={page.notice} open={(branch) => go({ name: 'workspace', branch })} />}
-        {page?.name === 'workspace' && <Workspace key={page.branch} backend={backend} branch={page.branch} back={(notice) => go({ name: 'workspaces', notice })} />}
+        {page?.name === 'workspace' && (
+          <Workspace
+            key={page.branch}
+            backend={backend}
+            branch={page.branch}
+            requested={page.requested}
+            settled={() => {
+              clearWorkspaceLink();
+              setPage({ name: 'workspace', branch: page.branch });
+            }}
+            back={(notice) => go({ name: 'workspaces', notice })}
+          />
+        )}
         {page?.name === 'pairing' && <Pairing backend={backend} state={state} />}
         {page?.name === 'tools' && <Tools backend={backend} state={state} />}
         {page?.name === 'settings' && <Settings backend={backend} state={state} connect={() => go({ name: 'connect' })} signedOut={(said) => go({ name: 'signIn' }, said)} />}

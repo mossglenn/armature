@@ -26,7 +26,8 @@ import {
   type WorkspaceStatus,
 } from '@/lib/types';
 import { shortCommit } from '@/lib/utils';
-import { outcomeOf, useRequest, type Outcome } from '@/lib/useShell';
+import { outcomeOf, useRequest, type Outcome, type WorkspaceLink } from '@/lib/useShell';
+import { cn } from '@/lib/utils';
 import { linkedWhere, StatusBadges } from './Workspaces';
 
 /** The two actions a gate stops: a push, by the person's own checks; the merge of a request, by the instance's. */
@@ -48,6 +49,18 @@ export function healthWord(health: RequestHealth, parent: string): { word: strin
   if (stopping.some((v) => v.conclusion !== 'pending')) return { word: 'Checks failed', variant: 'warning' };
   if (stopping.length) return { word: 'Waiting for checks', variant: 'warning' };
   return { word: 'Ready to merge', variant: 'success' };
+}
+
+/** The page's request for each action a tool may hand over (src-tauri/src/relay.rs `LINK_ACTIONS`). */
+const HANDED_OVER: Record<string, WorkspaceLink['action']> = { push: 'push', bringIn: 'update-from-parent', openMergeRequest: 'open-merge-request' };
+
+/** What the page says of a tool's hand-over: what was asked, and where to do it. */
+export function handOverText(requested: WorkspaceLink, parent: string, requestOpen: boolean): string {
+  const suggested = requested.message ? ', with the message the tool suggested' : '';
+  if (requested.action === 'push') return 'A tool asked you to push this workspace. Check the commits listed above, then press Push.';
+  if (requested.action === 'update-from-parent') return `A tool asked you to update this workspace from ${parent}${suggested}. Press Update from ${parent} when you are ready.`;
+  if (requestOpen) return `A tool asked you to open a merge request into ${parent}. One is already open, shown below.`;
+  return `A tool asked you to open a merge request into ${parent}${suggested}. Check the message, then press Open merge request.`;
 }
 
 /** A count of commits, as a sentence says it: "1 commit", "3 commits". */
@@ -117,8 +130,25 @@ const firstLine = (message: string) => message.split('\n')[0] ?? message;
  *
  * A workspace the instance links to another computer, or to none (decision 3), says so before a
  * push meets the refusal, with the way on.
+ *
+ * **A tool's hand-over** (issue #176, decided 2026-12-01): an `armature://workspace/<name>/<action>` link
+ * opens this page with `requested`. The page says what the tool asked, marks that action's card and
+ * fills in the message the link carried; the person still does the action here, as ADR-0065 decision 7
+ * intends, since the credential is the app's. Doing it, or dismissing the request, ends it (`settled`).
  */
-export function Workspace({ backend, branch, back }: { backend: Backend; branch: string; back: (notice?: string) => void }) {
+export function Workspace({
+  backend,
+  branch,
+  back,
+  requested,
+  settled,
+}: {
+  backend: Backend;
+  branch: string;
+  back: (notice?: string) => void;
+  requested?: WorkspaceLink;
+  settled?: () => void;
+}) {
   const { run, busy } = useRequest(backend);
   const instance = useInstance();
   const [status, setStatus] = useState<WorkspaceStatus | undefined>();
@@ -138,6 +168,13 @@ export function Workspace({ backend, branch, back }: { backend: Backend; branch:
   const [gate, setGate] = useState<{ action: Gated; checks: CheckVerdict[] } | undefined>();
   /** The verdicts the last push or merge answered with when it was not refused. */
   const [relied, setRelied] = useState<{ action: Gated; checks: CheckVerdict[] } | undefined>();
+
+  // A hand-over's message, filled in where the person will read it before pressing the button; each arrival again.
+  useEffect(() => {
+    if (!requested?.message) return;
+    if (requested.action === 'update-from-parent') setBringInMessage(requested.message);
+    if (requested.action === 'open-merge-request') setRequestMessage(requested.message);
+  }, [requested?.arrival, requested?.action, requested?.message]);
 
   /**
    * Reads the status and the commits. `afterRefusal`: an action was just refused, and its refusal
@@ -221,6 +258,8 @@ export function Workspace({ backend, branch, back }: { backend: Backend; branch:
     }
     const checks = (outcome.body as { checks?: unknown } | null)?.checks;
     if (gated && isVerdicts(checks) && checks.length) setRelied({ action: gated, checks });
+    // The action a tool asked for is done: its request is over.
+    if (requested && HANDED_OVER[type] === requested.action) settled?.();
     setDone(said(outcome.body));
     if (!leaves(outcome.body)) await load();
     return outcome.body;
@@ -255,6 +294,15 @@ export function Workspace({ backend, branch, back }: { backend: Backend; branch:
         ← Workspaces
       </Button>
       <PageHeader title={branch}>{status ? <StatusBadges status={status} /> : 'Reading the workspace…'}</PageHeader>
+
+      {requested && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-sky-300 bg-sky-50 p-3 text-sm text-sky-950" role="status" aria-label="A tool's request">
+          <span className="min-w-0 flex-1">{handOverText(requested, parent, request?.request !== undefined)}</span>
+          <Button size="sm" variant="ghost" onClick={() => settled?.()}>
+            Dismiss
+          </Button>
+        </div>
+      )}
 
       <div className="rounded-lg border" role="region" aria-label="Commits to push">
         {/* Nothing is said about the instance until the status is read: with none, "everything is on the instance" was a guess, shown under an alert to a person offline with commits waiting (the 2026-11-09 review's P1). */}
@@ -337,7 +385,7 @@ export function Workspace({ backend, branch, back }: { backend: Backend; branch:
       )}
 
       <div className="mt-6 grid gap-4 md:grid-cols-3">
-        <div className="flex flex-col gap-2 rounded-lg border p-4">
+        <div className={cn('flex flex-col gap-2 rounded-lg border p-4', requested?.action === 'push' && 'ring-2 ring-sky-400')}>
           <p className="font-medium">Push</p>
           <p className="text-muted-foreground text-sm">Sends your commits to {instance}, each as you made it.</p>
           {status !== undefined && status.unpushed === 0 && <p className="text-muted-foreground text-sm">Nothing to push.</p>}
@@ -350,7 +398,7 @@ export function Workspace({ backend, branch, back }: { backend: Backend; branch:
           </Button>
         </div>
         <form
-          className="flex flex-col gap-2 rounded-lg border p-4"
+          className={cn('flex flex-col gap-2 rounded-lg border p-4', requested?.action === 'update-from-parent' && 'ring-2 ring-sky-400')}
           aria-label={`Update from ${parent}`}
           onSubmit={(e) => {
             e.preventDefault();
@@ -421,7 +469,7 @@ export function Workspace({ backend, branch, back }: { backend: Backend; branch:
           </div>
         ) : (
           <form
-            className="flex flex-col gap-2 rounded-lg border p-4"
+            className={cn('flex flex-col gap-2 rounded-lg border p-4', requested?.action === 'open-merge-request' && 'ring-2 ring-sky-400')}
             aria-label={`Open merge request into ${parent}`}
             onSubmit={(e) => {
               e.preventDefault();

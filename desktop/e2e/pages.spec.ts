@@ -286,6 +286,59 @@ test.describe('the workspaces', () => {
     await expect(list).not.toContainText('demo-designer_unit-3');
   });
 
+  test('a tool’s hand-over opens its workspace with the action marked and the message filled in, and the person does it or dismisses it (issue #176)', async ({ page }) => {
+    await open(page, 'header');
+    await expect(page.getByRole('heading', { name: 'Workspaces' })).toBeVisible();
+    const handOver = (workspace: string, action: string, message?: string) =>
+      page.evaluate(([w, a, m]) => (window as unknown as { __fakeCore: { workspaceLink: (w: string, a: string, m?: string) => void } }).__fakeCore.workspaceLink(w!, a!, m), [workspace, action, message] as const);
+    const asked = page.getByRole('status', { name: "A tool's request" });
+
+    await handOver('demo-designer_unit-3', 'push');
+    await expect(page.getByRole('heading', { name: 'demo-designer_unit-3' })).toBeVisible();
+    await expect(asked).toContainText('A tool asked you to push this workspace. Check the commits listed above, then press Push.');
+    // Nothing is done for the person: the commits still wait until they press Push.
+    await expect(page.getByLabel('Commits to push')).toContainText('2 commits to push');
+    await page.getByRole('button', { name: 'Push', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Pushed 2 commits.' })).toBeVisible();
+    await expect(asked).toHaveCount(0);
+
+    await handOver('demo-designer_unit-3', 'open-merge-request', 'Unit 3, reviewed');
+    await expect(asked).toContainText('open a merge request into main, with the message the tool suggested');
+    await expect(page.getByLabel('Message (required)')).toHaveValue('Unit 3, reviewed');
+    await page.getByRole('button', { name: 'Open merge request', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'A merge request into main is open.' })).toBeVisible();
+    await expect(asked).toHaveCount(0);
+    // Asked again with one open, the page says so rather than offering a second.
+    await handOver('demo-designer_unit-3', 'open-merge-request');
+    await expect(asked).toContainText('One is already open, shown below.');
+    await asked.getByRole('button', { name: 'Dismiss' }).click();
+    await expect(asked).toHaveCount(0);
+
+    // From another workspace's page, the one the link names opens; leaving it ends the request.
+    await handOver('demo-designer_glossary', 'update-from-parent', 'Catch up with main');
+    await expect(page.getByRole('heading', { name: 'demo-designer_glossary' })).toBeVisible();
+    await expect(asked).toContainText('update this workspace from main, with the message the tool suggested');
+    await expect(page.getByLabel('Message (optional)')).toHaveValue('Catch up with main');
+    await page.getByRole('button', { name: '← Workspaces' }).click();
+    await page.getByRole('list', { name: 'Your workspaces' }).getByRole('button', { name: /demo-designer_glossary/ }).click();
+    await expect(page.getByRole('heading', { name: 'demo-designer_glossary' })).toBeVisible();
+    await expect(asked).toHaveCount(0);
+  });
+
+  test('a hand-over that arrives while a push runs waits in a notice, and opens its workspace when asked (issue #176)', async ({ page }) => {
+    await page.goto('/?scenario=header&slow');
+    await page.getByRole('list', { name: 'Your workspaces' }).getByRole('button', { name: /demo-designer_unit-3/ }).click();
+    await page.getByRole('button', { name: 'Push', exact: true }).click();
+    await page.evaluate(() => (window as unknown as { __fakeCore: { workspaceLink: (w: string, a: string) => void } }).__fakeCore.workspaceLink('demo-designer_glossary', 'push'));
+    const waiting = page.getByRole('status', { name: "A tool's request" });
+    await expect(waiting).toContainText('A tool asked you to push demo-designer_glossary. It waits here while the workspace finishes what it is doing.');
+    await expect(page.getByRole('heading', { name: 'demo-designer_unit-3' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Pushed 2 commits.' })).toBeVisible();
+    await waiting.getByRole('button', { name: 'Open the workspace' }).click();
+    await expect(page.getByRole('heading', { name: 'demo-designer_glossary' })).toBeVisible();
+    await expect(page.getByRole('status', { name: "A tool's request" })).toContainText('A tool asked you to push this workspace.');
+  });
+
   test('a tool’s write shows as unpushed, and a conflicting bring-in lists its conflicts field by field', async ({ page }) => {
     await open(page, 'header');
     await page.evaluate(() => {
@@ -941,6 +994,29 @@ test.describe('tools', () => {
 
     await page.evaluate(() => (window as unknown as { __fakeCore: { toolIgnoresItsInput: (name: string) => void } }).__fakeCore.toolIgnoresItsInput('Lint'));
     await expect(row).toContainText('did not end when the app closed its input');
+  });
+
+  test('a tool’s agent is registered on the instance from its row, as you, and said once the tool can write as it (issue #172)', async ({ page }) => {
+    await open(page, 'tools');
+    await nav(page, 'Tools').click();
+    const row = page.getByRole('list', { name: 'Tools' }).getByRole('listitem', { name: 'Lint' });
+    await row.getByRole('button', { name: 'Register its agent…' }).click();
+    const form = row.getByRole('form', { name: 'Register the agent of Lint' });
+    await expect(form).toContainText('The record is added in your name.');
+    await form.getByLabel('Agent ID').fill('armature-lint');
+    await form.getByRole('button', { name: 'Register', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('400 bad_tool');
+    await form.getByLabel('Agent ID').fill('agent:armature-lint');
+    await form.getByRole('button', { name: 'Register', exact: true }).click();
+    await expect(row.getByRole('status')).toContainText('agent:armature-lint is registered on hub.example.test. Lint can write as it now.');
+    await expect(row).toContainText('Writes as agent:armature-lint, registered on hub.example.test.');
+    await expect(form).toHaveCount(0);
+
+    // Registered already (by this app, or by anyone): taken as it is.
+    await row.getByRole('button', { name: 'Register its agent again…' }).click();
+    await expect(form.getByLabel('Agent ID')).toHaveValue('agent:armature-lint');
+    await form.getByRole('button', { name: 'Register', exact: true }).click();
+    await expect(row.getByRole('status')).toContainText('agent:armature-lint was already registered on hub.example.test.');
   });
 
   test('with the hub paused no tool runs, and they run again when it resumes', async ({ page }) => {

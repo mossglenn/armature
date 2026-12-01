@@ -19,7 +19,7 @@ export interface CoreReply<T = unknown> {
   body: T;
 }
 
-/** An event from the core as the shell forwards it (`log`, `hub`, `open`, `signedOut`), or one of the shell's own (`deep-link`, `shell`). */
+/** An event from the core as the shell forwards it (`log`, `hub`, `open`, `signedOut`), or one of the shell's own (`deep-link`, `workspace-link`, `shell`). */
 export interface CoreEvent {
   event: string;
   [field: string]: unknown;
@@ -40,6 +40,16 @@ export interface UpdateState {
   error?: string;
 }
 
+/** The actions a tool hands over by a link, by `@armature/vocabulary`'s names (src-tauri/src/relay.rs `LINK_ACTIONS`). */
+export type LinkAction = 'push' | 'update-from-parent' | 'open-merge-request';
+
+/** A tool's hand-over (issue #176): the workspace, the action, and the message to fill in, for the update and the merge request. */
+export interface WorkspaceLinkRequest {
+  workspace: string;
+  action: LinkAction;
+  message?: string;
+}
+
 /** What the shell knows of the core and its hub. */
 export interface ShellState {
   core: 'starting' | 'running' | 'stopped' | 'failed';
@@ -52,6 +62,8 @@ export interface ShellState {
   logDir?: string;
   /** The remote the last `armature://connect` link named, kept for a page opened after it (plan §8). */
   link?: string;
+  /** The workspace's action the last `armature://workspace/<name>/<action>` link asked for, kept for a page opened after it (issue #176; src-tauri/src/relay.rs `workspace_action`). */
+  workspaceLink?: WorkspaceLinkRequest;
   /** An update the release channel offers (docs/desktop-program-plan.md §10). */
   update?: UpdateState;
   /** The core's long actions in flight (`create`, `clone`, `push`, `bringIn`, `deliver`, `remove`), oldest first, while there are any: the install button waits for them (src-tauri/src/core.rs `ACTIONS`). */

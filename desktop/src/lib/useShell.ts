@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Backend, CoreEvent, CoreReply, ShellState } from './backend';
+import type { Backend, CoreEvent, CoreReply, LinkAction, ShellState, WorkspaceLinkRequest } from './backend';
 import { isRefusal, type Refusal } from './types';
 
 /** A link that asked to connect: the remote it named, and which arrival this is, so the same link opened again is a new one. */
@@ -8,8 +8,23 @@ export interface Link {
   arrival: number;
 }
 
+/** A tool's hand-over (issue #176), with which arrival it is, so the same link opened again is a new one. */
+export interface WorkspaceLink extends WorkspaceLinkRequest {
+  arrival: number;
+}
+
+const LINK_ACTIONS: readonly LinkAction[] = ['push', 'update-from-parent', 'open-merge-request'];
+
+/** A `workspace-link` event's fields as a hand-over, or undefined when they are not one: the shell checked the link, and the page takes only what it can show. */
+function handOver(fields: Record<string, unknown>, arrival: number): WorkspaceLink | undefined {
+  const { workspace, action, message } = fields;
+  if (typeof workspace !== 'string' || !workspace || !LINK_ACTIONS.includes(action as LinkAction)) return undefined;
+  return { workspace, action: action as LinkAction, ...(typeof message === 'string' && message ? { message } : {}), arrival };
+}
+
 /**
- * The shell's state, kept current by its events; the link a deep link brought, for the connect page.
+ * The shell's state, kept current by its events; the link a deep link brought, for the connect page,
+ * and the workspace's action a tool handed over by a link, for that workspace's page (issue #176).
  * A link is held until it is handled (`clearLink`): until 2026-11-16 it stayed for good and filled the
  * connect page at every later visit, and the same link opened a second time changed nothing, so
  * nothing happened (the 2026-11-09 review's P12).
@@ -17,8 +32,10 @@ export interface Link {
 export function useShell(backend: Backend) {
   const [state, setState] = useState<ShellState | undefined>();
   const [link, setLink] = useState<Link | undefined>();
+  const [workspaceLink, setWorkspaceLink] = useState<WorkspaceLink | undefined>();
   const refresh = useCallback(() => backend.state().then(setState), [backend]);
   const clearLink = useCallback(() => setLink(undefined), []);
+  const clearWorkspaceLink = useCallback(() => setWorkspaceLink(undefined), []);
 
   useEffect(() => {
     let arrivals = 0;
@@ -26,14 +43,20 @@ export function useShell(backend: Backend) {
       setState(current);
       // The link that launched the program, which arrived before this window could hear of it.
       if (current.link) setLink((held) => held ?? { remote: current.link as string, arrival: 0 });
+      const kept = current.workspaceLink ? handOver({ ...current.workspaceLink }, 0) : undefined;
+      if (kept) setWorkspaceLink((held) => held ?? kept);
     });
     return backend.onEvent((event: CoreEvent) => {
       if (event.event === 'hub' || event.event === 'shell' || event.event === 'signedOut') void backend.state().then(setState);
       if (event.event === 'deep-link' && typeof event.remote === 'string') setLink({ remote: event.remote, arrival: (arrivals += 1) });
+      if (event.event === 'workspace-link') {
+        const arrived = handOver(event, (arrivals += 1));
+        if (arrived) setWorkspaceLink(arrived);
+      }
     });
   }, [backend]);
 
-  return { state, refresh, link, clearLink };
+  return { state, refresh, link, clearLink, workspaceLink, clearWorkspaceLink };
 }
 
 /** One request's outcome as a page shows it: the body on success, the refusal with its status otherwise. */
