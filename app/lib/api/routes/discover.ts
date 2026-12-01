@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { hubOf, storeFor } from '../config';
 import { normalizeSchema } from '../export/exporter';
 import { refFromQuery, requireCommit, setEtag } from '../http';
+import { LOCAL_TOKEN_HEADER } from '../localToken';
 import { discovery } from '../version';
 
 /**
@@ -12,14 +13,17 @@ import { discovery } from '../version';
  *                               authenticate, the connection profile, the
  *                               capabilities with their settings, and where
  *                               the schema is; no ref, no identity, the same
- *                               at every ref
+ *                               at every ref; on a workspace hub, to a request
+ *                               carrying the pairing key, whether it is the
+ *                               hub's and whom to send as Armature-User
+ *                               (`pairing`, since 2026-12-01)
  *   GET /schema?branch=|ref=    the schema graph at a ref, in the form the
  *                               export carries and the store reloads (AE5),
  *                               with the commit in ETag
  */
 export const discover = new Hono();
 
-discover.get('/discover', async (c) => c.json(await discovery(hubOf(c), new URL(c.req.url).hostname)));
+discover.get('/discover', async (c) => c.json(await discovery(hubOf(c), new URL(c.req.url).hostname, c.req.header(LOCAL_TOKEN_HEADER)?.trim())));
 
 discover.get('/schema', async (c) => {
   const ref = refFromQuery(c);

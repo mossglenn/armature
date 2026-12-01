@@ -4,6 +4,7 @@ import { ApiError } from './errors';
 import { AUTHORIZATION_SETTINGS } from './authorization';
 import { CONCLUSIONS, RUNS_KEPT } from './checks';
 import { EVENT_TYPES, EVENTS_BACKLOG, EVENTS_PAGE, EVENTS_WAIT } from './events';
+import { tokenMatches } from './localToken';
 import { PATH_LIMITS } from './intelligence/paths';
 import { readOnlyBranches, remoteOnlyRoutes } from './role';
 import type { InstanceProfile } from './workspace/records';
@@ -25,7 +26,7 @@ import type { InstanceProfile } from './workspace/records';
  * list against that file's headings. Revisions under /api/v1 are additive, so
  * a hub at the newest serves every earlier one.
  */
-export const REVISIONS = ['2026-11-30', '2026-11-25', '2026-11-21', '2026-11-20', '2026-11-16', '2026-11-15', '2026-11-13', '2026-11-12', '2026-11-07', '2026-11-06', '2026-11-05', '2026-11-03', '2026-11-02', '2026-11-01', '2026-10-31', '2026-10-30', '2026-10-22', '2026-10-21', '2026-10-20', '2026-10-18', '2026-10-08', '2026-10-07'] as const;
+export const REVISIONS = ['2026-12-01', '2026-11-30', '2026-11-25', '2026-11-21', '2026-11-20', '2026-11-16', '2026-11-15', '2026-11-13', '2026-11-12', '2026-11-07', '2026-11-06', '2026-11-05', '2026-11-03', '2026-11-02', '2026-11-01', '2026-10-31', '2026-10-30', '2026-10-22', '2026-10-21', '2026-10-20', '2026-10-18', '2026-10-08', '2026-10-07'] as const;
 
 export const CURRENT_REVISION = REVISIONS[0];
 const OLDEST_REVISION = REVISIONS[REVISIONS.length - 1];
@@ -167,7 +168,28 @@ export async function instanceEntry(hub: HubConfig, hostname: string): Promise<I
   };
 }
 
-export async function discovery(hub: HubConfig, hostname: string) {
+/**
+ * Whether the pairing key a tool sent is this workspace hub's, and, when it
+ * is, whom the tool sends as `Armature-User` (since 2026-12-01; issues #174
+ * and #175). Answered only to a request that carries `Armature-Local-Token`,
+ * so a tool can check a pasted key before its first write and needs only the
+ * key; the owner is named only to a holder of the key, who could write as the
+ * owner anyway, never to a request without it. `user` is absent when the hub
+ * cannot say: its host gave no owner and its workspaces name none, or two.
+ */
+async function pairingEntry(hub: HubConfig, sentToken: string): Promise<{ paired: boolean; user?: string }> {
+  if (!tokenMatches(sentToken, hub.localToken)) return { paired: false };
+  const user = (await hub.owner?.().catch(() => undefined)) ?? (await recordedOwner(hub));
+  return { paired: true, ...(user ? { user } : {}) };
+}
+
+/** The one owner the workspace records from this hub's remote name, or nothing when they name none or several. */
+async function recordedOwner(hub: HubConfig): Promise<string | undefined> {
+  const owners = new Set(((await hub.workspaces?.list()) ?? []).filter((r) => r.remote === hub.remote).map((r) => r.ownerExternalId));
+  return owners.size === 1 ? [...owners][0] : undefined;
+}
+
+export async function discovery(hub: HubConfig, hostname: string, sentToken?: string) {
   const capabilities: Record<string, Record<string, unknown>> = {};
   for (const [id, cap] of capabilitiesOf(hub.role)) {
     capabilities[id] = { fallback: cap.fallback, ...cap.settings };
@@ -181,7 +203,8 @@ export async function discovery(hub: HubConfig, hostname: string) {
   // A workspace hub says whether push, bring in and deliver are routes here or the program's own actions (since 2026-11-03).
   if (capabilities['armature/workspace']) capabilities['armature/workspace'].actions = hub.actionRoutes ? 'routes' : 'program';
   const instance = await instanceEntry(hub, hostname);
-  return { role: hub.role, versions: [...REVISIONS], identity: identityEntry(hub), ...(instance ? { instance } : {}), capabilities, schema: { route: '/api/v1/schema' } };
+  const pairing = hub.role === 'workspace' && sentToken !== undefined ? await pairingEntry(hub, sentToken) : undefined;
+  return { role: hub.role, versions: [...REVISIONS], identity: identityEntry(hub), ...(instance ? { instance } : {}), ...(pairing ? { pairing } : {}), capabilities, schema: { route: '/api/v1/schema' } };
 }
 
 const isRevision = (value: string): value is (typeof REVISIONS)[number] =>

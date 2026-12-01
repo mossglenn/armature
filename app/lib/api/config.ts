@@ -109,6 +109,13 @@ export interface HubConfig {
    */
   localToken?: string;
   /**
+   * A workspace hub's owner as a paired tool sends them in `Armature-User`, for `GET /discover`'s `pairing`
+   * (since 2026-12-01, issue #175): the desktop app's core supplies it (the identifier under `header`, the
+   * remote's answer under `oidc`, so it may fail offline or signed out, and is asked at each call). Absent, the
+   * hub names the one owner its workspace records agree on, if they agree. Never read on a remote hub.
+   */
+  owner?: () => Promise<string | undefined>;
+  /**
    * This installation, on a workspace hub (ADR-0072 decision 2): the identifier its host drew once and keeps,
    * which the hub sends to its remote as `Armature-Workspace-Link` and links its workspaces to, and the name
    * the owner gave this computer, if any, sent as a link's label. The desktop app keeps both in its settings;

@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { app, createApp } from './app';
 import { configFromEnv, type HubConfig } from './config';
 import { drawLocalToken, tokenMatches } from './localToken';
-import { memoryRecords } from './workspace/records';
+import { memoryRecords, type WorkspaceRecord } from './workspace/records';
 
 const TOKEN = 'local-token-probe';
 const base = (): HubConfig => ({ ...configFromEnv(), role: 'workspace', remote: 'http://127.0.0.1:9', workspaces: memoryRecords() });
@@ -117,5 +117,49 @@ describe("push, bring in, the merge request's actions, unlink and remove are the
     expect(await settings(workspace)).toEqual({ fallback: 'reject', profile: 'full', localToken: 'required', link: 'installation', delivery: 'merge-request', actions: 'program' });
     expect(await settings(withRoutes)).toEqual({ fallback: 'reject', profile: 'full', localToken: 'required', link: 'installation', delivery: 'merge-request', actions: 'routes' });
     expect((await (await send(app, 'GET', '/discover')).json()).capabilities['armature/workspace']).toBeUndefined();
+  });
+});
+
+describe('GET /discover tells a tool holding the key whether it is the hub’s, and whom to send (issues #174, #175)', () => {
+  const OWNER = 'owner@example.edu';
+  const record = (branch: string, ownerExternalId: string, remote = 'http://127.0.0.1:9'): WorkspaceRecord => ({
+    branch,
+    remote,
+    owner: `User/${ownerExternalId}`,
+    ownerExternalId,
+    base: 'c0',
+    local: 'c0',
+    clonedAt: '2026-12-01T10:00:00.000Z',
+  });
+  const hubWith = async (extra: Partial<HubConfig>, records: WorkspaceRecord[] = []) => {
+    const workspaces = memoryRecords();
+    for (const r of records) await workspaces.put(r);
+    return createApp(() => ({ ...base(), localToken: TOKEN, workspaces, ...extra }));
+  };
+  const pairing = async (hub: typeof app, key?: string) => {
+    const res = await hub.request('/api/v1/discover', key === undefined ? {} : { headers: { 'Armature-Local-Token': key } });
+    expect(res.status).toBe(200);
+    return (await res.json()).pairing;
+  };
+
+  it('names the owner the host gives to the holder of the key, and no one to anyone else', async () => {
+    const hub = await hubWith({ owner: async () => OWNER });
+    expect(await pairing(hub, TOKEN)).toEqual({ paired: true, user: OWNER });
+    expect(await pairing(hub, 'not-it')).toEqual({ paired: false });
+    expect(await pairing(hub, '')).toEqual({ paired: false });
+    // Without the key the answer is as it was: no pairing at all.
+    expect(await pairing(hub)).toBeUndefined();
+  });
+
+  it('falls back to the one owner its workspaces from this remote name, and to none when the host fails or they disagree', async () => {
+    expect(await pairing(await hubWith({}, [record('a', OWNER), record('b', OWNER), record('c', 'other@example.edu', 'https://elsewhere.example.org')]), TOKEN)).toEqual({ paired: true, user: OWNER });
+    expect(await pairing(await hubWith({ owner: async () => { throw new Error('offline'); } }, [record('a', OWNER)]), TOKEN)).toEqual({ paired: true, user: OWNER });
+    expect(await pairing(await hubWith({}, [record('a', OWNER), record('b', 'other@example.edu')]), TOKEN)).toEqual({ paired: true });
+    expect(await pairing(await hubWith({}), TOKEN)).toEqual({ paired: true });
+  });
+
+  it('is never answered by a hub given no key, nor by a remote hub', async () => {
+    expect(await pairing(tokenless, 'anything')).toEqual({ paired: false });
+    expect(await pairing(app, TOKEN)).toBeUndefined();
   });
 });

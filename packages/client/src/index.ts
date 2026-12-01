@@ -28,7 +28,7 @@
 import type { CheckRequirement, ClassMap, ClassName, Grant, MergeRequest, TerminusDocument, User, Workspace } from '@armature/types';
 
 /** The contract revision this client was written against (a dated entry of docs/client-changes.md). */
-export const CLIENT_REVISION = '2026-11-30';
+export const CLIENT_REVISION = '2026-12-01';
 
 // ── Options and results ──────────────────────────────────────────────────────
 
@@ -119,6 +119,12 @@ export interface Discovery {
   identity: { resolver: string; headers: Record<string, string>; issuer?: string; audience?: string; clientId?: string };
   /** Absent on a hub older than 2026-11-06, and on a workspace hub before its first clone. */
   instance?: InstanceProfile;
+  /**
+   * On a workspace hub, to a request carrying `Armature-Local-Token` (the client's `localToken`; since
+   * 2026-12-01): whether the key is the hub's, and, when it is, the owner a tool sends as `Armature-User`.
+   * `user` is absent when the hub cannot say. Absent on a remote hub and without the key.
+   */
+  pairing?: { paired: boolean; user?: string };
   capabilities: Record<string, { fallback: 'ignore' | 'reject'; [setting: string]: unknown }>;
   schema: { route: string };
 }

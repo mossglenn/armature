@@ -15,6 +15,31 @@ them in full. It is updated whenever a change reaches `main` that a client would
 
 ---
 
+## 2026-12-01 · A desktop hub says whether a pairing key is its own, and names its owner to the holder
+
+On a workspace hub only (issues #174 and #175, from Quiver's handoff). A tool started outside
+Armature Desktop pairs by pasting two values from the app's Pairing page, the key and the
+person's identifier, and learned that the key was wrong only at its first write, since reads need
+none. `GET /discover` sent with `Armature-Local-Token` now carries **`pairing`**:
+
+- **`paired: false`** when the key is not the hub's (or the hub was given none).
+- **`paired: true` and `user`** when it is: the owner, as the tool sends them in `Armature-User`.
+  `user` is absent when the hub cannot say (under `oidc`, the app offline or signed out, and the
+  hub's workspaces naming no single owner).
+
+A request without the header gets no `pairing`; a remote hub never gives one. Nothing changes on
+a remote hub: the desktop hub still declares revision 2026-11-20 to its instance, and no instance
+needs updating. The `@armature/client` type `Discovery` gains `pairing?`; a client created with
+`localToken` sends the header on every request, `discover()` included.
+
+**What a tool does differently.** Ask for the key alone: call `discover()` with it, say at once
+when `paired` is false, and take `Armature-User` from `pairing.user`, asking the person for their
+identifier only when `user` is absent. A tool the app launches already has both in its environment
+(`ARMATURE_LOCAL_TOKEN`, `ARMATURE_USER`) and needs no change. Against an older hub there is no
+`pairing`: ask for both values, as before.
+
+**CoQui:** nothing to do; CoQui is not a desktop hub's tool today.
+
 ## 2026-11-30 · A path read: a walk the request spells out
 
 A new read, `GET /api/v1/intelligence/paths?from=&path=` (ADR-0074; capability
