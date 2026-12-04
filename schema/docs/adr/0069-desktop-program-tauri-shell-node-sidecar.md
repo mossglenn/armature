@@ -120,6 +120,17 @@ ADR-0065 decision 7 carries a dated note of the same day for the local token kep
 > refreshes the hub's copy of the instance's users. It needs no confirmation window, unlike
 > `addTool`: it runs no program, and writes one record the person asked for on the page.
 
+> **Note (2026-12-03):** released as `desktop-v0.2.2` (published 03:25 UTC on 2026-12-04; PR #219),
+> with the two additions of the note above and nothing else. Its rehearsal on the Mac, under `oidc`,
+> and the Windows PC, under `header` (`docs/desktop-program-plan.md` §14 step 5), saw both reach a
+> real tool: Quiver's drafter, registered from a Tools row, authored a local commit at once, with
+> the hub's `Armature-On-Behalf-Of` naming the person, and kept that authorship through the push;
+> links from a terminal opened each action with its message, a `message` on `push` was refused by
+> the shell, and a link that came during an action waited. Decision 1 keeps the pairing key in the
+> keychain, the shell's, so the key survived when the data folder was set aside. One gap in the
+> Tools list of the note of 2026-11-26 is left for a later release: a tool that pairs rather than
+> being launched has no row of its own, so registering its agent needs a placeholder row.
+
 ## Context
 
 A workspace hub is the API in a second role on a person's machine (ADR-0065). Until now its hosts
