@@ -1,5 +1,7 @@
 # What Quiver is waiting on from Armature
 
+> **Status (2026-12-03): #172 and #176's first half released.** Armature Desktop 0.2.2, published 2026-12-03 with no instance update, registers a tool's agent from the Tools list (#172) and opens a workspace's push, update from the parent or merge request from a tool's link, `armature://workspace/<workspace>/<action>` (#176's tool-to-app half; the app-to-tool half held). Its rehearsal ran Quiver's drafter on both (`docs/desktop-program-plan.md` §14 step 5); `docs/workspace-hub-plan.md` §12.1 has the rows.
+>
 > **Status (2026-11-30): released.** What the banner below says was built is in Armature Desktop 0.2.1, published 2026-11-30, which needs no instance update (`docs/desktop-program-plan.md` §14 step 5).
 >
 > **Status (2026-11-21): §2 and #170 of §3 built** (revision 2026-11-21, on the desktop hub only, in the app's release after 0.2.0). The workspace's status lists what an update from the parent would meet (`remote.parent.conflicting`, with `base`, the starting point) and names the parent's latest commit (`head`). The list is the remote's dry run of the update, read each time, not the last refusal kept as §2 asked: the same list before anyone tries, never stale, nothing to clear (decided 2026-11-20, Amos). The reference is [`api.md`](api.md) § "Workspace", the entry [`client-changes.md`](client-changes.md) 2026-11-21. The rest of §3 is as below.
