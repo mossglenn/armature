@@ -6,6 +6,39 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-03 (Armature Desktop 0.2.2 rehearsed and released; PRs #219, #220)
+
+**Where things stood at the close.** **Phase 8, 2026-12-03; `main` at `5db3205`, client revision 2026-12-01.** Armature Desktop 0.2.2 is released (published 03:25 UTC on 2026-12-04, `desktop-v0.2.2` at `011184f`; PR #219) after its rehearsal on the Mac and the Windows PC accepted the desktop plan's step 5c, a tool's agent registered from the Tools list (#172) and a tool's hand-over link (#176's first half); the record is PR #220. Both machines run the release on `desktop-channel`. CI is green on `main`. **Next: Amos's choice among the rest; a reply from the A4L team comes first when it arrives.**
+
+### Done
+
+- PR #219, `chore(desktop): version 0.2.2`: the version in its five places (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock` for `armature-desktop` alone, `tauri.conf.json`); rebase-merged on "confirm and merge" as `011184f` after CI and Desktop were green.
+- The rehearsal, `desktop-rehearsal-7` (its draft deleted afterwards with `--cleanup-tag`), recorded in `docs/desktop-program-plan.md` §14 step 5. On the Mac, against a local hub on 3110 under `oidc` with the Keycloak realm (`armature_oidc`), 0.2.2 installed by hand with 0.2.1's data folder, the 0.2.1 app and Quiver's settings set aside in `~/Library/Application Support/com.mossglenn.armature.aside-0.2.1/`: `agent:quiver/drafter` registered from a Tools row (a `/bin/cat` placeholder), on the instance and in the desktop hub's copy at once; Quiver (`pnpm tauri dev`, its drafter on Ollama's `llama3.2:latest`) kept a proposal as local commit `d2b3eee…` authored by the drafter's `User` with `Armature-On-Behalf-Of` naming the designer, the instance unchanged until the push, the pushed commit keeping the drafter as author; links for `open-merge-request` with a message, `update-from-parent` and `push` opened their actions, `push?message=x` was dropped, a link during a push waited in the notice. On the Windows PC, against officepi under `header`, installed over 0.2.1 with everything kept: the drafter registered from a placeholder row (`armature-node -e process.stdin.resume()`), on officepi and in the hub's copy at once; links from `Start-Process` behaved as on the Mac.
+- `desktop-v0.2.2` tagged at `011184f`; the four builds green; the signing job approved by Amos; the draft's twelve assets checked; published by Amos at 03:25 UTC on 2026-12-04, `desktop-channel`'s `latest.json` naming 0.2.2 for the four platforms eight seconds later.
+- PR #220, `docs: record the release of Armature Desktop 0.2.2`, rebase-merged as `5db3205`: the plan's step 5 record and 5c accepted, §7 and §8 "in the app since 0.2.2"; ADR-0069's note of 2026-12-03; the workspace hub plan's #172 and #176 rows; the explainer's paragraph on 0.2.2; the README (its release range, stale at 0.1.5, and the Next paragraph); CLAUDE.md's release range; a banner on the Quiver handoff. Documents only, so CI ran its first job alone.
+- The machines restored: the Mac's own data folder and Quiver's settings back, the rehearsal's folder and Quiver settings kept in the aside folder, Quiver, the hub on 3110 and Keycloak stopped; the release's `.app` put in place of the rehearsal build on the Mac, and the release's installer run on the Windows PC over SSH; both now read `desktop-channel`.
+
+### Session notes
+
+- Amos asked what held #171, #173 and #176: the two-client test, as decided 2026-12-01.
+- The Mac's Tailscale had stopped (no relay, MagicSock not running) and came back when Amos restarted it.
+- Quiver's "Keep as proposed" was first refused ("does not know that ID") because Quiver kept `demo-designer@example.edu` while the rehearsal folder's owner was the Keycloak designer's `sub`; re-pairing with that identifier fixed it. The pairing key itself did not change.
+- Auto mode refused `open 'armature://…'` from Claude; Amos ran the links himself. On the PC, a PowerShell command with `|` sent through `cmd` over SSH breaks; `-EncodedCommand` with UTF-16LE base64 works.
+- The data folder was first set aside in the scratchpad, which a reboot can clear, and moved to the durable aside folder the same hour.
+
+### Facts from 2026-12-03 worth keeping
+
+- The pairing key is in the keychain under `local-token` (`keychain.rs`), so setting the data folder aside keeps it; recorded in the plan's step 5 and ADR-0069's note.
+- A rehearsal build and a release of the same version are told apart only by the channel address in the binary (`desktop-rehearsal-channel` or `desktop-channel`); a rehearsal build is offered no release, so a machine that ran one takes the next release by hand. Both machines are now on the release build.
+- The Tauri NSIS installer run with `/S` changes nothing while the program runs in the person's session; end it first (`taskkill /F /IM armature-desktop.exe`), then Amos starts it from the Start menu (Claude's memory, `tailnet-pc-rehearsal`).
+- Left from the rehearsal, harmless: the drafter registered on officepi and on the local `armature_oidc`; an Open merge request on `armature_oidc`; an unpressed merge-request form on the PC; the Keycloak container stopped, not removed.
+
+### Decisions taken
+
+- None new. The four things the rehearsal saw are recorded in the plan's step 5 and PR #220; two are What's Next item 17's (a paired tool's placeholder row, the display name's default), one is Quiver's (#174, #175), one confirmed the design (the pairing key in the keychain).
+
+---
+
 ## 2026-12-01, evening (the coverage map recount, Lint's plan review, and Quiver's handoff asks decided and four built; PRs #214 to #218; armature-lint PR #6)
 
 **Where things stood at the close.** **Phase 8, 2026-12-01, evening; `main` at `8be2a0a`, client revision 2026-12-01.** The coverage map is recounted with the MCP server and Lint (PR #214); Lint's plan review is done, its four answers built (armature-lint PR #6, PR #215); Quiver's handoff asks are decided and four built: a desktop hub's pairing in discovery (#174, #175; PR #216, revision 2026-12-01), `InsertConflict` in part (PR #217), a tool's agent registered from the Tools list (#172) and a tool's hand-over link (#176's first half; PR #218), the last two for Armature Desktop 0.2.2. CI is green on `main`. **Next: Armature Desktop 0.2.2, rehearsed on the Mac and the Windows PC (the desktop plan's step 5c acceptance), then released; no instance needs updating for it, though officepi gets `InsertConflict` when next updated.**
