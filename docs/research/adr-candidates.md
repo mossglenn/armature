@@ -144,6 +144,7 @@ Priority: **High** = decide before the phase named, because getting it wrong cos
 
 - **Candidate decision.** A short schema-level statement of the pedagogical assumptions built into the core classes (for example, objectives as the central node), framed as pedagogical pluralism rather than neutrality.
 - **Precedents.** Larnaca Declaration; critiques of IMS LD's neutrality claim; Bowker & Star (1999).
+- **Taken up in part by ADR-0075** (Proposed, 2026-12-03): which kinds of learning intent are first-class, and a softer definition of an objective.
 
 ### Watch list: ADR-0051 to ADR-0053
 
