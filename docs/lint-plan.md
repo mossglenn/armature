@@ -351,7 +351,7 @@ CoQui also exposes a gap in the requirement record: its check should bind merges
 > **Status (2026-11-15).** Of the steps below, the hub's are done, the program's checks pages are done, and Lint's and the program's Tools list are not. **H1** accepted 2026-11-12. **H2** built: the run store and routes on 2026-11-13, the feed on 2026-11-15. **H3** built: the schema and constraints 23 and 24 on 2026-11-12, the authority rows on 2026-11-13, the gate, overrides and trailers on 2026-11-15. **H4** built on the hub's side on 2026-11-15 (the push gate, the mirror, deliver's `overrides` and `dryRun`); the Settings editor and the workspace page's verdicts and overrides followed that night, on `main`, released in the program's 0.1.3 on 2026-11-16. **L1 to L3** and **P1** are not started.
 >
 > Where the build differs from this plan, each recorded in ADR-0070's dated notes, which are authoritative:
-> - A merge whose source is `main` is not gated (decided 2026-11-15): it is how a branch brings `main` in.
+> - A merge whose source is `main` is not gated (decided 2026-11-15): it is how a branch brings `main` in. Since 2026-12-08 a merge into a workspace from its parent is not gated either, whatever the parent.
 > - A push's override is written as `Armature-Local-Check-Override`, a trailer of its own; `Armature-Check-Override` is the remote hub's alone.
 > - The routes came as two client revisions, 2026-11-13 and 2026-11-15, not one.
 > - A run naming a commit the hub lacks is 404 `unknown_ref`; a requirement whose reporter is not an agent is 422 `reporter_not_agent`.

@@ -1052,7 +1052,8 @@ what evidence would be enough.
   wait for a tool's verdict. A `CheckRequirement` on `main` names the check, the target and the
   agent whose runs count; the merge route answers 409 `bring_in_first`, 409 `checks_pending` or
   422 `checks_failed`, takes an override with a reason from whoever may merge, and records the
-  verdicts in the merge commit; a merge from `main` is not gated. This is the mechanism for
+  verdicts in the merge commit; a merge from `main` is not gated, nor, since 2026-12-08, a
+  workspace's update from its parent. This is the mechanism for
   CoQui's "a round is merged only when every item is affirmed" and for a request for delivery
   (ADR-0068 open question 2), each as a check a tool owns. Still open: findings and attestations
   reaching `main` without approval, and the fragment-by-fragment conflict view.
