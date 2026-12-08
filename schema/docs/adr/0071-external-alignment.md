@@ -1,25 +1,65 @@
-# ADR-0071: External Alignment: A Relationship Record From an Objective to an Item in an Outside Framework
+# ADR-0071: Target Alignment: Outside Targets as Records, and Claims That Relate One Target to Another
 
-> **In brief.** This decision answers: when a designer says that a learning objective teaches a
-> standard in an outside framework (a state standard, an accreditor's competency, a professional
-> framework), where does that claim live, and how is it reviewed and kept current? It proposes a
-> new relationship record, `ExternalAlignment`, that links one objective to one item in another
-> framework by that framework's identifier, with how strong the match is, why, and a fingerprint of
-> the item's wording. Because the alignment is its own record, an expert can affirm it, the
-> affirmation goes out of date only when that alignment or the framework's wording changes, and
-> anyone can ask which objectives, in any course, teach a given standard. The framework itself is
-> never copied into the graph: by default only its identifiers and a fingerprint of each statement
-> are stored, and the statement text only where the framework's license allows. Proposed on
-> 12 November 2026; nothing is built.
+> **In brief.** This decision answers: when a design points at something owned elsewhere (a state
+> standard, an accreditor's competency, a professional framework's activity), where does that
+> live, and how is it reviewed and kept current? It proposes two records. An *outside target*,
+> `ExternalTarget`, stands for one item in another framework by that framework's identifier, with
+> a fingerprint of the item's wording. It is an alignment target (ADR-0076), so a question can
+> assess it, an activity can target it and a course can declare it, with nothing copied in. A
+> *target alignment*, `TargetAlignment`, is a claim that one of the design's own targets relates
+> to another target, one owned elsewhere or another of the design's own: how closely it matches
+> or that it contributes to it, where the design says, and why.
+> Because the claim is its own record, an expert can affirm it, the affirmation goes out of date
+> only when that claim or the wording it was judged against changes, and anyone can ask which
+> targets, in any course, relate to a given standard. The framework itself is never copied into
+> the graph: by default only identifiers and fingerprints are stored, and statement text only
+> where the framework's license allows. Proposed on 12 November 2026 and revised twice on 7
+> December 2026 while still proposed; nothing is built.
 
 ## Status
 
-Proposed (2026-11-12, drafted from `docs/crosswalk-plan.md`). Not accepted and not built. Adopts
+Proposed (2026-11-12, drafted from `docs/crosswalk-plan.md`); revised twice on 2026-12-07
+while still Proposed (the two revision notes below). Not accepted and not built. Adopts
 candidate ADR-0042 (`docs/research/adr-candidates.md`, "Local structure and external alignment as
 separate classes") at a new number, for external alignment only; its local-structure half is not
-decided here. It changes the schema, adding one class and two enums, so on acceptance it is
+decided here. It changes the schema, adding two classes and two enums, so on acceptance it is
 implemented with `schema.json`, the generated types and the appendix in one commit (CLAUDE.md,
 "After schema changes"), after the platform checks under Verification have run.
+
+> **Revision (2026-12-07), made before acceptance at Amos's request.** The first draft linked an
+> objective to an outside item and kept the item's identity as strings on the alignment. Three
+> things changed, on four real designs written out by hand (ADR-0076, Context, "The evidence")
+> and on decisions Amos took on 2026-12-04 and affirmed on 2026-12-07 (row 4 of §6.1 in
+> `docs/research/alignment-targets/intents-scope-restatement.md`):
+>
+> 1. **The outside item is a record of its own, `ExternalTarget`** (decision 12), so that an
+>    item, an activity or a unit can point at it directly, as both designs that cite outside
+>    frameworks do.
+> 2. **The aligned record is any alignment target the design holds**, not only an objective
+>    (decisions 1 and 5).
+> 3. **A contribution joins the strengths of match** (decision 2). A clerkship's table says its
+>    objectives contribute to professional activities, which no strength of match expresses.
+>
+> The fingerprint moved with the item's identity, and each alignment keeps the fingerprint it was
+> judged against (decision 3). Decisions 1 to 11 keep their numbers; decision 12 is new.
+> `ExternalRef` is unchanged (decision 4). `docs/crosswalk-plan.md` still describes the first
+> draft.
+
+> **Second revision (2026-12-07), by Amos's decision of that day.** The record that relates a
+> design's target to an outside target, and the link between two targets a design holds
+> (ADR-0081, first drafted as a record of its own), are one record. Three things changed:
+>
+> 1. **The class is `TargetAlignment`**, renamed from `ExternalAlignment`. "External alignment"
+>    remains the plain name for one whose far end is owned elsewhere.
+> 2. **`target` is any alignment target** other than the subject: an outside target, or another
+>    target the design holds (decisions 1 and 5; decision 13 is new).
+> 3. **`relation` is optional** (decision 2). In a paper test of 2026-12-07 every one of 13 pairs
+>    that designs stated was bare: a tag, or a row headed "aligned"
+>    (`docs/research/alignment-targets/trial-encoding-round-six.md`).
+>
+> The reason for one record is standpoint. A curriculum map's eight pairs of program and
+> institutional outcomes are alignments between held targets on the university's hub and
+> external alignments on the department's. Decisions 1 to 12 keep their numbers.
 
 On acceptance it would annotate, with dated notes:
 
@@ -30,7 +70,8 @@ On acceptance it would annotate, with dated notes:
 - **ADR-0028**, whose decision 7 (staleness is a read) applies unchanged to the new type; the
   dated note records that the alignment, not the objective, is the judged subject for an alignment
   verdict (decision 7).
-- **ADR-0027**: one more `relationship` class.
+- **ADR-0027**: one more `relationship` class, and `ExternalTarget` in the category ADR-0076 gives
+  alignment targets.
 
 ## Context
 
@@ -96,60 +137,65 @@ workflow, rolling evidence up by strand) stays in the plugin (decision 10).
 
 ## Decision
 
-### 1. `ExternalAlignment` is a relationship record
+### 1. `TargetAlignment` is a relationship record
 
-`ExternalAlignment` inherits `DesignRecord` directly, like `Attestation`, with
+`TargetAlignment` inherits `DesignRecord` directly, like `Attestation`, with
 `@metadata.armature.category: "relationship"` (ADR-0027). It carries no `label`, `description` or
 `createdBy` of its own; its author is the commit's (ADR-0025, ADR-0032). Being a `DesignRecord`, it
 can be the subject of a note, a finding or an attestation with no further schema.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `objective` | `LearningObjective` | The objective that aligns (decision 5) |
-| `system` | `ExternalSystem` | The kind of outside system, as for `ExternalRef` (CASE, CTDL, Other, ...) |
-| `identifier` | `xsd:string` | The outside item's identifier as that system writes it: a URI where it has one (a CASE `CFItem` URI), otherwise a stable string the writing tool mints |
-| `framework` | `xsd:string` | The framework the item belongs to, by its identifier (a CASE `CFDocument` URI) |
-| `frameworkVersion` | `Optional<xsd:string>` | The framework's version as its publisher names it |
-| `statementCode` | `Optional<xsd:string>` | The item's human-readable code (`AI-ETH.2.1`), CASE's `humanCodingScheme` |
-| `statementHash` | `Optional<xsd:string>` | A fingerprint of the item's normalized statement (decision 3) |
-| `hashAlgorithm` | `Optional<xsd:string>` | The IANA Named Information Hash Algorithm name for `statementHash`, as for `Attachment` |
-| `statementText` | `Optional<xsd:string>` | The item's statement as retrieved, only where the framework's license allows (decision 3) |
-| `gloss` | `Optional<xsd:string>` | The item summarized in the mapper's own words, so a reader without the framework can follow the alignment |
-| `sourceChangedAt` | `Optional<xsd:dateTime>` | The item's last change date as the source reports it (CASE `lastChangeDateTime`) |
-| `retrievedAt` | `xsd:dateTime` | When the writing tool read the item |
-| `strength` | `AlignmentStrength` | How closely the objective matches the item (decision 2) |
+| `subject` | `AlignmentTarget` | The design's own target that the claim is about: an objective, or another kind the design holds (decision 5) |
+| `target` | `AlignmentTarget` | The target it is related to: an outside item (decision 12), or another target the design holds (decision 13). Never the subject itself |
+| `relation` | `Optional<AlignmentRelation>` | How the subject relates to the target, where the design says (decision 2). Absent means aligned, kind not stated |
+| `judgedHash` | `Optional<xsd:string>` | The fingerprint of the item's statement as it stood when this claim was made or last reviewed (decision 3). Outside targets only |
+| `hashAlgorithm` | `Optional<xsd:string>` | The IANA Named Information Hash Algorithm name for `judgedHash`, as for `Attachment` |
 | `confidence` | `Optional<ConfidenceLevel>` | How sure the mapper is, reusing the existing enum |
 | `rationale` | `Optional<xsd:string>` | Why, in the mapper's words; free text (ADR-0010) |
 | `status` | `AlignmentStatus` | `Proposed`, `Active` or `Retired` (decision 6) |
-| `replacedBy` | `Optional<ExternalAlignment>` | The alignment that replaced this one when the item was replaced or retargeted (decision 6) |
+| `replacedBy` | `Optional<TargetAlignment>` | The alignment that replaced this one when the item was replaced or retargeted (decision 6) |
 
-`@key: { "@type": "Hash", "@fields": ["objective", "system", "identifier"] }`. One alignment per
-objective per outside item; a second write with the same three values is a replace (ADR-0024
-decision 3), so a retried push is idempotent. None of the three is mutable: retargeting to another
-item is a new record. A client never supplies the `@id` (ADR-0024 decision 1); in a batch it reaches
+`@key: { "@type": "Hash", "@fields": ["subject", "target"] }`. One alignment per subject per
+target; a second write with the same two values is a replace (ADR-0024 decision 3), so a
+retried push is idempotent. Neither is mutable: retargeting to another item is a new record. A
+client never supplies the `@id` (ADR-0024 decision 1); in a batch it reaches
 one by `@capture` and `@ref` (`docs/schema-guide.md` §7).
 
-### 2. Strength is graded, and nothing chains
+### 2. The relation is a graded match or a contribution, and nothing chains
 
 ```json
-"AlignmentStrength": ["Exact", "Close", "Broad", "Narrow", "Related"]
+"AlignmentRelation": ["Exact", "Close", "Broad", "Narrow", "Related", "Contributes"]
 ```
 
-The values follow SKOS's mapping properties as candidate 0042 proposed: `Exact` (the objective and
-the item mean the same), `Close` (near enough to use interchangeably for this course's purposes),
-`Broad` (the item is broader than the objective), `Narrow` (the item is narrower), `Related`
-(associated, not a match). CTDL-ASN's `major`, `minor` and `prerequisite` are left out until a
-framework or a client uses them. The hub infers nothing from strength: no transitive alignment, not
-even through `Exact`, and no alignment between two outside items. Each value's export term (SKOS
-`exactMatch`, `closeMatch`, `broadMatch`, `narrowMatch`, `relatedMatch`) is recorded in the enum's
-`@documentation`, ready for the relation-type registry the precedents research proposes as an extension of ADR-0027.
+The first five follow SKOS's mapping properties as candidate 0042 proposed: `Exact` (the subject
+and the item mean the same), `Close` (near enough to use interchangeably for this course's
+purposes), `Broad` (the item is broader than the subject), `Narrow` (the item is narrower),
+`Related` (associated, not a match). `Contributes` is not a match at all: achieving the subject
+contributes to the item, as a clerkship's objective contributes to a professional activity it
+does not restate. It was added on revision because a real design's table says exactly this, and
+forcing it into a strength of match would have every such link claim a similarity its source
+never states. The first draft's field `strength` and enum `AlignmentStrength` are renamed, since
+not every value is a strength. CTDL-ASN's `major`, `minor` and `prerequisite` are left out until
+a framework or a client uses them. The hub infers nothing from the relation: no transitive
+alignment, not even through `Exact`, and no alignment between two outside items. Each match
+value's export term (SKOS `exactMatch`, `closeMatch`, `broadMatch`, `narrowMatch`,
+`relatedMatch`) is recorded in the enum's `@documentation`, ready for the relation-type registry
+the precedents research proposes as an extension of ADR-0027; `Contributes` has no SKOS term, and
+its export term is chosen with that registry.
+
+`relation` is optional (second revision). A design often states that two targets are aligned and
+not how: a tag on a module objective, a row of a curriculum map. Such a claim is written with no
+relation, and no reader may take an absent relation for a match of any strength. A mapping tool
+that grades its matches fills the field, as before.
 
 ### 3. The statement is fingerprinted, its text stored only where allowed
 
-**Constraint 25:** an `ExternalAlignment` carries `statementText` or `statementHash`, or both
-(422 `alignment_without_statement`). `statementHash` and `hashAlgorithm` are present together
+**Constraint 25:** an `ExternalTarget` carries `statementText` or `statementHash`, or both
+(422 `target_without_statement`). `statementHash` and `hashAlgorithm` are present together
 (422 `hash_incomplete`), and `statementHash` is checked as constraint 18 checks `contentHash`
-(`hash_malformed` for an algorithm the hub knows).
+(`hash_malformed` for an algorithm the hub knows). An alignment's `judgedHash` follows the same
+two rules.
 
 - **The hash** is computed by the writing tool over the statement normalized as: Unicode NFC,
   every run of whitespace replaced by one space, leading and trailing whitespace removed, encoded as
@@ -163,34 +209,58 @@ even through `Exact`, and no alignment between two outside items. Each value's e
 - **The gloss** is the mapper's own words and is theirs to store. It is not a substitute for the
   fingerprint, since it does not change when the publisher's wording does.
 
-Refreshing the hash or the text after the framework changes is a change to the alignment, so every
-attestation on it reads `Stale` (decision 7): exactly the alignments whose wording moved go back to
-review, and no others.
+The fingerprint is kept in two places with two meanings. The outside target holds the item's
+wording as last retrieved, and refreshing it after the framework changes is one write, however
+many records point at the item. Each alignment holds `judgedHash`, the fingerprint its claim was
+made against. An alignment whose `judgedHash` differs from its target's `statementHash` was
+judged against wording that has since moved: any reader can tell from the two fields, and the
+list of such alignments is the mapper's work after a framework changes. Reviewing one and
+updating its `judgedHash` is a change to the alignment, so every attestation on it reads `Stale`
+(decision 7): exactly the alignments whose wording moved go back to review, and no others. An
+item, an activity or a declaration that names an outside target directly carries no fingerprint
+of its own (§Open).
 
-### 4. `ExternalRef` names the same thing; `ExternalAlignment` claims a relation to a different thing
+### 4. `ExternalRef` names the same thing; `TargetAlignment` claims a relation to a different thing
 
 The two are not alternatives for one purpose:
 
 - An **`ExternalRef`** says "this record *is* that record in another system": the objective's id in
   a Torus project, an item's QTI source, a dataset's xAPI statements (ADR-0030 decision 2, ADR-0063).
   It carries no strength and no judgment.
-- An **`ExternalAlignment`** says "this objective *relates to* that item in another framework, this
+- A **`TargetAlignment`** says "this objective *relates to* that item in another framework, this
   closely, for this reason": a claim someone can affirm or decline.
 
-A tool writing an alignment claim writes an `ExternalAlignment`, never an `ExternalRef`. The seed's
-CASE `ExternalRef` on `distinguish-bias-types` is such a claim and becomes an `ExternalAlignment`
+A tool writing an alignment claim writes a `TargetAlignment`, never an `ExternalRef`. The seed's
+CASE `ExternalRef` on `distinguish-bias-types` is such a claim and becomes a `TargetAlignment`
 when this decision is implemented. The hub does not refuse an `ExternalRef` with `system: "CASE"`,
 since some are identity references; a linter rule can flag an `ExternalRef` whose identifier also
-appears as an alignment of the same objective.
+appears as an outside target the same record is aligned to.
 
-### 5. The aligned record is an objective
+An `ExternalTarget` (decision 12) is neither of the two. It stands for the outside item itself,
+so that more than one record can point at it; it says nothing about how anything relates to it.
+`ExternalRef` keeps its meaning and its uses, among them a dataset's source (ADR-0063). When this
+decision is implemented, the seed's claim becomes an `ExternalTarget` and a `TargetAlignment`
+to it.
 
-`objective` is typed `LearningObjective`. Objectives are what the course claims to teach, and what
-coverage, alignment and Narrative 1 already read. A knowledge component (`docs/knowledge-components-plan.md`)
-or a course are plausible later subjects; ADR-0010 says wait for the client. Widening the field to
-`DesignRecord`, or adding a second optional field, is an additive or weakening change
-`load_schema.js` applies in place. Items do not align to outside frameworks directly: items assess
-objectives and objectives align outward, so the chain cannot disagree with itself.
+### 5. The aligned record is an alignment target the design holds
+
+`subject` is typed `AlignmentTarget` (ADR-0076): an objective today, and any other kind of target
+the design holds once one exists. It is never an `ExternalTarget`: an alignment starts from a target
+the design holds and never relates two outside items to each other (decision 2), and the engine
+refuses one (a constraint numbered when built). A course is a plausible later subject; ADR-0010 says
+wait for the client.
+
+An artifact needs no alignment record to reach an outside target. Because an outside target is
+an alignment target (decision 12), an item's `assesses`, an activity's `targets` and a unit's
+declaration (ADR-0077) may name it directly, as plain references with no relation or rationale
+of their own. Both real designs that cite outside frameworks do this: a unit lists four state
+standards among its goals, and a clerkship cites professional activities by number.
+
+The first draft refused this, so that "the chain cannot disagree with itself". With direct
+references an outside target can be reached two ways, directly and through an aligned target of
+the design, and the two can disagree. The coverage read reports the two paths apart (ADR-0079
+decision 5), and a linter rule can flag an item that assesses a standard directly while the
+objective it also assesses is aligned elsewhere.
 
 ### 6. Alignments retire, never vanish
 
@@ -204,42 +274,48 @@ course claim" count `Active` only; the status carries no further hub behavior.
 
 `replacedBy` records a retarget, ESCO's second migration choice: when an outside item is replaced
 or a mapper decides another item fits better, a new alignment is written and the old one is retired
-pointing at it. **Constraint 26:** a `replacedBy` names an alignment of the same objective
-(422 `replacement_objective_mismatch`), and an alignment with `replacedBy` is `Retired`
+pointing at it. **Constraint 26:** a `replacedBy` names an alignment of the same subject
+(422 `replacement_subject_mismatch`), and an alignment with `replacedBy` is `Retired`
 (422 `replaced_not_retired`). The three choices themselves (refresh the fingerprint, retarget,
 retire) are the plugin's workflow; each is an ordinary write with an author and a reason.
 
 ### 7. Verdicts on an alignment use `Attestation` unchanged
 
-An SME's verdict on an alignment is an `Attestation` whose `subject` is the `ExternalAlignment`.
+An SME's verdict on an alignment is an `Attestation` whose `subject` is the `TargetAlignment`.
 Since the record is the claim, a claimless endorsement (ADR-0028 decision 2) is enough; a tool may
-add a `claimRef` when the verdict is about one aspect, such as the strength. Staleness is ADR-0028
+add a `claimRef` when the verdict is about one aspect, such as the relation. Staleness is ADR-0028
 decision 7's read with no change: the judged state is the alignment's, so adding another alignment
-to the objective stales nothing (check AR).
+to the same subject stales nothing (check AR).
 
-**A change to the objective does not stale a verdict on its alignment**, because the objective is a
-reference from the alignment, not part of it. A reader that wants to know whether the objective
-changed after the verdict reads the objective at the attestation's `asOf` and at the ref, two
-ordinary reads at commits. Folding the referenced objective into the staleness read for this type
-was considered and deferred (§Alternatives): it would make one relationship type compare across a
-reference, a precedent every junction would then inherit, and the client case has not yet shown
-which changes to an objective should reopen review (a typo fix should not).
+**A change to the subject or to the outside target does not by itself stale a verdict on their
+alignment**, because both are references from the alignment, not parts of it. A change in the
+item's wording reaches the verdict through `judgedHash` (decision 3). A reader that wants to know
+whether the subject changed after the verdict reads it at the attestation's `asOf` and at the
+ref, two ordinary reads at commits. Folding the referenced subject into the staleness read for
+this type was considered and deferred (§Alternatives): it would make one relationship type
+compare across a reference, a precedent every junction would then inherit, and the client case
+has not yet shown which changes to an objective should reopen review (a typo fix should not).
 
 **No guidance about text in claims.** A tool that writes a `claimText` decides what wording goes in
 it; one that must not store a framework's statements writes claims in terms of the code.
 
 ### 8. Reads
 
-- **Lists.** `GET /api/v1/documents/ExternalAlignment` takes filters on `objective`, `system`,
-  `identifier`, `framework` and `status`. All five are required and single-valued, so the store
-  applies them (`docs/api.md`, list reads). "Which objectives, in any course of this store, align
-  with item X" is `?identifier=`; "everything aligned to this framework" is `?framework=`.
-- **Trace.** The trace route accepts an `ExternalAlignment` as a starting record and walks to the
-  objective, then as it already does from an objective, with each alignment's attestations as
-  context (ADR-0028 decision 7).
-- **Export.** The class is included wherever its objectives are in `slices.json`; the export needs
-  no plugin code to be read (ADR-0031). The text policy means an export carries statement text only
-  where the writing tool stored it.
+- **Lists.** `GET /api/v1/documents/ExternalTarget` takes filters on `system`, `identifier` and
+  `framework`; `GET /api/v1/documents/TargetAlignment` takes filters on `subject`, `target`,
+  `relation` and `status`. All but `relation` are required and single-valued, so the store applies
+  them; `relation` is optional, so the hub applies that filter itself (`docs/api.md`, list reads).
+  An outside target's id is a Hash over `system` and `identifier`, which a client can compute (check
+  AI), so "which targets, in any course of this store, relate to item X" is
+  `TargetAlignment?target=`, and "everything this store cites from this framework" is
+  `ExternalTarget?framework=`.
+- **Trace.** The trace route accepts a `TargetAlignment` or an `ExternalTarget` as a starting
+  record. From an alignment it walks to the subject, then as it already does from an objective,
+  with each alignment's attestations as context (ADR-0028 decision 7). From an outside target it
+  walks to the alignments, items, activities and declarations that name it.
+- **Export.** Both classes are included wherever the records that point at them are in
+  `slices.json`; the export needs no plugin code to be read (ADR-0031). The text policy means an
+  export carries statement text only where the writing tool stored it.
 - **No new intelligence read.** Rolling alignments up by a framework's hierarchy needs the
   hierarchy, which the hub does not hold (decision 10). A standards read, or a path read
   (SESSION.md What's Next item 18), is added only when a second client needs the same roll-up, and
@@ -247,7 +323,7 @@ it; one that must not store a framework's statements writes claims in terms of t
 
 ### 9. Contract
 
-A dated entry in `docs/client-changes.md` and a revision in `REVISIONS`: a new type a client may
+A dated entry in `docs/client-changes.md` and a revision in `REVISIONS`: two new types a client may
 meet in exports, traces and attestation subjects, and the seed change of decision 4. No new
 capability: the generic document routes, the trace route and the attestation read already carry
 their capabilities (ADR-0059).
@@ -260,6 +336,13 @@ opaque strings to it. A field that only one framework standard would fill does n
 record; it belongs in the writing tool. This is the line Development Principle 5 draws, and it keeps
 a CASE consumer from growing inside the hub.
 
+The per-version manifest decided in direction on 2026-12-04 (a list of a framework version's
+identifiers and hierarchy, without its statements) is not part of this record. It is a file, so
+it would be an `Attachment` (ADR-0030) on a record for the outside framework at a version, and
+no set of targets is a record yet (ADR-0082 decision 9).
+Until then the hub holds the outside targets a design cites and nothing about the ones it does
+not, and this decision stands as written.
+
 ### 11. The two-client test, stated
 
 One client writes alignments today: Crosswalk. The test is met by readers. An alignment's value is
@@ -269,6 +352,60 @@ handed to another institution. ADR-0030 counted its reference clients the same w
 to keep one tool's workflow out of the hub; this record carries no workflow (decision 10), so the
 risk the test guards against is absent. The likeliest second writers are a Torus bridge, if Torus
 projects carry standards alignments, and an importer for a publisher's pre-aligned item bank.
+
+### 12. The outside item is a record: `ExternalTarget`
+
+`ExternalTarget` inherits `AlignmentTarget` (ADR-0076). It stands for one item in a framework
+owned elsewhere, by identity and fingerprint, and holds none of the framework's structure. Its
+inherited `label` is the item's code or short name as the writing tool shows it, a convenience
+and never the authority.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `system` | `ExternalSystem` | The kind of outside system, as for `ExternalRef` (CASE, CTDL, Other, ...) |
+| `identifier` | `xsd:string` | The outside item's identifier as that system writes it: a URI where it has one (a CASE `CFItem` URI), otherwise a stable string the writing tool mints |
+| `framework` | `xsd:string` | The framework the item belongs to, by its identifier (a CASE `CFDocument` URI) |
+| `frameworkVersion` | `Optional<xsd:string>` | The framework's version as its publisher names it, as last retrieved |
+| `statementCode` | `Optional<xsd:string>` | The item's human-readable code (`AI-ETH.2.1`), CASE's `humanCodingScheme` |
+| `statementHash` | `Optional<xsd:string>` | A fingerprint of the item's normalized statement as last retrieved (decision 3) |
+| `hashAlgorithm` | `Optional<xsd:string>` | The IANA Named Information Hash Algorithm name for `statementHash`, as for `Attachment` |
+| `statementText` | `Optional<xsd:string>` | The item's statement as retrieved, only where the framework's license allows (decision 3) |
+| `gloss` | `Optional<xsd:string>` | The item summarized in the writer's own words, so a reader without the framework can follow what points at it |
+| `sourceChangedAt` | `Optional<xsd:dateTime>` | The item's last change date as the source reports it (CASE `lastChangeDateTime`) |
+| `retrievedAt` | `xsd:dateTime` | When the writing tool last read the item |
+
+`@key: { "@type": "Hash", "@fields": ["system", "identifier"] }`. One record per outside item in
+a store, whichever tool wrote it first; a second write with the same two values is a replace
+(ADR-0024 decision 3). It is created on first reference: a tool that needs to point at an item
+writes the outside target and the record that points at it in one request.
+
+What it is not:
+
+- **Not a copy of the framework.** It has no parent, no siblings and no place in a hierarchy
+  (decision 10).
+- **Not design.** Its statement is the publisher's. A change to its fingerprint, text or version
+  records a retrieval, never a design decision, and a tool that wants different wording writes a
+  target of its own and aligns it.
+- **Not yet typed by kind.** Whether an outside target also says what sort of thing it points at
+  (a standard, a professional activity, a knowledge component) is ADR-0082's open question 4,
+  with the recommendation to wait for a design that needs it.
+
+### 13. The same record relates two targets a design holds
+
+A `TargetAlignment` whose `target` is another target the design holds says that the subject
+serves or matches it: a module objective and the course outcome it serves, a behavior and its
+goal, two of a design's own statements that mean the same. ADR-0081 says when such a claim is
+needed and what nesting says without one. For such an alignment:
+
+- `judgedHash` and `hashAlgorithm` are absent. Both ends have their history in the store, and
+  whether the target's wording moved since the claim was made is a read over that history.
+- `status`, `confidence`, `rationale`, `replacedBy` and attestation (decisions 6 and 7) apply
+  unchanged. A link an agent proposes is `Proposed` until a person makes it `Active`.
+- The subject is the finer of the two where they differ in grain.
+- Nothing chains (decision 2), and nothing requires the two targets' units to be nested.
+- The copyright rule of decision 3 does not arise: both statements are the design's own.
+
+The hub tells the two cases apart by the class of `target`.
 
 ## Alternatives considered
 
@@ -298,7 +435,18 @@ projects carry standards alignments, and an importer for a publisher's pre-align
   the copyright reason in §Context; the fingerprint keeps the change detection the snapshot was
   for.
 - **The referenced objective folded into the staleness read for this type.** Deferred (decision 7).
-- **Subject typed `DesignRecord` now.** Deferred (decision 5); ADR-0010.
+- **Subject typed `DesignRecord`**, so that an artifact could be the subject of an alignment.
+  Not needed after the revision: an artifact reaches an outside target through its ordinary
+  fields (decision 5), and a claim with a relation and a rationale is about a target of the
+  design.
+- **The outside item's identity as strings on each alignment** (this record's first draft).
+  Replaced on revision: nothing but an alignment could then point at the item, so a unit could
+  not take on a standard, nor an item assess one, without an objective written to stand between,
+  and a change in a framework's wording had to be written once per alignment.
+- **The fingerprint in one place only.** On the outside target alone, a refresh would change no
+  alignment, so no verdict would go stale and nothing would say which claims were made against
+  the old wording. On the alignment alone, as in the first draft, a direct reference would have
+  nothing to compare with.
 
 ## Verification
 
@@ -310,7 +458,8 @@ To run before acceptance, as checks in `scripts/platform_checks.js`:
 | AR2 | `GET /documents/LearningObjective?externalRefs.identifier=...` is 400 `unknown_field` (confirms `docs/api.md`) |
 | AS1 | A Hash-keyed class whose key includes an enum field and a string field holding a URI (with `/`, `:` and `#`) round-trips through the store, and the id the store mints is the id check AI's formula computes, so the file-backed store (ADR-0066) mints the same one |
 | AS2 | A filter on a required `xsd:string` field of such a class is applied by the store, not the hub (check Y's distinction) |
-| AS3 | A replace with an unchanged key and a changed `statementHash` changes the record, and an attestation on it reads `Stale`; a second alignment of the same objective leaves it `Current` |
+| AS3 | A replace of an alignment with an unchanged key and a changed `judgedHash` changes the record, and an attestation on it reads `Stale`; a second alignment of the same subject leaves it `Current` |
+| AS4 | A replace of an `ExternalTarget` with a changed `statementHash` leaves an attestation on an alignment to it `Current`, and the alignment's `judgedHash` then differs from its target's `statementHash` |
 
 ## Consequences
 
@@ -327,9 +476,13 @@ To run before acceptance, as checks in `scripts/platform_checks.js`:
 
 **Negative**
 
-- A new type every reader may meet, two enums, and two more constraints.
-- Two ways to point outward (`ExternalRef` and `ExternalAlignment`), held apart by a rule (decision
-  4) rather than by the schema.
+- Two new types every reader may meet, two enums, and three more constraints.
+- Three ways to point outward (`ExternalRef`, a direct reference to an `ExternalTarget`, and a
+  `TargetAlignment`), held apart by rules (decisions 4 and 5) rather than by the schema.
+- An outside target can be reached directly and through an alignment, and the two paths can
+  disagree (decision 5).
+- The fingerprint is held twice, and a tool that refreshes an outside target and forgets the
+  alignments leaves the difference for a reader to find (decision 3).
 - A change of meaning in an objective does not reopen review of its alignments by itself
   (decision 7); a client has to look.
 - With only the fingerprint stored, a reader without access to the framework sees a code and the
@@ -339,20 +492,24 @@ To run before acceptance, as checks in `scripts/platform_checks.js`:
 
 - The seed gains alignments and loses one `ExternalRef`; tests that read the seed's
   `externalRefs` change with it.
-- Strength is recorded but drives no hub behavior.
+- The relation is recorded but drives no hub behavior.
 
 ## Open
 
 - **Which changes to an objective should reopen review of its alignments**, and whether the
   staleness read should then compare across the reference (decision 7).
-- **A second subject type** (a knowledge component), when that plan's stage 4 is built.
+- **Wording that moved under a direct reference.** An item, an activity or a declaration that
+  names an outside target carries no `judgedHash`; whether the target's wording changed since the
+  link was made is a read over history, built when a client asks.
+- **The manifest, and a record for an outside framework at a version** (decision 10).
+- **What kind of thing an outside target points at** (decision 12; ADR-0082 open question 4).
 - **A named crosswalk or alignment model**, when two alignments of one course must coexist on
   `main` (candidate ADR-0043).
 - **A standards roll-up or path read**, when a second client needs Crosswalk's evidence table.
 - **More `ExternalSystem` values** (`CTDL`; a value for tool-minted local frameworks), as adapters
   arrive.
 - **The relation-type registry** the precedents research proposes as an extension of ADR-0027,
-  which would hold the strength values' export terms as data.
+  which would hold the match values' export terms as data.
 
 ## Related
 
@@ -364,9 +521,11 @@ To run before acceptance, as checks in `scripts/platform_checks.js`:
 - ADR-0028 — the verdicts on an alignment; annotated on acceptance
 - ADR-0030 — `ExternalRef` and `Attachment`; its open items answered here; annotated on acceptance
 - ADR-0031 — export slices and profiles
-- ADR-0057 — `asOf`, which lets a client compare the objective at a verdict's commit
+- ADR-0057 — `asOf`, which lets a client compare the subject at a verdict's commit
 - ADR-0066 — the file-backed store's Hash ids (check AS1)
 - ADR-0070 (proposed) — a required check over alignments is a plugin's verdict, not hub logic
+- ADR-0076 — alignment targets, the parent of `ExternalTarget` and the class of `subject`
+- ADR-0077, ADR-0079 — declarations and coverage, which may name an outside target
 - Candidate ADR-0042 — adopted here for external alignment; candidates 0040, 0043, 0044
 - `docs/crosswalk-plan.md` — the client and its build order
 - `docs/research/learning-data-standards-precedents.md` — the precedents
