@@ -1648,7 +1648,10 @@ pinned docs commit and release), so future checks can diff rather than re-read.
 - *Merging after it (AY8):* two branches migrated apart and merged from their common ancestor
   conflict (`InsertConflict`) on renamed records when either side had edited one; a branch not
   migrated merges into a migrated `main` with a 200 and its edits to renamed records are lost;
-  merged from a copy of the ancestor migrated the same way, both sides' edits are kept.
+  merged from a copy of the ancestor migrated the same way, both sides' edits are kept. A branch
+  with nothing unmerged conflicts at its next edit if it was migrated beside `main`, cannot take
+  `main` in if it was left alone, and merges if it was cut again from the migrated `main` (AY9).
+  ADR-0084's later change of that day therefore migrates only `main`.
 - *Verified (2026-12-08, check AZ):* at the commit before a rename the old id, the whole state and
   the schema read as they did, and the new id is a 404 (AZ1, AZ2; the same through the adapter
   itself in the run on the seed). `/api/history` does not cross the rename: each id has its own

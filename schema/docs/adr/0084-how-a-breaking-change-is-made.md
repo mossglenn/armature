@@ -16,6 +16,11 @@
 > questions settled as recommended. Not built yet, and two checks of the store's behavior that
 > the draft wanted before acceptance are still owed. (ADR stands for Architecture Decision
 > Record.)
+>
+> *Later the same day:* the two checks were run, and decisions 4 and 5 were revised for what they
+> showed. Only `main` is migrated; other branches are merged first and cut again afterward, or
+> kept as a record. Some identifiers change whole, and the hub computes the new one from the old.
+> The first migration of real work waits for TerminusDB 12.1.0. See the later change under Status.
 
 ## Status
 
@@ -60,8 +65,64 @@ conditional on the first (see Verification).
 > What held: the commit before a rename reads exactly as it did, under the old names and schema
 > (AZ1, AZ2), so a pin stays valid. A record's history does not cross the rename (AZ3), which no
 > decision here covers. TerminusDB 12.1.0-rc6 does the whole rename in one migration (AY6a) and
-> refuses the merge that loses edits; its Hash identifiers change the same way. How decisions 4
-> and 5 are revised for this is not decided.
+> refuses the merge that loses edits; its Hash identifiers change the same way. Decisions 4 and 5
+> are revised for this in the later change below.
+
+> **Later change (2026-12-08, Amos): decisions 4 and 5 revised for what the checks showed.** Three
+> questions were put with options, and each was settled as recommended. Nothing is built.
+>
+> **1. The hub computes the identifier a record had, or has, across a boundary (decision 5).** No
+> map is written.
+>
+> - A record with a chosen or random key keeps its key, and the rename table gives the class part,
+>   as decision 5 says.
+> - For a Hash-keyed record the hub reads the record on the side it has, carries each reference and
+>   enum value in its key across the table, a reference to another Hash-keyed record by the same
+>   rule, and computes the identifier by check AI's formula, which
+>   `app/lib/api/filestore/ids.ts` already holds. The rename table therefore also lists renamed
+>   enums and enum values.
+> - It works in both directions, so constraint 13 can find the identifier a subject had at a
+>   supplied `asOf`.
+> - It does not work where a breaking change alters what a key is made of. The record proposing
+>   such a change says so, and its migration writes a map for that class.
+> - *Turned down:* a map written by every migration, which is a derived value to store and keep
+>   true (ADR-0056).
+>
+> **2. The first migration of kept data waits for TerminusDB 12.1.0 (decision 4).**
+>
+> - It is made on a pinned release on which check AY6a passes, as 12.1.0-rc6 does. A rename is then
+>   one migration request and one commit: the Hash classes with a reference in their key to
+>   `Random`, `MoveClass`, then back to `Hash`.
+> - `UpcastClassProperty` is not used on a reference (AY5). A field is widened to a parent class by
+>   a schema write, in a commit of its own.
+> - A dry run is not evidence that a migration will land (AY3). The operator tool runs the migration
+>   on a transient branch cut from `main`, checks the result there, and only then runs it on `main`.
+> - The store drops an operator's marker from a migration's commit (AY7). The commit's `migration`
+>   field, its author and its message stand in for it.
+> - If 12.1.0 is released and AY6a fails on it, this is looked at again. The three-commit sequence
+>   of AY6 is the known way on 12.0.7.
+> - *Turned down:* building the tool for 12.0.7 now. No instance holds work to migrate.
+>
+> **3. Only `main` is migrated, and no other branch is carried across (decision 4).** This replaces
+> "every branch is migrated in one operator run" and the answer to settled question 4. A branch
+> migrated beside `main` conflicts with it at the next edit to a renamed record, even when it had
+> nothing unmerged (AY8, AY9).
+>
+> - Before the run, work that is wanted is merged into `main`.
+> - A branch whose head `main` holds is deleted, as ADR-0025 decision 6 allows, and cut again from
+>   the migrated `main` if it is still in use (AY9). A workspace is pushed and merged first, then
+>   made again.
+> - A branch with unmerged work nobody wants cannot be deleted (409 `unmerged_branch`), and one
+>   would otherwise stop every migration. The operator names it to the tool, and it is kept as the
+>   record of that work, in its old shape and readable. The hub then refuses a write to it and a
+>   merge from or into it, 422 `ref_predates_revision`. On 12.0.7 the store itself would take such a
+>   merge and lose its edits (AY8).
+> - The tool refuses to start while any other branch holds work `main` does not.
+> - *Turned down:* migrating a copy of each common ancestor and merging from that. It keeps
+>   branches open across a boundary, and changes how the hub finds a merge's base.
+>
+> **Still open:** a record's history stops at a rename (AZ3). Whether the history read joins the two
+> sides, now that the hub can compute the earlier identifier, is decided when the build reaches it.
 
 It adds no class. Each record below carries a note dated 2026-12-08:
 
@@ -150,6 +211,9 @@ before the invariants run.
 
 ### 4. A store with work that must be kept is migrated in place
 
+> **Later change (2026-12-08):** only `main` is migrated, on TerminusDB 12.1.0 or later, and a trial
+> on a transient branch stands in for the dry run. See the later change under Status, 2 and 3.
+
 - A breaking change to the schema over kept data is **operator work** (ADR-0062), made as
   marked commits on the same store. The store is never recreated and a branch is never
   replaced by an export loaded elsewhere, since either loses history and every pin with it.
@@ -167,6 +231,9 @@ before the invariants run.
   for a change neither of the above can make, with its loss of history stated to the operator.
 
 ### 5. What a pin and a past read mean across the boundary
+
+> **Later change (2026-12-08):** a Hash-keyed record that names a renamed one does not keep its key;
+> the hub computes its identifier on the other side. See the later change under Status, 1.
 
 - **A pin stays valid.** The commit an `asOf` names still exists, with the schema it had.
 - **Each breaking revision carries a rename table** as data (old class to new class, old field
@@ -214,6 +281,9 @@ happens to each numbered constraint that names a thing it replaces.
 
 The draft had five open questions. Amos settled each as recommended, and none is open.
 
+> **Later change (2026-12-08):** question 4's answer is replaced: only `main` is migrated (the later
+> change under Status, 3).
+
 | # | Question | Settled as | Turned down | Where |
 |---|---|---|---|---|
 | 1 | A replace with no `Armature-Version` | Current revision, so omission removes | Keep every field added since the oldest served revision unless the body sets it to null: it protects header-less clients and makes a field harder to clear | Decision 3 |
@@ -244,6 +314,12 @@ one naming the current revision removes it; a request naming a revision before a
 
 **Not verified:** nothing here has been run. The store's migration operations are known from
 its vendored documentation only.
+
+> **Note (2026-12-08):** both checks have run since, as AY and AZ (the note under Status). The build
+> would also add tests that: an identifier is computed across a boundary in both directions, for a
+> sign-off about a relationship record too; a write to a branch kept from before a boundary, and a
+> merge from or into it, are 422 `ref_predates_revision`; and the tool refuses to start while a
+> branch it was not told to keep holds work `main` does not.
 
 ## Consequences
 

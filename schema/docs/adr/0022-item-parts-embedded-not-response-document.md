@@ -19,7 +19,8 @@ use the store's migration endpoint (`DeleteClass`, `CreateClassProperty`, `CastC
 
 **Note 2026-12-08:** ADR-0084 decision 4 (accepted) makes that the rule for a store with work to
 keep: the store's migration operations, in place, as operator work, with a script for what they
-cannot express. No platform check has yet run them over a class that has instances.
+cannot express. No platform check has yet run them over a class that has instances. *Later that day:*
+check AY has, and the first such migration waits for TerminusDB 12.1.0 (ADR-0084, later change).
 
 Amends ADR-0002 (item parts are embedded subdocuments, the one exception to references rather than
 ownership; with ADR-0033) and ADR-0004 and ADR-0014 (their `Response` lines are struck).

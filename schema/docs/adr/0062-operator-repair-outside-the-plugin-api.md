@@ -140,6 +140,10 @@ left through it:
   > rule. A schema change over kept data is operator work made in place as marked commits, by
   > the store's migration operations or, where they cannot express it, an operator script;
   > every branch in one run, `main` first. The operations have no platform check yet.
+  >
+  > *Later that day:* check AY ran them, and ADR-0084 was revised (its later change). Only `main` is
+  > migrated. The store drops the marker of this record from a migration's commit, so the commit's
+  > `migration` field, its author and its message stand in for it.
 
 A discussion on 2026-10-20 about an Armature "dashboard" (a graph visualizer, a query runner and a
 raw editor) made the boundary question explicit. The project already treats its own pages as

@@ -41,7 +41,8 @@ breaking change of schema. The commit still exists, so the pin stays valid. Cons
 a supplied `asOf` under the identifier its subject had at that commit, found through the
 breaking revision's rename table. A document read at `ref=<asOf>` comes back as stored. Decision
 4's "ordinary reads" holds for document reads only: a computed read at a commit from before the
-boundary is refused, 422 `ref_predates_revision`.
+boundary is refused, 422 `ref_predates_revision`. *Later that day:* the table alone does not give a
+Hash-keyed subject's earlier identifier, so the hub computes it (ADR-0084, later change, 1).
 
 ## Context
 
