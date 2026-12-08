@@ -2,6 +2,16 @@
 
 *Status: draft 2026-11-11, for review; nothing here is decided. It proposes the order of the tests, studies and decisions that would take the schema from "objectives are the only skills it knows" to a designer's knowledge-component model as design data (option (b) below), with competing alignment models (option (c), candidate ADR-0043) layered on later. Each stage has a gate: a result that stops the sequence or changes its direction. The questions in §10 are open, each with the recommendation the plan is written to. The schema sketches in §4 are illustrations to test, not proposals to adopt; the ADRs of §6 decide the shapes.*
 
+> **Note (2026-12-07): written before the alignment-target records; a pass against them is owed.** ADR-0076, ADR-0077, ADR-0079 to ADR-0083 and the revised ADR-0071 are all Proposed, so nothing below changes yet. Once they are decided, the pass has to settle:
+>
+> - **The record's number.** Stage 3's record cannot be ADR-0070; that number went to checks, hooks and gates for plugins. It takes the next free number.
+> - **Class or kind.** ADR-0082 makes a target that is not an objective a generic target, unless it has a field of its own or another record needs a reference only it may fill (decisions 3 and 6). §4's `exercises`, typed to `KnowledgeComponent`, is such a reference. ADR-0076 decision 4 instead lets `assesses` hold any alignment target. Stage 3 chooses between them, before any design with KCs is kept.
+> - **`supports`.** A KC that supports an objective may be an alignment between two targets the design holds (ADR-0071 decision 13, ADR-0081) in place of a field, and §4's implied objectives may be ADR-0079's coverage of a broader target through a finer one.
+> - **Declared by a unit.** §1 assumes a module never declares a KC. ADR-0077 lets any unit take on any target, and the OATutor lessons take on KCs (`docs/research/alignment-targets/trial-encoding-round-three.md`).
+> - **Prerequisites.** §9 defers KC prerequisites to a trigger. ADR-0076 decision 4 lets a prerequisite record's two ends be any alignment target, which would allow them from the start.
+> - **Containers.** `Module` and `Lesson` in §2 become `Unit` under ADR-0080.
+> - **Practice.** Round three also found that the tutor's own question is problems per KC: the "practiced" figure ADR-0061 left open and stage 6 schedules. ADR-0079 does not have that relation yet.
+
 Abbreviations: ADR (Architecture Decision Record, `schema/docs/adr/`), AFM (Additive Factors Model), BKT (Bayesian Knowledge Tracing), BRD (a CTAT behavior graph file), CTAT (Cognitive Tutor Authoring Tools), ITS (intelligent tutoring system), KC (knowledge component), LFA (Learning Factors Analysis), PFA (Performance Factors Analysis).
 
 ---
