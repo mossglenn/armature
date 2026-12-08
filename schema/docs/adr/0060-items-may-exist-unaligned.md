@@ -17,6 +17,9 @@ Accepted and implemented (2026-10-20). Amends ADR-0013: the minimum of one on
 `docs/development-plan.md` §6 question "Must every item assess an objective?" and opens
 "Encouraging alignment without requiring it".
 
+**Note (2026-12-07):** decision 4's change is decided (Amos): `LearningActivity.targets` loses its
+minimum too. Not yet built; the note under decision 4 says what showed the case and what follows.
+
 ## Context
 
 ADR-0006 and then ADR-0013 required `AssessmentItem.assesses` and `LearningActivity.targets` to hold
@@ -79,6 +82,20 @@ activity that exists before it targets anything (the course builder importing an
 or the activity designer drafting). No client has. This is a timing decision, not a judgment that
 activities differ in kind; when it is made, it is a note on this ADR, not a new one.
 
+> **Note (2026-12-07): decided, not yet built.** `LearningActivity.targets` loses its minimum, by
+> Amos's decision of this date. The case this decision waited for was shown by importing on paper:
+> two real course designs written out by hand against the schema on 2026-12-05 could not be saved
+> without inventing objectives or links. A content-first pharmacology syllabus has about 85
+> activities and states no objective for any of them to name; an architecture studio's syllabus
+> states three objectives and maps none of its exercises to them
+> (`docs/research/alignment-targets/trial-encoding-round-two.md`). When built: `@min_cardinality` is
+> removed from the field as decision 1 removed it from `assesses`; an activity that targets nothing
+> is a state of the design, not a violation, as decision 2 says of items; the alignment read lists
+> such activities, as decision 3 does for items; CLAUDE.md constraint 2 is retired; ADR-0013 is
+> annotated; and `docs/client-changes.md` gains an entry. The field's class also widens from
+> `LearningObjective` to `AlignmentTarget` if ADR-0076 (Proposed 2026-12-07) is accepted, which is
+> that record's decision, not this one's.
+
 ### 5. Alignment is encouraged, not required at all times
 
 The hub's stance is that every item should be aligned and that an unaligned one is visible, never
@@ -132,7 +149,8 @@ plan §6), decided on evidence from the first imported bank.
   design assistant proposing alignments for a person to attest (ADR-0028). Evidence to act on: the
   first imported bank, and what its users do with the unaligned list (ignore it, work through it, or
   want it to block approval). Tracked in plan §6.
-- **Whether `LearningActivity.targets` follows** (decision 4).
+- **Whether `LearningActivity.targets` follows** (decision 4). *Decided 2026-12-07: it follows; see the
+  note under decision 4.*
 
 ## Related
 

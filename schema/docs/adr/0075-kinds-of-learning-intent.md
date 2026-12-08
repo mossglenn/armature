@@ -12,6 +12,8 @@
 > coverage rules that depend on the kind, and a softer definition of an objective; it names a family
 > of intent types as the direction if a second client needs it. Proposed on 3 December 2026; seven
 > open questions await Amos.
+>
+> **Overtaken on 7 December 2026**, before acceptance, by ADR-0076 (Status).
 
 ## Status
 
@@ -22,6 +24,14 @@ assumption to state or a choice to widen. It is candidate O8 in the review's ADR
 change, route or client revision has been made; nothing is built on it. Annotates no ADR yet; if
 accepted, it amends the `LearningObjective` documentation in `schema/schema.json` (decision 3) and
 bears on ADR-0071 (external alignment) and `docs/knowledge-components-plan.md`.
+
+**Note (2026-12-07): overtaken before acceptance.** ADR-0076 (*Alignment Targets*, Proposed
+2026-12-07) takes up this record's question with a different answer: a parent type above the
+objective, the direction decision 5 below names, instead of a kind field on it. Amos set the kind
+field aside on 2026-12-04 and affirmed the parent type on 2026-12-07. If ADR-0076 is accepted,
+this record's status becomes Superseded by ADR-0076. Decision 3 below (the softer definition) is
+carried there; decisions 1 and 2 (the kind field, and critique and coverage by kind) are left to
+the objectives tool's own records. The text below is kept as written.
 
 ## Context
 
