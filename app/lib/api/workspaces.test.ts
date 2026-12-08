@@ -314,6 +314,33 @@ describe('writes to a workspace carry its link (decision 3)', () => {
     expect(merged.status).toBe(200);
     expect((await here('GET', `/documents/LearningNeed/method-${stamp}?branch=${under}`)).status).toBe(200);
   });
+
+  it("a workspace's update from its parent is not gated, whatever the parent: a required check on the workspace does not refuse it when both sides have moved", async () => {
+    const method = name('gate-parent');
+    expect((await on('POST', '/branches', { name: method })).status).toBe(201);
+    const under = await workspace(on, HERE, method);
+    const REPORTER = `agent:test/ws-gate-parent-${stamp}`;
+    const registered = await json(await on('POST', '/users', { message: 'A check service', user: { displayName: 'Gate on a workspace', externalId: REPORTER } }));
+    const requirement = { '@type': 'CheckRequirement', check: `ws/lint-parent-${stamp}`, branch: under, reporter: registered.body.id, level: 'Required', locked: false, params: {}, status: 'Active' };
+    expect((await on('POST', '/documents?branch=main', { message: 'Lint before anything reaches this workspace', documents: [requirement] })).status).toBe(200);
+    // Both sides move, which is when step 1 of the gate would answer bring_in_first, and no run exists, which is when step 2 would answer checks_pending.
+    expect((await here('PUT', `/documents/LearningNeed/gate-ws-${stamp}?branch=${under}`, need('In the workspace'))).status).toBe(200);
+    expect((await on('PUT', `/documents/LearningNeed/gate-parent-${stamp}?branch=${method}`, need('On the parent'))).status).toBe(200);
+    const update = { message: `Update from ${method}`, from: method };
+    const dry = await json(await on('POST', `/branches/${under}/merge`, { ...update, dryRun: true }));
+    expect(dry.body).toMatchObject({ dryRun: true, conflicts: [], violations: [] });
+    expect(dry.body.checks).toBeUndefined();
+    const merged = await json(await here('POST', `/branches/${under}/merge`, update));
+    expect(merged.status, JSON.stringify(merged.body)).toBe(200);
+    expect(merged.body.checks).toBeUndefined();
+    // A merge into the workspace from any other branch is still gated.
+    const other = name('gate-other');
+    expect((await on('POST', '/branches', { name: other })).status).toBe(201);
+    expect((await on('PUT', `/documents/LearningNeed/gate-other-${stamp}?branch=${other}`, need('Elsewhere'))).status).toBe(200);
+    const gated = await json(await here('POST', `/branches/${under}/merge`, { message: 'From elsewhere', from: other }));
+    expect(gated.status).toBe(409);
+    expect(['bring_in_first', 'checks_pending']).toContain(gated.body.error);
+  });
 });
 
 describe('moving a workspace is two steps: unlink, then link (decision 4)', () => {

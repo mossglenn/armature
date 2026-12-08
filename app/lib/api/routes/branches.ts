@@ -357,6 +357,14 @@ async function conflictsOf(witnesses: ConflictWitness[], atSource: Store, atTarg
  * in, which step 1 asks of every gated merge, and its target's head is never
  * in `main`, so the gate would refuse the one action that satisfies it. What
  * `main` holds passed the gate into `main`.
+ *
+ * A merge into a workspace from its parent is not gated either (decided
+ * 2026-12-08, Amos; ADR-0070's note of that date): since ADR-0072 a
+ * workspace's parent may be any branch, and that merge is the same update.
+ * Without this, a `locked` requirement, which binds merges into every branch,
+ * refused the update with `bring_in_first` and the delivery it asked for the
+ * same way. The gate still stands where the workspace's work goes into its
+ * parent.
  */
 /** What a merge is asked to do, once the route that takes it has judged the caller. */
 export interface MergeOptions {
@@ -415,8 +423,10 @@ export async function mergeBranches(c: Context, who: ResolvedUser, opts: MergeOp
     return { etag: targetHead.id, body: { commit: targetHead.id, ...sides, upToDate: true, ...(dryRun ? { dryRun: true, conflicts: [], violations: [] } : {}) } };
   }
 
-  // The gate's requirements, read once; a merge from main is how a branch brings main in, and is not gated.
-  const required = sourceName === REGISTRY_BRANCH ? [] : requirementsFor((await activeRequirements(registry(c))).requirements, targetName, sourceName);
+  // The gate's requirements, read once. An update is not gated: a merge from main, which is how a branch brings main in,
+  // and a merge into a workspace from its parent, which is the same update when the parent is another branch.
+  const update = sourceName === REGISTRY_BRANCH || (await activeWorkspace(registry(c), targetName))?.parent === sourceName;
+  const required = update ? [] : requirementsFor((await activeRequirements(registry(c))).requirements, targetName, sourceName);
   for (const [check] of overrides) {
     const named = required.filter((r) => r.check === check && r.level !== 'Advisory');
     if (!named.length) throw new ApiError(400, 'bad_request', `overrides names ${check}, which no required check of this merge is`, { check });

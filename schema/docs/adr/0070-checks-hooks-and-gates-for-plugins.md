@@ -157,6 +157,17 @@ ADR-0066, ADR-0067 and ADR-0068 (2026-11-12). They annotate:
 > it (the note of 2026-11-13's window). Still not built: the push gate and `checks.json`, and
 > decision 12's patcher.
 >
+> **Note (2026-12-08, Amos): the exception is widened to a workspace's update from its parent.**
+> A merge into a workspace whose source is that workspace's parent is not gated, whatever the
+> parent. Since ADR-0072 a parent may be any branch (ADR-0065 decision 6, later change of
+> 2026-11-18), and that merge is the same update the exception of 2026-11-15 was made for. As
+> built until this date, only a source of `main` was exempt, so one `locked` requirement gated
+> every update from another parent, and with both sides moved step 1 refused it with
+> `bring_in_first` while the delivery it asked for was refused the same way (the review of
+> 2026-12-08, G6-01). The gate still applies where a workspace's work goes into its parent, by
+> its merge request. Built the same day: `routes/branches.ts` reads the target's `Workspace`
+> record; `workspaces.test.ts`. No revision: a merge that was wrongly refused is accepted.
+>
 > **Later change (2026-11-15, Amos), to decision 8:** a push's override is written as
 > `Armature-Local-Check-Override: <check> reason="..."`, a trailer of its own, not as
 > `Armature-Check-Override`. Decision 7 reserves that name for the remote hub, which refuses it
@@ -435,6 +446,10 @@ third.
 
 6. **The merge gate.** After the merge route's existing check of the merged state (ADR-0025
    decision 5) and before it commits, for every applicable `Required` requirement:
+
+   > **Later change (2026-12-08):** two merges are not gated: one whose source is `main`
+   > (2026-11-15), and one into a workspace from its parent (this date). See the notes of those
+   > dates under Status.
 
    1. The source must already contain the target's head: the merge's base is the target's head.
       Then the merged state holds the same documents as the source's head, so a verdict on that

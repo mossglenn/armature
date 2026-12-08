@@ -173,7 +173,7 @@ Enforced by the invariants engine on every write; `invariants/index.ts` maps eac
 28. `Workspace`, 28 to 30: one `Active` record per branch (`workspace_exists`); `parent` is no workspace (`parent_is_workspace`); the link comes whole (`link_incomplete`)
 31. `MergeRequest`, 31 to 33: one `Open` per source and target (`request_open`); its target is no workspace (`target_is_workspace`); the decision comes whole (`decision_incomplete`)
 
-Also in the API: the list route refuses a filter on a `User` field of a class under `DesignRecord` (400 `person_filter_refused`, ADR-0021) and lists `Grant` by `user` (ADR-0068 decision 8); `Optional` and `Set` filters run in the hub (check Y). A merge is checked before it commits, on a transient branch, 422 with the target unchanged, with a dry run (ADR-0025 decision 5, note; built 2026-11-01), then gated by the required checks that apply, never from `main` (409 `bring_in_first`, 409 `checks_pending`, 422 `checks_failed`, `overrides`, the `Armature-Check` trailers; ADR-0070 decisions 6 and 7, built 2026-11-15).
+Also in the API: the list route refuses a filter on a `User` field of a class under `DesignRecord` (400 `person_filter_refused`, ADR-0021) and lists `Grant` by `user` (ADR-0068 decision 8); `Optional` and `Set` filters run in the hub (check Y). A merge is checked before it commits, on a transient branch, 422 with the target unchanged, with a dry run (ADR-0025 decision 5, note; built 2026-11-01), then gated by the required checks that apply, never from `main` or into a workspace from its parent (409 `bring_in_first`, 409 `checks_pending`, 422 `checks_failed`, `overrides`, the `Armature-Check` trailers; ADR-0070 decisions 6 and 7, built 2026-11-15).
 
 ### Junction document pattern
 
