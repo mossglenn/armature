@@ -198,7 +198,9 @@
 //      that sets the Hash classes to Random, moves the class and sets them back; the fields
 //      narrowed and the minimums restored by a schema write (AY6). A Hash-keyed record that names a
 //      renamed one then has a new id, AI's formula over the new names. What the commit records
-//      (AY7), and what a merge does between branches migrated apart, and from one not migrated (AY8)
+//      (AY7), and what a merge does between branches migrated apart, and from one not migrated (AY8).
+//      A branch with nothing unmerged at the migration: migrated beside main it conflicts at its next
+//      edit, left alone it cannot take main in, cut again from the migrated main it merges (AY9)
 //   AZ. A past commit read after a migration, by the requests the adapter sends: the old id at the
 //      commit before it, the new id there, the old id at the head; the whole state and the schema
 //      at that commit; a document's history on each side of the rename
@@ -1552,6 +1554,24 @@ async function main() {
   const ayRebasedLabels = await ayLabels();
   record("AY8", "INFO",
     `work edited g1 and main edited g2, then: both migrated and merged from their common ancestor ${ayApart.status} ${short((ayApart.json?.["api:witnesses"] ?? []).map((w) => `${w["@op"]} ${String(w["@id_already_exists"] ?? "").replace(aiBase, "")}`))}; only main migrated ${ayStale.status}, ${ayStaleLabels["Target/g1"] === "one, on work" ? "the edit kept" : `work's edit ${ayStale.status === 200 ? "LOST WITH NO CONFLICT" : "not merged"} (${short(ayStaleLabels)})`}; both migrated and merged from a copy of the ancestor migrated the same way ${ayRebased.status} ${short(ayRebasedLabels)}`);
+
+  // AY9: the same for a branch with nothing unmerged when main is migrated; the edits come after.
+  const ayCut = (name) => api("POST", `/api/branch/admin/${MIGRATION_DB}/local/branch/${name}`, { origin: `admin/${MIGRATION_DB}/local/branch/main` });
+  const ayEdit = async (branch, id, label) => ayMust(await api("PUT", ay(`branch/${branch}`, commit(`ay ${branch} edits ${id}`)), { "@type": "Target", "@id": `Target/${id}`, label }), `ay ${branch} edit`);
+  const ayOrigin = await ayFresh([ayRoot, ayGoal("Goal")], ayGoals);
+  for (const name of ["beside", "left"]) ayMust(await ayCut(name), `ay branch ${name}`);
+  for (const branch of ["main", "beside"]) ayMust(await ayMigrate([ayMove], { branch }), `ay migrate ${branch}`);
+  const ayCrossed = await ayHead();
+  ayMust(await ayCut("again"), "ay branch again");
+  await ayEdit("beside", "g1", "one, beside");
+  const ayBeside = await ayApply(ayOrigin, await ayHead("beside"));
+  const ayLeft = await api("POST", `/api/apply/admin/${MIGRATION_DB}/local/branch/left`, { before_commit: ayOrigin, after_commit: ayCrossed, commit_info: { author: "merger@example", message: "ay main into left" } });
+  await ayEdit("again", "g1", "one, again");
+  await ayEdit("main", "g2", "two, on main");
+  const ayAgain = await ayApply(ayCrossed, await ayHead("again"));
+  const ayAgainLabels = await ayLabels();
+  record("AY9", ayAgain.status === 200 && ayAgainLabels["Target/g1"] === "one, again" && ayAgainLabels["Target/g2"] === "two, on main" ? "PASS" : "FAIL",
+    `a branch with nothing unmerged when main is migrated: cut again from the migrated main, both then edited, merged ${ayAgain.status} ${short(ayAgainLabels)}; migrated beside main instead, then edited, merged ${ayBeside.status} ${short((ayBeside.json?.["api:witnesses"] ?? []).map((w) => w["@op"]))}; left as it was, the migrated main applied to it ${aySay(ayLeft)}`);
 
   console.log("\nSummary:");
   for (const x of results) console.log(`  ${x.verdict.padEnd(4)} ${x.id}`);
