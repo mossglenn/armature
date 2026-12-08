@@ -136,6 +136,11 @@ left through it:
   tool is `load_schema.js --clear-instances`, which is destructive, while the store's migration
   endpoint is the real path (ADR-0022).
 
+  > **Later change (2026-12-08):** ADR-0084 decision 4 (accepted, not yet built) makes it the
+  > rule. A schema change over kept data is operator work made in place as marked commits, by
+  > the store's migration operations or, where they cannot express it, an operator script;
+  > every branch in one run, `main` first. The operations have no platform check yet.
+
 A discussion on 2026-10-20 about an Armature "dashboard" (a graph visualizer, a query runner and a
 raw editor) made the boundary question explicit. The project already treats its own pages as
 clients of the API, never of the store (`app/README.md`), and the Phase 7 plan makes the Next.js

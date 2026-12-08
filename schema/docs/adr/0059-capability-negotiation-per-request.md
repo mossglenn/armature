@@ -44,6 +44,14 @@ without a token so a client can read how to sign in. Each is a dated contract re
 > `armature/workspace` gains `link` and `delivery`. Client revision 2026-11-20, under which
 > something a client did before is refused: a direct merge into `main`.
 
+> **Note (2026-12-08):** **amended by ADR-0084** (accepted that day, not yet built). A breaking
+> shape change is a dated revision marked as breaking, not a new prefix, and from it the hub
+> stops serving the revisions before it. Decision 2's last sentence, decision 7's "goes under a
+> new prefix", the consequence that the prefix keeps its meaning and the implementation note
+> that every revision is served each carry a note. ADR-0084 decision 3 also uses the revision
+> a request names to decide which fields a replace keeps. The candidate's projections are not
+> built, and there is no cadence.
+
 ## Context
 
 ADR-0026 made `/api/v1` the whole of the version contract: every route lives under the prefix,
@@ -113,6 +121,11 @@ This was found during the precedents survey of 2026-10-20
    dated, as `docs/client-changes.md` already dates them. The revision identifier is that date,
    `YYYY-MM-DD`. The prefix stays the boundary for a breaking shape change (ADR-0026 decision 2);
    revisions within a prefix are additive or are rules a client may need to know about.
+
+   > **Later change (2026-12-08):** amended by ADR-0084 decision 2. A breaking shape change is a
+   > dated revision whose entry is headed **Breaking**, and from it the hub stops serving the
+   > revisions before it (400 `unsupported_version`, as decision 3 defines it). The prefix
+   > changes only if the interface's own conventions change. Not yet built.
 
 3. **A request may name the revision it was written against,** in an `Armature-Version` header.
    The hub answers one of three ways:
@@ -189,6 +202,11 @@ This was found during the precedents survey of 2026-10-20
    candidate's second half, still open. This keeps the decision small: a version is a fact a
    client states, a capability is a feature it tests for, and both are answered per request.
 
+   > **Later change (2026-12-08):** amended by ADR-0084 decision 2. Shape is still not
+   > negotiated, and a hub never serves two shapes of one graph. A change that would need an
+   > older shape is a breaking revision, not a new prefix; the candidate's second half,
+   > projections, is closed as not built.
+
 ## Alternatives considered
 
 - **An `initialize` exchange, as LSP does it** (candidate ADR-0039 as written). Needs a session;
@@ -228,6 +246,10 @@ This was found during the precedents survey of 2026-10-20
 - **The `/api/v1` prefix keeps its meaning.** Additive changes and new rules are revisions; a
   breaking shape change is a new prefix. Candidate ADR-0039's projections and cadence halves are
   decided when the first such change is proposed, not before.
+
+  > **Later change (2026-12-08):** decided by ADR-0084. A breaking shape change is a marked
+  > revision, not a new prefix. Projections are not built. There is no cadence: the revisions
+  > before a breaking one stop being served the day a hub is upgraded.
 - **Plugin-defined capabilities get a name before they get a home.** The reverse-domain prefix in
   decision 4 is what candidate ADR-0040 (extension model) will key its extensions by, so the two
   decisions compose; this one does not decide where plugin-owned data lives.
@@ -248,6 +270,10 @@ This was found during the precedents survey of 2026-10-20
   first; a test checks it against the dated headings of `docs/client-changes.md`, the record
   decision 2 names, so the two cannot drift. Every entry since the first is served: revisions are
   additive, so a hub at the newest serves them all.
+
+  > **Later change (2026-12-08):** true until ADR-0084 is built. ADR-0064's revision
+  > `2026-10-22` was breaking, so it is the first boundary: the build marks it in `REVISIONS`,
+  > and a request naming an earlier revision is then refused.
 - The capabilities and their settings live beside the revisions in the same module, each mapped
   to the route prefix it covers; a test walks the Hono app's route table and fails on a route
   under no capability (the consequence "a route added without a capability fails a test").
