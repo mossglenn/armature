@@ -6,6 +6,41 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-08 (the ADR review landed, the update gate fixed, ADR-0084's platform checks, TerminusDB 12.1.0-rc6 tried; PRs #222 to #225)
+
+**Where things stood at the close.** **Phase 8, 2026-12-08; `main` at `3cdc89d`, client revision 2026-12-01.** The review of all 63 ADRs is in `docs/armature-adr-review-2026-12-08.md`; ADR-0084 (how a breaking change is made) is accepted, revised the same day for platform checks AY and AZ, and not built; ADR-0076 to ADR-0083 are proposed and not ready to accept as drafted (PRs #222, #224). A workspace's update from its parent is no longer gated (PR #223). TerminusDB 12.1.0-rc3 and rc6 fix the data-version race; the pin stays at 12.0.7 until 12.1.0 is released (PR #225). CI is green on `main`. **Next: Amos's choice, the proposed ADRs' revision (item 53) among the rest; a reply from the A4L team comes first when it arrives.**
+
+### Done
+
+- **PR #222** (five commits, drafted in earlier sessions, landed this day): the ADR review (seven readers, 203 findings, G1-01 to G7-39 and L-01 to L-07); ADR-0084 accepted with its five questions as recommended; ADR-0076 to ADR-0083 proposed, ADR-0071 revised to fit them; the alignment-target encodings and the scope restatement under `docs/research/`.
+- **PR #223** (finding G6-01): `mergeBranches` in `routes/branches.ts` does not gate a merge into a workspace from its parent, whatever branch the parent is; a test in `workspaces.test.ts`; notes on ADR-0065, 0070 and 0072; five documents corrected. No client revision: a merge wrongly refused is now accepted.
+- **PR #224:** platform checks AY1 to AY9 and AZ1 to AZ3, a schema migration over kept data, in a scratch database of their own; the facts in `docs/development-plan.md` §9; ADR-0084 decisions 4 and 5 revised for them.
+- **PR #225:** `normalizeSchema` puts the context first and then every class and enum by `@id`, so `GET /schema` and the export are the same at every read of a commit; check AO2 writes a new value every time; the plan's passage on 12.1.0-rc6 corrected.
+- **TerminusDB 12.1.0:** the race of terminusdb/terminusdb#2637 measured as fixed on rc3 and rc6 (no update lost in 230 rounds on each; 12.0.7 lost one in all 40 measured). The schema graph's unstable order since 12.0.8 filed as terminusdb/terminusdb#2724 from Amos's account, with its script.
+- **Branches:** the merged ones deleted; only `main` is left, locally and on GitHub.
+
+### Session notes
+
+- Amos opened the session on managing and testing branches; then ADR-0084's two checks, then the maintainers' message about #2637 and whether the release candidate was worth testing.
+- A mistake, merged in #224 and corrected in #225: the plan said 12.1.0-rc6 could still lose an update, from AO2 failing there. AO2 reused its values, and a replace that changes nothing is answered 200 without a commit. Counting commits, not only answers, showed it.
+- Another, corrected before anything was deleted by it: eight merged remote branches were reported from stale tracking refs, and seven were already gone. `git ls-remote --heads origin` is the real list.
+- The first short script for #2724 did not reproduce on rc6, since it inserted documents before reading the schema; the filed one measures the schema first.
+
+### Facts from 2026-12-08 worth keeping
+
+- The full suite on 12.1.0-rc6, before PR #225: 863 of 868, in 977 s against 673 s for 868 of 868 on 12.0.7, one run each, both in throwaway containers. One failure was the schema's order, fixed since; three were 15 s timeouts and one looked like a result of them, and those four passed when their files ran alone. The cause of the slowness is not known. What to check before pinning 12.1.0 is What's Next item 34.
+- `TERMINUS_URL`, `TERMINUS_USER`, `TERMINUS_PASS` and `TERMINUS_DB` set in the shell win over `app/.env.local` in the scripts' and the suite's runs, so another store version is tried in a container on another port with no volume, the local store untouched.
+- The two reproductions are kept in `~/Dev/armature-handoff/`: `terminusdb-data-version-race.mjs` and `terminusdb-schema-order.mjs`.
+
+### Decisions taken
+
+- **A workspace's update from its parent is not gated** (Amos). Home: ADR-0070, ADR-0065 and ADR-0072, notes of 2026-12-08.
+- **ADR-0084 accepted, then decisions 4 and 5 revised** (Amos, as recommended): the hub computes an identifier across a boundary, no map written; the first migration of kept data waits for TerminusDB 12.1.0; only `main` is migrated. Home: ADR-0084, its later change.
+- **The pin stays at 12.0.7 and the write queue stays until 12.1.0 is released** (recommended, recorded in PR #225, which Amos merged). Home: `docs/development-plan.md` §9.
+- **No reply on terminusdb/terminusdb#2637** (Amos): the fix's verification is recorded here and in the plan only.
+
+---
+
 ## 2026-12-03 (Armature Desktop 0.2.2 rehearsed and released; PRs #219, #220)
 
 **Where things stood at the close.** **Phase 8, 2026-12-03; `main` at `5db3205`, client revision 2026-12-01.** Armature Desktop 0.2.2 is released (published 03:25 UTC on 2026-12-04, `desktop-v0.2.2` at `011184f`; PR #219) after its rehearsal on the Mac and the Windows PC accepted the desktop plan's step 5c, a tool's agent registered from the Tools list (#172) and a tool's hand-over link (#176's first half); the record is PR #220. Both machines run the release on `desktop-channel`. CI is green on `main`. **Next: Amos's choice among the rest; a reply from the A4L team comes first when it arrives.**
