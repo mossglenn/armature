@@ -183,6 +183,26 @@
 //      head another holds); a commit's stamp is taken as it lands, not as its write begins;
 //      what a poll over 25 branches costs
 //
+// A schema migration over kept data (ADR-0084 decisions 4 and 5; its Verification), added
+// 2026-12-08. AR to AX are held for ADR-0071 and docs/knowledge-components-plan.md:
+//   AY. MoveClass with instances present. A class no field names is renamed in one operation, its
+//      documents keep the key part of their ids, and references held through a parent class follow
+//      (AY1). Four things a rename in Armature's schema meets are refused on 12.0.7, and dry_run
+//      reports success for the first two: a field typed to the class (AY2), a Hash key over a
+//      reference to it (AY3), any operation at all while the schema has a Set with a minimum and no
+//      maximum (AY4), and UpcastClassProperty on a reference, a 500 (AY5). As with AO, FAIL on
+//      AY2 to AY5 and on AY6a, the whole rename in one migration, is the known state of the pinned
+//      release, and PASS on AY6a on a later one is the signal that the sequence below can be one
+//      commit (12.1.0-rc6 does, 2026-12-08). The sequence that works is three commits: the
+//      fields widened to a parent class and the minimums lifted by a schema write; one migration
+//      that sets the Hash classes to Random, moves the class and sets them back; the fields
+//      narrowed and the minimums restored by a schema write (AY6). A Hash-keyed record that names a
+//      renamed one then has a new id, AI's formula over the new names. What the commit records
+//      (AY7), and what a merge does between branches migrated apart, and from one not migrated (AY8)
+//   AZ. A past commit read after a migration, by the requests the adapter sends: the old id at the
+//      commit before it, the new id there, the old id at the head; the whole state and the schema
+//      at that commit; a document's history on each side of the rename
+//
 // Usage: node scripts/platform_checks.js [--keep]
 // Env:   TERMINUS_URL, TERMINUS_USER, TERMINUS_PASS (defaults for local dev)
 
@@ -193,6 +213,8 @@ const URL  = process.env.TERMINUS_URL  || "http://localhost:6363";
 const USER = process.env.TERMINUS_USER || "admin";
 const PASS = process.env.TERMINUS_PASS || "admin";
 const DB   = "armature_platform_checks";
+// AY and AZ: a database of their own, since a Set with a minimum anywhere in the schema stops every migration (AY4).
+const MIGRATION_DB = `${DB}_migration`;
 const KEEP = process.argv.includes("--keep");
 const AUTH = "Basic " + Buffer.from(`${USER}:${PASS}`).toString("base64");
 
@@ -1395,6 +1417,142 @@ async function main() {
     `one poll over ${aqList.length} branches: the listing ${aqListMs.toFixed(0)} ms, every head read at once ${aqParallelMs.toFixed(0)} ms, one after another ${aqSerialMs.toFixed(0)} ms; a quiet poll is the listing and one read per branch whatever the history's length, and a branch that moved is paged back only as far as the cursor's head for it`);
   for (const name of [...aqMany, "aq-a", "aq-b"]) await aqDelete(name);
 
+  // AY, AZ: a schema migration over kept data (ADR-0084 decisions 4 and 5). Goal is renamed Target. It
+  // is named by a required, an Optional and a Set field and by a field of an embedded part, reached
+  // through the abstract Root, and is in the Hash key of Link; Sign, a sign-off, is Hash-keyed over a
+  // reference to any record, here the Link, so its key moves when the Link's does.
+  const ay = (ref, q) => `/api/document/admin/${MIGRATION_DB}/local/${ref}?${q}`;
+  const ayRandom = { "@type": "Random" }, ayHash = (...fields) => ({ "@type": "Hash", "@fields": fields });
+  const ayOpt = (c) => ({ "@type": "Optional", "@class": c }), aySet = (c, min) => ({ "@type": "Set", "@class": c, ...(min ? { "@min_cardinality": min } : {}) });
+  const ayRoot = { "@type": "Class", "@id": "Root", "@abstract": [] };
+  const ayGoal = (name) => ({ "@type": "Class", "@id": name, "@inherits": "Root", "@key": ayRandom, "@metadata": { armature: { category: "artifact" } }, label: "xsd:string" });
+  const ayWriteSchema = (classes, message, branch = "main") =>
+    api("POST", ay(`branch/${branch}`, `graph_type=schema&full_replace=true&${commit(message)}`), [{ "@type": "@context", "@base": aiBase, "@schema": aiSchema }, ...classes]);
+  const ayMust = (res, what) => { if (res.status !== 200) throw new Error(`${what}: ${res.status} ${short(res.json)}`); return res; };
+  const ayHead = async (branch = "main") => (await api("GET", `/api/log/admin/${MIGRATION_DB}/local/branch/${branch}?count=1`)).json?.[0]?.identifier;
+  const ayFresh = async (classes, documents) => {
+    await api("DELETE", `/api/db/admin/${MIGRATION_DB}`);
+    ayMust(await api("POST", `/api/db/admin/${MIGRATION_DB}`, { label: "platform checks: migration", comment: "scratch", schema: true }), "ay create db");
+    ayMust(await ayWriteSchema(classes, "ay schema"), "ay schema");
+    ayMust(await api("POST", ay("branch/main", commit("ay documents")), documents), "ay documents");
+    return ayHead();
+  };
+  const ayMigrate = (operations, { branch = "main", dryRun = false } = {}) =>
+    api("POST", `/api/migration/admin/${MIGRATION_DB}/local/branch/${branch}${dryRun ? "?dry_run=true" : ""}`,
+      { author: "operator@example", message: "Goal becomes Target", metadata: { armature: { operator: { tool: "migrate" } } }, operations });
+  const ayAll = async (ref = "branch/main") => (await api("GET", ay(ref, "as_list=true"))).json ?? [];
+  const aySay = (res) => (res.status === 200 ? "200" : `${res.status} ${res.json?.["system:witnesses"]?.[0]?.["vio:message"] ?? res.json?.["system:witnesses"]?.[0]?.["@type"] ?? errType(res)}`);
+  // A read of one id as the adapter reads it: an id gone from a branch is a 200 carrying a 404 in its body (AC4).
+  const ayGet = async (ref, id) => { const res = await api("GET", ay(ref, `id=${encodeURIComponent(id)}`)); return typeof res.json === "string" && /^Status: 404/.test(res.json) ? { status: 404 } : res; };
+  const ayMove = { "@type": "MoveClass", from: "Goal", to: "Target" };
+  const ayGoals = [{ "@type": "Goal", "@id": "Goal/g1", label: "one" }, { "@type": "Goal", "@id": "Goal/g2", label: "two" }];
+  const ayIds = (documents) => documents.map((d) => d["@id"]).sort().join(", ");
+
+  const ayHolder = (fields) => ({ "@type": "Class", "@id": "Holder", "@key": ayRandom, ...fields });
+  await ayFresh([ayRoot, ayGoal("Goal"), ayHolder({ any: aySet("Root") })], [...ayGoals, { "@type": "Holder", "@id": "Holder/h", any: ["Goal/g1", "Goal/g2"] }]);
+  r = await ayMigrate([ayMove]);
+  let ayDocs = await ayAll();
+  record("AY1", r.status === 200 && ayIds(ayDocs) === "Holder/h, Target/g1, Target/g2" && ayDocs.find((d) => d["@id"] === "Holder/h")?.any?.join() === "Target/g1,Target/g2" ? "PASS" : "FAIL",
+    `MoveClass of a class no field names, referenced through its abstract parent: ${aySay(r)}; ids now ${ayIds(ayDocs)}; the references ${short(ayDocs.find((d) => d["@id"] === "Holder/h")?.any)}`);
+
+  // One obstacle at a time: what a dry run says, what the migration does, and whether the branch moved.
+  // `then`, where given, must also hold of the result: a 200 alone does not say the schema followed.
+  const ayObstacle = async (id, what, classes, documents, operation = ayMove, then = async () => true) => {
+    const before = await ayFresh(classes, documents);
+    const dry = await ayMigrate([operation], { dryRun: true });
+    const unmoved = (await ayHead()) === before;
+    const real = await ayMigrate([operation]);
+    const held = real.status === 200 && (await then());
+    record(id, held ? "PASS" : "FAIL", `${what}: dry_run ${aySay(dry)}${unmoved ? "" : " (AND IT COMMITTED)"}; the migration ${aySay(real)}; the branch ${(await ayHead()) === before ? "unchanged" : `moved, the result ${held ? "as it should be" : "WRONG"}`}`);
+  };
+  await ayObstacle("AY2", "MoveClass of a class a field is typed to", [ayRoot, ayGoal("Goal"), ayHolder({ one: ayOpt("Goal") })], [...ayGoals, { "@type": "Holder", "@id": "Holder/h", one: "Goal/g1" }], ayMove,
+    async () => (await api("GET", ay("branch/main", "graph_type=schema&id=Holder"))).json?.one?.["@class"] === "Target" && (await ayGet("branch/main", "Holder/h")).json?.one === "Target/g1");
+  await ayObstacle("AY3", "MoveClass of a class whose document is in another's Hash key (the field typed to the parent, so AY2 is not met)",
+    [ayRoot, ayGoal("Goal"), { "@type": "Class", "@id": "Sign", "@key": ayHash("subject"), subject: "Root" }], [...ayGoals, { "@type": "Sign", subject: "Goal/g1" }]);
+  await ayObstacle("AY4", "any migration while an unrelated class has a Set with @min_cardinality and no maximum", [ayRoot, ayGoal("Goal"), ayHolder({ tags: aySet("xsd:string", 1) })], ayGoals);
+  await ayObstacle("AY5", "UpcastClassProperty from a class to its parent, with an instance", [ayRoot, ayGoal("Goal"), ayHolder({ one: ayOpt("Goal") })], [...ayGoals, { "@type": "Holder", "@id": "Holder/h", one: "Goal/g1" }],
+    { "@type": "UpcastClassProperty", class: "Holder", property: "one", type: ayOpt("Root") });
+
+  // AY6: the same rename with every obstacle present, in three commits.
+  const ayClasses = (goal, { wide = false } = {}) => {
+    const range = wide ? "Root" : goal;
+    return [
+      ayRoot, ayGoal(goal), { "@type": "Class", "@id": "Other", "@inherits": "Root", "@key": ayRandom, label: "xsd:string" },
+      { "@type": "Class", "@id": "Link", "@inherits": "Root", "@key": ayHash("a", "b"), a: range, b: "Other", note: ayOpt("xsd:string") },
+      { "@type": "Class", "@id": "Sign", "@inherits": "Root", "@key": ayHash("subject"), subject: "Root" },
+      { "@type": "Class", "@id": "Part", "@subdocument": [], "@key": ayRandom, partId: "xsd:string", about: ayOpt(range) },
+      { "@type": "Class", "@id": "Holder", "@inherits": "Root", "@key": ayRandom, one: ayOpt(range), many: aySet(range, wide ? 0 : 1), any: aySet("Root"), parts: { "@type": "List", "@class": "Part" } },
+    ];
+  };
+  const ayLinkId = (goal) => `Link/${aiHash([`${aiBase}${goal}/g1`, `${aiBase}Other/o1`])}`;
+  const aySignId = (goal) => `Sign/${aiHash([`${aiBase}${ayLinkId(goal)}`])}`;
+  const ayRecords = [
+    ...ayGoals, { "@type": "Other", "@id": "Other/o1", label: "other" }, { "@type": "Link", a: "Goal/g1", b: "Other/o1", note: "kept" }, { "@type": "Sign", subject: ayLinkId("Goal") },
+    { "@type": "Holder", "@id": "Holder/h", one: "Goal/g1", many: ["Goal/g1", "Goal/g2"], any: ["Goal/g2", "Other/o1"], parts: [{ "@type": "Part", partId: "p1", about: "Goal/g1" }] },
+  ];
+  const ayRekey = (cls, ...fields) => ({ "@type": "ChangeKey", class: cls, ...(fields.length ? { key: "Hash", fields } : { key: "Random" }) });
+  // Link before Sign on the way back: Sign's key is over the Link's id.
+  const ayRename = [ayRekey("Link"), ayRekey("Sign"), ayMove, ayRekey("Link", "a", "b"), ayRekey("Sign", "subject")];
+  // What the rename should leave: every old name replaced, and the two Hash ids computed again.
+  const ayExpect = (list) => JSON.parse(JSON.stringify(list).replaceAll(aySignId("Goal"), aySignId("Target")).replaceAll(ayLinkId("Goal"), ayLinkId("Target")).replaceAll('"Goal/', '"Target/').replaceAll('"Goal"', '"Target"'));
+  // Documents compared by content, a Set's order and the nested ids left out.
+  const aySorted = (list) => list.map((d) => `${d["@id"]} ${deepCanon(Object.fromEntries(Object.entries(d).map(([k, v]) => [k, Array.isArray(v) && typeof v[0] === "string" ? [...v].sort() : v])))}`).sort().join("\n");
+  await ayFresh(ayClasses("Goal"), ayRecords);
+  const ayOneExpected = aySorted(ayExpect(await ayAll()));
+  const ayOne = await ayMigrate(ayRename);
+  const ayOneSchema = (await api("GET", ay("branch/main", "graph_type=schema&as_list=true"))).json ?? [];
+  const ayOneHolds = ayOne.status === 200 && aySorted(await ayAll()) === ayOneExpected && !JSON.stringify(ayOneSchema).includes('"Goal"');
+  record("AY6a", ayOneHolds ? "PASS" : "FAIL", `the whole rename as one migration, no schema write before or after it: ${aySay(ayOne)}${ayOne.status === 200 ? `, documents and schema ${ayOneHolds ? "as they should be" : "WRONG"}` : ""}`);
+
+  const ayBefore = await ayFresh(ayClasses("Goal"), ayRecords);
+  const ayDocsBefore = await ayAll();
+  const ayWiden = await ayWriteSchema(ayClasses("Goal", { wide: true }), "ay widen");
+  const ayMoved = await ayMigrate(ayRename);
+  const ayMovedCommit = (await api("GET", `/api/log/admin/${MIGRATION_DB}/local/branch/main?count=1`)).json?.[0];
+  const ayNarrow = await ayWriteSchema(ayClasses("Target"), "ay narrow");
+  ayDocs = await ayAll();
+  const ayExpected = ayExpect(ayDocsBefore);
+  const ayUpsert = await api("PUT", ay("branch/main", `create=true&${commit("ay upsert by key")}`), [{ "@type": "Link", a: "Target/g1", b: "Other/o1", note: "edited" }]);
+  const ayLinks = (await ayAll()).filter((d) => d["@type"] === "Link").length;
+  record("AY6", [ayWiden, ayMoved, ayNarrow, ayUpsert].every((x) => x.status === 200) && aySorted(ayDocs) === aySorted(ayExpected) && ayLinks === 1 ? "PASS" : "FAIL",
+    `widen by a schema write ${aySay(ayWiden)}; Hash to Random, MoveClass, Random to Hash in one migration ${aySay(ayMoved)}; narrow by a schema write ${aySay(ayNarrow)}; every document as the rename should leave it: ${aySorted(ayDocs) === aySorted(ayExpected)}; Goal/g1 keeps its key part (Target/g1: ${ayDocs.some((d) => d["@id"] === "Target/g1")}), the Link and the Sign about it do NOT: their ids are AI's formula over the new names (${ayDocs.some((d) => d["@id"] === ayLinkId("Target"))}, ${ayDocs.some((d) => d["@id"] === aySignId("Target"))}); an upsert by key then replaces (${ayLinks} Link)`);
+  record("AY7", "INFO",
+    `the migration's commit: author ${ayMovedCommit?.author}, message ${short(ayMovedCommit?.message)}, the metadata sent ${ayMovedCommit?.metadata ? "kept" : "DROPPED, so the operator's marker (ADR-0062, AF) is not on it"}; its own \`migration\` field ${ayMovedCommit?.migration ? "holds the operations: " + short(ayMovedCommit.migration).slice(0, 90) : "is absent"}`);
+
+  // AZ: the commit before the migration, read after it.
+  const azOld = await ayGet(`commit/${ayBefore}`, "Goal/g1"), azNew = await ayGet(`commit/${ayBefore}`, "Target/g1"), azGone = await ayGet("branch/main", "Goal/g1"), azLink = await ayGet(`commit/${ayBefore}`, ayLinkId("Goal"));
+  record("AZ1", azOld.status === 200 && azOld.json?.["@type"] === "Goal" && azOld.dataVersion === `commit:${ayBefore}` && azLink.json?.a === "Goal/g1" && azNew.status === 404 && azGone.status === 404 ? "PASS" : "FAIL",
+    `at the commit before the rename the old id is ${azOld.status} ${short(azOld.json)} from ${azOld.dataVersion}, the Hash-keyed Link under its old id names ${short(azLink.json?.a)}, and the new id is ${azNew.status}; at the head the old id is ${azGone.status}`);
+  const azDocs = await ayAll(`commit/${ayBefore}`);
+  const azSchema = (await api("GET", ay(`commit/${ayBefore}`, "graph_type=schema&as_list=true"))).json ?? [];
+  const azQuery = await api("POST", ay(`commit/${ayBefore}`, ""), { type: "Goal", as_list: true, query: { label: "one" } }, { "X-HTTP-Method-Override": "GET" });
+  record("AZ2", aySorted(azDocs) === aySorted(ayDocsBefore) && azSchema.some((e) => e["@id"] === "Goal") && !azSchema.some((e) => e["@id"] === "Target") && azQuery.json?.length === 1 ? "PASS" : "FAIL",
+    `the whole state there is what it was before the migration: ${aySorted(azDocs) === aySorted(ayDocsBefore)}; its schema has Goal and not Target: ${azSchema.some((e) => e["@id"] === "Goal") && !azSchema.some((e) => e["@id"] === "Target")}; a template query by the old class finds ${azQuery.json?.length}`);
+  const azHistory = async (id) => { const res = await api("GET", `/api/history/admin/${MIGRATION_DB}/local/branch/main?id=${encodeURIComponent(id)}`); return Array.isArray(res.json) ? res.json.map((e) => e.message) : `${res.status} ${errType(res)}`; };
+  record("AZ3", "INFO", `a document's history does not cross the rename: under Goal/g1 ${short(await azHistory("Goal/g1"))}; under Target/g1 ${short(await azHistory("Target/g1"))}`);
+
+  // AY8: branches migrated apart (decision 4: every branch in one run). One edit to a renamed record on each side.
+  const ayApply = (base, source) => api("POST", `/api/apply/admin/${MIGRATION_DB}/local/branch/main`, { before_commit: base, after_commit: source, commit_info: { author: "merger@example", message: "ay merge" } });
+  const ayDiverge = async (migrated) => {
+    const base = await ayFresh([ayRoot, ayGoal("Goal")], ayGoals);
+    for (const name of ["work", "base"]) ayMust(await api("POST", `/api/branch/admin/${MIGRATION_DB}/local/branch/${name}`, { origin: `admin/${MIGRATION_DB}/local/branch/main` }), `ay branch ${name}`);
+    ayMust(await api("PUT", ay("branch/work", commit("ay work edits g1")), { "@type": "Goal", "@id": "Goal/g1", label: "one, on work" }), "ay work edit");
+    ayMust(await api("PUT", ay("branch/main", commit("ay main edits g2")), { "@type": "Goal", "@id": "Goal/g2", label: "two, on main" }), "ay main edit");
+    for (const branch of migrated) ayMust(await ayMigrate([ayMove], { branch }), `ay migrate ${branch}`);
+    return base;
+  };
+  const ayLabels = async () => Object.fromEntries((await ayAll()).map((d) => [d["@id"], d.label]));
+  let ayBase = await ayDiverge(["main", "work"]);
+  const ayApart = await ayApply(ayBase, await ayHead("work"));
+  ayBase = await ayDiverge(["main"]);
+  const ayStale = await ayApply(ayBase, await ayHead("work"));
+  const ayStaleLabels = await ayLabels();
+  await ayDiverge(["main", "work", "base"]);
+  const ayRebased = await ayApply(await ayHead("base"), await ayHead("work"));
+  const ayRebasedLabels = await ayLabels();
+  record("AY8", "INFO",
+    `work edited g1 and main edited g2, then: both migrated and merged from their common ancestor ${ayApart.status} ${short((ayApart.json?.["api:witnesses"] ?? []).map((w) => `${w["@op"]} ${String(w["@id_already_exists"] ?? "").replace(aiBase, "")}`))}; only main migrated ${ayStale.status}, ${ayStaleLabels["Target/g1"] === "one, on work" ? "the edit kept" : `work's edit ${ayStale.status === 200 ? "LOST WITH NO CONFLICT" : "not merged"} (${short(ayStaleLabels)})`}; both migrated and merged from a copy of the ancestor migrated the same way ${ayRebased.status} ${short(ayRebasedLabels)}`);
+
   console.log("\nSummary:");
   for (const x of results) console.log(`  ${x.verdict.padEnd(4)} ${x.id}`);
 }
@@ -1402,7 +1560,8 @@ async function main() {
 main()
   .catch((e) => { console.error("\nError:", e.message, e.cause?.code ?? "", e.cause?.message ?? ""); process.exitCode = 1; })
   .finally(async () => {
-    if (KEEP) { console.log(`\nKept ${DB} (--keep)`); return; }
+    if (KEEP) { console.log(`\nKept ${DB} and ${MIGRATION_DB} (--keep)`); return; }
+    await api("DELETE", `/api/db/admin/${MIGRATION_DB}`);
     const r = await api("DELETE", `/api/db/admin/${DB}`);
     console.log(`\nDeleted ${DB}: ${r.status}`);
   });
