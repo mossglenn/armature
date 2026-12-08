@@ -30,6 +30,39 @@ be written and run before acceptance. It was accepted without them. They are owe
 first build that relies on decision 4 or decision 5, and decision 5's rename table is
 conditional on the first (see Verification).
 
+> **Note (2026-12-08, later): the two checks are run, as AY and AZ in
+> `scripts/platform_checks.js`, on the pinned TerminusDB 12.0.7.** The facts are in
+> `docs/development-plan.md` §9, "A schema migration over kept data". A class can be renamed in
+> place with its history kept, so decision 4's route stands. Four statements in this record do not
+> hold as written:
+>
+> 1. **Decision 5, "an identifier keeps its key and changes only its class part".** True of a
+>    record with a chosen or random key. Not of a Hash-keyed record that names a renamed one: its
+>    key is computed from the names it refers to, so its whole identifier changes (AY6), and so
+>    does that of a sign-off about it. Ten of the schema's eleven Hash-keyed classes have a
+>    reference in their key. This is the condition under Verification, so decision 5's rename
+>    table is not enough by itself. The new identifier can be computed from the record at the
+>    earlier commit, the table and check AI's formula.
+> 2. **Decision 4, `MoveClass` and `UpcastClassProperty` "with a dry run".** On 12.0.7 `MoveClass`
+>    alone is refused for any class a field is typed to (AY2) or a Hash key refers to (AY3), and
+>    the dry run reports success for both. No migration runs at all on Armature's schema while a
+>    `Set` has a minimum and no maximum, as three fields do (AY4). `UpcastClassProperty` on a
+>    reference is a 500 (AY5). A sequence around all four works (AY6).
+> 3. **Decision 4, "one marked commit on each" branch.** That sequence is three commits. The store
+>    also drops the metadata sent with a migration, so ADR-0062's marker is not on its commit; the
+>    commit's own `migration` field holds the operations (AY7).
+> 4. **Decision 4, every branch in one run.** Needed, and not sufficient. Two branches migrated
+>    apart conflict on merging, on the renamed records, if either side had edited one. A branch
+>    left out is worse: its merge into a migrated `main` answers 200 and loses its edits to
+>    renamed records. Merging from a copy of the common ancestor migrated the same way is clean
+>    (AY8).
+>
+> What held: the commit before a rename reads exactly as it did, under the old names and schema
+> (AZ1, AZ2), so a pin stays valid. A record's history does not cross the rename (AZ3), which no
+> decision here covers. TerminusDB 12.1.0-rc6 does the whole rename in one migration (AY6a) and
+> refuses the merge that loses edits; its Hash identifiers change the same way. How decisions 4
+> and 5 are revised for this is not decided.
+
 It adds no class. Each record below carries a note dated 2026-12-08:
 
 - **amends** ADR-0059 decision 2 and decision 7 (a breaking shape change is a marked revision,

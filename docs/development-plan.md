@@ -1625,3 +1625,36 @@ pinned docs commit and release), so future checks can diff rather than re-read.
   file-backed store stamps commits with `Date.now()`, so to the millisecond: 191 of 200 commits
   written in turn on two in-memory branches shared the previous commit's stamp. ADR-0070's open
   question 1 weighs these.
+
+**A schema migration over kept data** (2026-12-08, ADR-0084's Verification)
+- *Verified (2026-12-08, check AY):* `MoveClass` renames a class no field names in one operation:
+  its documents keep the key part of their ids and references held through a parent class follow
+  (AY1). *Documented otherwise:* on 12.0.7 it is refused for a class any field is typed to
+  (`not_a_class_or_base_type`, AY2) or whose document is in another's Hash key
+  (`hash_key_changed`, AY3), and `dry_run` reports success for both, so a dry run does not show
+  that a migration will land. Every migration is refused while the schema has a `Set` with
+  `@min_cardinality` and no maximum (AY4), as `DesignFinding.subject`, `DesignNote.subject` and
+  `LearningActivity.targets` are. `UpcastClassProperty` from a class to its parent is a 500 (AY5).
+- *The sequence that works (AY6):* a schema write that widens the fields typed to the class to a
+  parent class and lifts the minimums; one migration that sets the Hash classes with a reference
+  in their key to `Random`, moves the class and sets them back to `Hash`, a class keyed on another
+  Hash-keyed record last; a schema write that narrows the fields and restores the minimums. A
+  Hash-keyed record that names a renamed one gets a new id, check AI's formula over the new names.
+  Tried once by hand on the real schema and the seed, outside the script: `LearningObjective`,
+  `AssessmentItem` and `Lesson` each renamed and renamed back, 6 to 11 seconds a rename, leaving
+  the 71 documents and the schema as they were and the operator's `check` with no violation.
+- *What it records (AY7):* the author and message sent, not the metadata, so an operator's marker is
+  not kept; the commit's `migration` field holds the operations.
+- *Merging after it (AY8):* two branches migrated apart and merged from their common ancestor
+  conflict (`InsertConflict`) on renamed records when either side had edited one; a branch not
+  migrated merges into a migrated `main` with a 200 and its edits to renamed records are lost;
+  merged from a copy of the ancestor migrated the same way, both sides' edits are kept.
+- *Verified (2026-12-08, check AZ):* at the commit before a rename the old id, the whole state and
+  the schema read as they did, and the new id is a 404 (AZ1, AZ2; the same through the adapter
+  itself in the run on the seed). `/api/history` does not cross the rename: each id has its own
+  side (AZ3).
+- *Later releases (2026-12-08, the script run on each):* 12.0.9 gives the same verdicts. On
+  12.1.0-rc6 AY2, AY4 and AY6a pass, so the whole rename is one migration, and the merge from a
+  branch not migrated is a 409; AY3 and AY5 still fail. On the same candidate AO1 passes and AO2
+  does not, in four runs of four: two of four replaces of one document sent at once can still
+  both land, so the hub's write queue would still be needed there.
