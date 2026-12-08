@@ -306,6 +306,10 @@ checks (ADR-0070 decision 6), and the event feed tells a client when either bran
    for online clients (CoQui's rounds), and a workspace's update from its parent, which is a merge
    into the workspace and the owner's own.
 
+   > **Later change (2026-12-08, Amos):** that update is also not gated by required checks,
+   > whatever the parent (ADR-0070, note of this date). Before, only an update from `main` was
+   > exempt.
+
    **No review is required before merging** (open question 3): whoever may merge a request may
    merge one they opened. A required check (ADR-0070) can add a review later without a new
    mechanism, and so could sign-offs about a request, were it a design record.

@@ -461,6 +461,11 @@ Three facts constrain the answer:
    > the unpushed commits onto the moved head, deferred until a client shows the case. *Corrected
    > the same day, before merging:* the first wording had every branch but a workspace "only merged
    > into", which `main` as built is not.
+   >
+   > **Later change (2026-12-08, Amos):** the remote did need one thing for the parent. Its merge
+   > gate exempted only a merge from `main`, so an update from another parent was gated and could
+   > be refused for good. A workspace's update from its parent is now not gated, whatever the
+   > parent (ADR-0070, note of this date).
 
 7. **Tools reach a workspace hub on loopback, as its owner.** The `header` resolver serves, and
    resolves only the owner's `externalId`. The workspace hub alone holds the credential for the
