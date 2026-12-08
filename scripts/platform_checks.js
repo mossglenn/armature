@@ -154,7 +154,9 @@
 //      terminusdb/terminusdb#2637 (2026-11-07), the fix planned for 12.1.0. Since 2026-11-16 AO1 and
 //      AO2 are verdicts (the code review of 2026-11-09's D3, decided): FAIL on the pinned 12.0.7 is
 //      the known defect the hub's write queue stands in for, and PASS on a later release is the
-//      signal to run writeQueue.test.ts's probes without the queue (ADR-0025 decision 7, notes)
+//      signal to run writeQueue.test.ts's probes without the queue (ADR-0025 decision 7, notes).
+//      Until 2026-12-08 AO2 wrote the same four values every round, so on a store with the fix a
+//      replace that changed nothing, 200 and no commit, was counted as a second writer landing
 //
 // Hash identifiers reproduced (ADR-0066 decision 6; the workspace hub plan's step 6), added
 // 2026-11-02:
@@ -1219,10 +1221,12 @@ async function main() {
   const aoDifferent = [], aoSameDoc = [], aoSameId = [];
   await aoInsert({ "@type": "Artifact", "@id": "Artifact/ao-one", label: "start" }, await aoHead());
   for (let round = 0; round < aoRounds; round++) {
+    // Every replace writes a value the document has never held: one that changes nothing is
+    // answered 200 without a commit, which is no lost update and must not count as one.
     let token = await aoHead();
     aoDifferent.push(aoLanded(await Promise.all(aoWriters.map((i) => aoInsert({ "@type": "Artifact", "@id": `Artifact/ao-${round}-${i}`, label: "ao" }, token)))));
     token = await aoHead();
-    aoSameDoc.push(aoLanded(await Promise.all(aoWriters.map((i) => aoReplace({ "@type": "Artifact", "@id": "Artifact/ao-one", label: `writer ${i}` }, token)))));
+    aoSameDoc.push(aoLanded(await Promise.all(aoWriters.map((i) => aoReplace({ "@type": "Artifact", "@id": "Artifact/ao-one", label: `round ${round} writer ${i}` }, token)))));
     token = await aoHead();
     const taken = await Promise.all(aoWriters.map((i) => aoInsert({ "@type": "Artifact", "@id": `Artifact/ao-id-${round}`, label: `writer ${i}` }, token)));
     aoSameId.push({ landed: aoLanded(taken), refused: taken.filter((a) => errType(a) === "api:DocumentIdAlreadyExists").length });

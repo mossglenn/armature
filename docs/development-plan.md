@@ -1444,7 +1444,12 @@ pinned docs commit and release), so future checks can diff rather than re-read.
   through one hub waits its turn. `writeQueue.test.ts`. *Confirmed (2026-11-07):* a defect, by
   TerminusDB's maintainers, the fix planned for 12.1.0
   ([terminusdb/terminusdb#2637](https://github.com/terminusdb/terminusdb/issues/2637)); what the hub
-  does when it lands is ADR-0025 decision 7's note of that day.
+  does when it lands is ADR-0025 decision 7's note of that day. *Fixed in the 12.1.0 candidates
+  (2026-12-08):* on 12.1.0-rc3 and 12.1.0-rc6, of 4 or 16 replaces of one document sent at once at
+  one version exactly one commits and the rest are `api:DataVersionMismatch`, with no update lost in
+  230 rounds on each; 12.0.9 does not have the fix. A replace that changes nothing is answered 200
+  without a commit, even beside one that lands; AO2 had counted those as lost updates and now writes
+  a new value every time. The pin and the queue stay as they are until 12.1.0 is released.
 - *Verified (2026-10-08, check M):* the token is `branch:<commit-id>` on a branch read and
   `commit:<commit-id>` on a read at a commit, and the id is the log head. A write with a stale
   token is HTTP 400 `api:DataVersionMismatch` (not 409); a bare commit id as the token is HTTP
@@ -1664,6 +1669,6 @@ pinned docs commit and release), so future checks can diff rather than re-read.
   side (AZ3).
 - *Later releases (2026-12-08, the script run on each):* 12.0.9 gives the same verdicts. On
   12.1.0-rc6 AY2, AY4 and AY6a pass, so the whole rename is one migration, and the merge from a
-  branch not migrated is a 409; AY3 and AY5 still fail. On the same candidate AO1 passes and AO2
-  does not, in four runs of four: two of four replaces of one document sent at once can still
-  both land, so the hub's write queue would still be needed there.
+  branch not migrated is a 409; AY3 and AY5 still fail. *Corrected (2026-12-08, later):* this said
+  that AO2 fails on that candidate and the store can still lose an update there. It cannot, as far
+  as was measured; the check was wrong. See check AO above.
