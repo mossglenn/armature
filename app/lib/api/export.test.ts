@@ -10,6 +10,7 @@
  */
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { app } from './app';
+import { normalizeSchema } from './export/exporter';
 import { canonical } from './fragments';
 import { createOperatorStore, type TerminusDocument } from './store';
 
@@ -32,6 +33,18 @@ interface Export {
 }
 
 const byId = (docs: TerminusDocument[]) => new Map(docs.map((d) => [d['@id'], canonical(d)]));
+
+describe('normalizeSchema', () => {
+  it('gives one order whatever order the store returned: the context, then by @id in code units', () => {
+    const context = { '@type': '@context', '@schema': 's#' };
+    const [first, second, last] = ['Module', 'ModuleLink', 'a'].map((id) => ({ '@id': id, '@type': 'Class' }));
+    const expected = [context, first, second, last];
+    const returned = [last, second, context, first];
+    expect(normalizeSchema(returned)).toEqual(expected);
+    expect(normalizeSchema([...returned].reverse())).toEqual(expected);
+    expect(returned[0]).toBe(last); // the store's own array, kept in memory by the file store, is not reordered
+  });
+});
 
 describe('GET /api/v1/export (ADR-0031)', () => {
   const savedKey = process.env.ARMATURE_EXPORT_KEY;

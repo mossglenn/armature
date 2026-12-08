@@ -93,9 +93,16 @@ export function withoutUnreferencedUsers(documents: TerminusDocument[], keep: It
  * The store decorates every `Set` it returns with `@max_cardinality: "inf"`,
  * which it then refuses to load (platform check AE5). An export carries the
  * schema as it can be reloaded.
+ *
+ * The context comes first, then every class and enum by `@id`. From 12.0.8 the
+ * store returns them in an order that changes between reads of one commit
+ * (docs/development-plan.md §9), and two exports of one commit should be alike.
+ * Compared by code unit, never by locale, so every host gives the same order.
  */
 export function normalizeSchema(entries: Record<string, unknown>[]): Record<string, unknown>[] {
-  return entries.map((entry) => {
+  const id = (entry: Record<string, unknown>) => (typeof entry['@id'] === 'string' ? entry['@id'] : '');
+  const ordered = [...entries].sort((a, b) => (id(a) < id(b) ? -1 : id(a) > id(b) ? 1 : 0));
+  return ordered.map((entry) => {
     const out: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(entry)) {
       if (value && typeof value === 'object' && !Array.isArray(value) && (value as Record<string, unknown>)['@max_cardinality'] === 'inf') {

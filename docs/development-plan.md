@@ -1393,6 +1393,12 @@ pinned docs commit and release), so future checks can diff rather than re-read.
   done, the schema loads into the empty branch and every exported document posts back in one
   request with its `@id`, Hash-keyed records and nested subdocument ids included, and the two
   states compare equal once nested ids are removed (they regenerate).
+- *Measured (2026-12-08, outside the checks):* from 12.0.8 the schema graph has no stable order. Reads
+  of one unchanged schema return its classes in an order that changes (19 orders in 50 reads on
+  12.0.8, 12.0.9 and 12.1.0-rc6; one on 12.0.7), so paging it with `skip` and `count` can miss
+  classes. Instance documents kept their order. The hub reads the schema in one request, never in
+  pages, and `normalizeSchema` sorts the entries, so `GET /schema` and the export are the same at
+  every read of a commit. 12.1.0-rc6 also leaves out the `@max_cardinality: "inf"` of check AE5.
 - *Verified (2026-10-20, check AC, for ADR-0062):* the document API's `DELETE` is refused with
   400 `api:SchemaCheckFailure` while another document references the target; otherwise it answers
   204 and is a commit carrying the given author and message, after which the document is gone
