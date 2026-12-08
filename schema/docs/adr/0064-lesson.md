@@ -14,6 +14,12 @@ mechanism is unchanged, and ADR-0003 (junction naming). Breaking for stored data
 of a class name; at demonstration scale a reload (`load_schema.js --clear-instances`, then
 the seed).
 
+> **Note (2026-12-08):** ADR-0084 (accepted, not yet built) describes how this change was made
+> and makes it the rule: a breaking change is a dated revision marked as breaking. When that is
+> built, this revision, `2026-10-22`, is the first boundary, and a request naming an earlier
+> one is refused. For a store with work to keep, the route under Platform checks is now the
+> fallback, since it loses history; the first route is a migration in place (decision 4).
+
 ## Context
 
 The schema has held an `ActivityGroup` since ADR-0005: "a reusable, named collection of
@@ -77,6 +83,9 @@ rename is operator work through the adapter's operator-side methods (ADR-0031 de
 ADR-0062): export at a commit, rewrite the three `@type` values and the two field names in the
 documents, load the new schema into an empty branch, post the documents. No migration route is
 added to the API.
+
+> **Later change (2026-12-08):** for a store with real data this route is the fallback. See the
+> note of this date under Status.
 
 ## Consequences
 

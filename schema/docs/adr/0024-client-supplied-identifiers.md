@@ -16,6 +16,10 @@ decision 4 is constraint 12 (409 `type_conflict`). **Open:** the lossless-write 
 §Consequences (research candidate ADR-0035) was not implemented in Phase 3 and no phase of
 `docs/development-plan.md` currently owns it.
 
+**Note 2026-12-08:** ADR-0084 decision 3 (accepted, not yet built) closes that open item. On a
+replace, the hub keeps a field added after the revision the request names; a request naming the
+current revision, or none, removes a field by omitting it.
+
 **Note 2026-10-20:** ADR-0062 (Proposed) says what decision 5's "administrative operation outside
 the plugin API" is: an operator surface outside `/api/v1`, with store credentials, that deletes a
 document as a commit and never rewrites history.
@@ -117,6 +121,10 @@ overflowed by a sequence all broke downstream references silently.
   > **Later change (2026-10-08):** not done. Phase 3's write path shipped without carrying
   > forward unseen fields, and candidate ADR-0035 was not written. The hazard is open; no phase
   > currently owns it.
+  >
+  > **Later change (2026-12-08):** owned by ADR-0084 decision 3, accepted and not yet built. The
+  > revision a request names (ADR-0059) is the "declared schema version": the hub keeps a field
+  > added after it when the body omits it. Candidate ADR-0035 is taken up there.
 
 - The hub's 409 check costs one read per write. Acceptable; it also serves the type-mismatch and
   optimistic-concurrency checks Phase 2 and 3 add.

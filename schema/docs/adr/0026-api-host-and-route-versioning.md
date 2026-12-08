@@ -26,6 +26,10 @@ change of 2026-10-21). Every route is still under `/api/v1`, served from one add
 the same route code" is the workspace hub, the same application in a second role on a person's own
 machine, serving the same `/api/v1` on loopback and pushing to a remote hub through its API.
 
+**Decision 2 amended by ADR-0084** (accepted 2026-12-08, not yet built): the prefix is the
+boundary for the interface's own conventions, not for a breaking change of shape, which is a
+dated revision marked as breaking.
+
 ## Context
 
 `PROJECT_CONTEXT.md` lists "Separate API service (not Next.js API routes in CoQui)" among the
@@ -60,6 +64,11 @@ not follow is that the boundary must be a separate process today. The boundary i
 2. **All new routes are mounted under a versioned prefix, `/api/v1/`.** The generic document API,
    branch, history, diff, user and intelligence routes the plan describes all land there. The
    version segment is part of the contract a client depends on; the host serving it is not.
+
+   > **Later change (2026-12-08):** amended by ADR-0084 decision 2. The prefix changes only if
+   > the interface's own conventions change (the envelope, `ETag` and `If-Match`, how errors
+   > are shaped). A breaking change of shape is a dated revision marked as breaking, from which
+   > the hub stops serving the revisions before it.
 
 3. **The existing unversioned routes** (`/api/courses`, `/api/coverage/:moduleId` and the rest)
    are legacy. They are kept working until Phase 3 retires or aliases them, and no client should be
@@ -103,6 +112,8 @@ not follow is that the boundary must be a separate process today. The boundary i
   > revisions and named capabilities declared per request in `Armature-Version` and
   > `Armature-Capabilities` headers, a discovery route, and no handshake. The prefix keeps the
   > meaning decision 2 gives it: the boundary for a breaking shape change.
+  >
+  > **Later change (2026-12-08):** no longer so. See the note of this date under decision 2.
 - Route handlers must not depend on Next.js-only features in ways that would make extraction
   costly. Handlers take a request and return a response; TerminusDB access goes through `app/lib/`.
   A future extraction lifts `app/lib/` and the handlers together.

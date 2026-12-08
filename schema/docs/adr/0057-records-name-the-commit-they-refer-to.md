@@ -36,6 +36,13 @@ source (`producedBy` or `derivedFrom`, or an `externalRef`), so the state `asOf`
 record can be traced from. The seed's third commit carries a dataset and three metrics whose `asOf`
 is the seed's first commit.
 
+**Note 2026-12-08:** ADR-0084 decision 5 (accepted, not yet built) says what a pin means after a
+breaking change of schema. The commit still exists, so the pin stays valid. Constraint 13 checks
+a supplied `asOf` under the identifier its subject had at that commit, found through the
+breaking revision's rename table. A document read at `ref=<asOf>` comes back as stored. Decision
+4's "ordinary reads" holds for document reads only: a computed read at a commit from before the
+boundary is refused, 422 `ref_predates_revision`.
+
 ## Context
 
 A `LearningDataset` records that an `Assessment` was administered to a cohort, and a

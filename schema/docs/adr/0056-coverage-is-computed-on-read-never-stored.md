@@ -106,6 +106,12 @@ declarations the same way, which replaces the list filter the stored field used 
 Because every read is at a ref (ADR-0025 decision 3), coverage at any past commit is the same
 read with `ref=`. Nothing is stored and nothing goes stale.
 
+> **Later change (2026-12-08):** ADR-0084 decision 5 (accepted, not yet built) limits "any past
+> commit". A computed read at a commit from before a breaking revision is refused, 422
+> `ref_predates_revision`, since the hub keeps no earlier readers. Coverage as a cohort met it
+> is therefore not available for an administration from before such a boundary; what replaces
+> it is decided when an instance holds one.
+
 ### 3. The write pipeline and the merge route know nothing about coverage
 
 The pre-commit recompute, its trigger rules and the merge-route recompute are removed. A write

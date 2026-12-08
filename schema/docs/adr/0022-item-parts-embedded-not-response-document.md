@@ -17,6 +17,10 @@ store (`load_schema.js --clear-instances` then `seed_data.js`); a deployment hol
 use the store's migration endpoint (`DeleteClass`, `CreateClassProperty`, `CastClassProperty`, with
 `dry_run`) instead.
 
+**Note 2026-12-08:** ADR-0084 decision 4 (accepted) makes that the rule for a store with work to
+keep: the store's migration operations, in place, as operator work, with a script for what they
+cannot express. No platform check has yet run them over a class that has instances.
+
 Amends ADR-0002 (item parts are embedded subdocuments, the one exception to references rather than
 ownership; with ADR-0033) and ADR-0004 and ADR-0014 (their `Response` lines are struck).
 **Supersedes ADR-0016 in part, corrected 2026-10-08:** only ADR-0016's `Response`-specific points
