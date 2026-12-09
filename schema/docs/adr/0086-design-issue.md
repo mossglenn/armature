@@ -144,9 +144,16 @@ The store's own operations (ADR-0084 decision 4): `MoveClass` for the class and 
 `MoveClassProperty` for the field, in the release's one migration of `main`, on a pinned TerminusDB on which
 check AY6a passes (ADR-0084, later change 2). `DesignIssue.subject` is a `Set` with a minimum and no
 maximum, which on 12.0.7 stops every migration (check AY4); the release's sequence already handles the
-three such fields. Two facts this rests on are not yet checked: that `MoveClass` renames an enum with
-instances present, and that `MoveClassProperty` renames a required string field with instances present
-(check BA, under Verification).
+three such fields.
+
+Check BA (2026-12-09, on 12.0.7) found the class and the field rename as planned: `MoveClassProperty`
+renames the required text field (BA2), and the class and the field go in one migration with an attestation's
+key set to `Random` and back around the move (BA4). The enum does not: `MoveClass` of an enum a field is
+typed to is refused, though the dry run says it would land (BA1), and a cast between enums loses every
+value. On 12.0.7 the enum is renamed in four commits, with the values copied by a write (BA3), which is
+ADR-0084 decision 4's second route, a script through the adapter's operator-side methods. Since the first
+migration of kept data waits for 12.1.0 (ADR-0084, later change 2), BA1 is run again there: if it passes,
+the enum is renamed by `MoveClass` in the release's one migration, and the four commits are not needed.
 
 ### 7. What a client must change
 
@@ -200,10 +207,14 @@ The draft's three open questions, each settled the same day; the decisions above
 
 ## Verification
 
-**Check BA, owed before the build** (`scripts/platform_checks.js`, in the migration database AY uses): on
-the pinned release, `MoveClass` renames an enum while documents hold its values, and they read back under
-the new enum; `MoveClassProperty` renames a required string field while documents hold it; both inside the
-sequence AY6 found for 12.0.7, and in one migration on a release where AY6a passes.
+**Check BA, run 2026-12-09 on 12.0.7** (`scripts/platform_checks.js`, in the migration database AY uses;
+the facts in `docs/development-plan.md` §9, "The renames of ADR-0086"). As specified before it ran: on the
+pinned release, `MoveClass` renames an enum while documents hold its values, and they read back under the
+new enum; `MoveClassProperty` renames a required string field while documents hold it; both inside the
+sequence AY6 found for 12.0.7, and in one migration on a release where AY6a passes. What it showed: the
+field renames (BA2), and with the class in one migration (BA4); the enum's `MoveClass` is refused on 12.0.7
+(BA1), and a four-commit route with a copying write renames it (BA3). Owed: BA1 on 12.1.0, before the
+release's migration is written (decision 6).
 
 **Tests the build would add:** a design issue written, listed and read under the new names, and the old
 type refused as unknown; each of the three refusals carrying `problems` and no `issues`; constraint 11 on
