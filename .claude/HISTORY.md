@@ -6,6 +6,49 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-08, later (the proposed ADRs revised and ADR-0085 proposed; PR #226)
+
+**Where things stood at the close.** **Phase 8, 2026-12-08, later; `main` at `380d715`, client revision 2026-12-01.** Step 2 of the ADR review's order of work is done (PR #226): ADR-0071 and ADR-0076 to ADR-0083 are revised by Amos's eleven decisions of the day, and ADR-0085 (how a record ends) is proposed; all nine are still Proposed, the core (0076, 0077, 0079, 0080, 0082, 0085) to go in one breaking release, ADR-0071 with ADR-0081 and ADR-0083 after it, each additive. ADR-0084 is accepted and not built; the pin stays at 12.0.7 until TerminusDB 12.1.0 is released. CI is green on `main`. **Next: ADR-0071's platform checks AR and AS, as soon as possible (Amos); then ADR-0083's check, judged by Amos; a reply from the A4L team comes first when it arrives.**
+
+### Done
+
+- **PR #226** (six commits, rebase-merged as `5248883` to `380d715`): ADR-0085 proposed; ADR-0076, 0077, 0079, 0080 and 0082 revised; ADR-0071 and ADR-0081 revised; ADR-0083's check made a condition of acceptance; the index (rows, ADR-0085's row, "Annotated by" and "Overtaken by" defined); the review's banner, and the README, demo coverage, the candidate list and the Crosswalk plan no longer naming `ExternalAlignment` as current.
+- The review's findings taken up: G1-01, G3-01, G7-02, G7-04 to G7-39, and G1-05, G1-06, G3-13, G3-14, G3-29, G4-10, G4-13, G5-08 to G5-10, G5-20, G6-30; question 5 (G2-16, G7-18, G1-24) by ADR-0085. Left: checks AR and AS (G7-08), ADR-0083's check (G7-24), ADR-0075's old name and spelling (G7-32, kept as written).
+
+### Session notes
+
+- Amos asked to be guided through the decisions the revision needed; eleven, in four rounds, ten answered in conversation and decision 8 the next turn.
+- Amos's questions on a moved module (what becomes of records that named it, and whether tools must ignore an ended mark the hub does not enforce) led to ADR-0085, and to the hub, not each tool, leaving ended records out.
+- Found beyond the review: ADR-0080 as drafted would have made a module impossible to move; `retrievedAt` would have made nearly every double citation of a standard a merge conflict; today's course-form coverage had no replacement; folding three classes into `Unit` could collide identifiers in a migration.
+- Edits were made by small scripts that refuse to save on any text that does not match exactly once; every one saved on its first run.
+
+### Facts from 2026-12-08, later, worth keeping
+
+- `ExternalSystem` holds CASE, QTI, xAPI, LTI and Other, no CTDL; the hub-filled fields an insert conflict sets aside are `createdBy` and `asOf` (`insertConflicts.ts`). Home: ADR-0071 decision 12.
+- Of the first four designs written out by hand, only one names outside standards from a unit; the clerkship relates its objectives to them. Home: ADR-0071 decision 5.
+- The vocabulary's term `coverage-level` is named "level"; renaming it "degree of coverage" belongs to the build's pull request. Home: ADR-0080 decision 9.
+
+### Moved from SESSION.md
+
+- To keep it within its budget, the example under the rule "a header the contract already promised is a fix, not a revision" (2026-10-23), whose rule is in CLAUDE.md: history responses carried no ETag against api.md's rule that every read names its commit; they now carry the head, with no `client-changes.md` entry and no `REVISIONS` bump. A client that read `history().commit` as undefined now gets the head.
+
+### Decisions taken
+
+All Amos's, on 2026-12-08; every record stays Proposed.
+
+- **1 and 2:** things carry `Draft`, `Accepted` or `Ended`, links are ended or not; the hub acts on `Ended` alone and leaves ended records out unless asked; nothing cascades; `ExternalTarget` has no state. Home: ADR-0085.
+- **3:** no one uses Armature in production, so every breaking change goes in one release with no backward compatibility; recreate and reseed. Home: ADR-0080 decision 9.
+- **4A:** `ExternalTarget` keyed by `(framework, identifier)`; a merge sets `retrievedAt` aside; telling the second designer that a citation exists is open. Home: ADR-0071 decision 12 and its Open list.
+- **5A:** `Proposed` is suggested and not claimed, `Active` claimed, `Retired` renamed `Ended`; anyone who may write to the branch moves them; coverage reports how many are `Proposed`. Home: ADR-0071 decision 6.
+- **6A, 7A:** coverage answers for each unit inside, and a unit that took nothing on is reported as that; "declared", "taken on" and "taken on inside" told apart, with a list for targets declined and still reached. Home: ADR-0079 decisions 2, 3, 4 and 7.
+- **8A:** `PrerequisiteRecord.objective` becomes `target`. Home: ADR-0076 decision 4.
+- **9B:** `Unit` keeps `level`; the vocabulary's coverage term becomes "degree of coverage". Home: ADR-0080 decision 9.
+- **10A:** `assessedHere` dropped until a second design needs it. Home: ADR-0077 decision 7.
+- **11A:** ADR-0083's check is a condition of acceptance, with Amos as the reader. Home: ADR-0083, Verification.
+- **ADR-0071's checks AR and AS to be written and run as soon as possible.** Home: ADR-0071, Verification; SESSION.md item 41.
+
+---
+
 ## 2026-12-08 (the ADR review landed, the update gate fixed, ADR-0084's platform checks, TerminusDB 12.1.0-rc6 tried; PRs #222 to #225)
 
 **Where things stood at the close.** **Phase 8, 2026-12-08; `main` at `3cdc89d`, client revision 2026-12-01.** The review of all 63 ADRs is in `docs/armature-adr-review-2026-12-08.md`; ADR-0084 (how a breaking change is made) is accepted, revised the same day for platform checks AY and AZ, and not built; ADR-0076 to ADR-0083 are proposed and not ready to accept as drafted (PRs #222, #224). A workspace's update from its parent is no longer gated (PR #223). TerminusDB 12.1.0-rc3 and rc6 fix the data-version race; the pin stays at 12.0.7 until 12.1.0 is released (PR #225). CI is green on `main`. **Next: Amos's choice, the proposed ADRs' revision (item 53) among the rest; a reply from the A4L team comes first when it arrives.**
