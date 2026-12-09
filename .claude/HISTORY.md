@@ -6,6 +6,44 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-09 (ADR-0071's checks AR and AS, ADR-0083's check failed, ADR-0086 proposed, check BA; PRs #227, #228)
+
+**Where things stood at the close.** **Phase 8, 2026-12-09; `main` at `e9961d8`, client revision 2026-12-01.** ADR-0071's checks AR and AS are written and run, all six pass (PR #227). ADR-0083's check failed (Amos): a cause in the workplace and a defect in the design read alike as findings; a cause will not be a finding, and whether it gets a class of its own or is the first kind of a wider design-evidence record (B or C, C expected) is open (ADR-0083, Status). ADR-0086 is proposed: `DesignFinding` becomes `DesignIssue` (`IssueStatus`, text field `issue`) and a refusal's `issues` become `problems`, in the core breaking release; check BA shows the enum's rename needs 12.1.0 or a copying write (PR #228). The core (0076, 0077, 0079, 0080, 0082, 0085, 0086) is still Proposed; ADR-0084 is accepted and not built; the pin stays at 12.0.7 until 12.1.0 is released. CI is green on `main`. **Next: restate what settles ADR-0083's B or C, then the core's open questions for acceptance (item 53); a reply from the A4L team comes first when it arrives.**
+
+### Done
+
+- **PR #227** (eight commits, rebase-merged as `ec4e0b9` to `b252a0c`): check AR in `intelligence.test.ts` (an alignment held as an `ExternalRef`: one ref reads `Current` with a claim and an endorsement, a second makes both `Stale`; `externalRefs` filters refused 400 `unknown_field`); check AS in `scripts/platform_checks.js` (prototype `ExternalTarget` and `TargetAlignment`: Hash ids by check AI's formula in six URI cases, a template filter on a required string, staleness of a target's text and of an alignment); ADR-0071's Context, decision 7 and Verification, its index row and `docs/development-plan.md` §9. ADR-0083's check recorded as failed (its Status, open question 2's note, Verification), the record retitled "What Answered a Design Issue". Every "issue #n" made "GitHub issue #n" in 27 files. ADR-0086 proposed and added to ADR-0080 decision 9's release; the review's banner says G7-08 is done and G7-24 failed.
+- **PR #228:** check BA (ADR-0086's renames on 12.0.7) in `scripts/platform_checks.js`, recorded in ADR-0086's decision 6 and Verification, the index and `docs/development-plan.md` §9.
+- `CLAUDE.md`: the `DesignFinding` row names ADR-0086, the "GitHub issue #n" rule joins "Documents and records", and dates of building that `HISTORY.md` holds are left to it.
+
+### Session notes
+
+- Amos asked for AR and AS first, as decided the session before. AR tests the hub, so it went to the contract suite rather than the store-only platform checks (ADR-0071, Verification).
+- ADR-0083's check: Claude loaded the action map's five diagnosed causes beside six ordinary findings in a scratch store (one author, no category words, hub-minted ids; the scratch encoding stays out of the repository, its source being under copyright), and Amos read the graph. Amos judged it a fail: the two are very different artifacts treated alike, the `finding` text is no safe way to tell them apart, "finding" is a poor name for flaws in a design, and may be too narrow for the evidence other design approaches need.
+- Amos chose `DesignIssue` for its kinship with issues in Git hosting, which made every bare "issue" in the repository ambiguous; issue numbers became "GitHub issue #n", and the refusals' `issues` field becomes `problems`.
+- Check BA found the enum's rename cannot be one store operation on 12.0.7, nor a cast: a four-commit route with a copying write works.
+- Found at the close, not fixed: ADR-0083's Status names the i-JAC case as the second design that would settle B or C, but `trial-encoding-round-five.md` encoded it on 2026-12-07 and it has no diagnosed causes (SESSION.md item 53).
+
+### Facts from 2026-12-09 worth keeping
+
+- On 12.0.7 `MoveClass` is refused for an enum a field is typed to, and its dry run reports 200; `CastClassProperty` between enums, or from an enum to `xsd:string`, loses the values; a migration's `CreateClass` takes `class_document`; making a field required inside a migration fails, a schema write does it. Home: `docs/development-plan.md` §9, "The renames of ADR-0086".
+- The `header` resolver cannot register a scratch store's first person (no display name); the first administrator is written to the store directly, as `seed_data.js` does. No home; it matters only for a scratch store.
+- An alignment held as an `ExternalRef` goes `Stale` when a second ref is added to its subject, since staleness compares the whole subject. Home: ADR-0071, Context and decision 7.
+
+### Moved from SESSION.md
+
+- To keep it within its budget, Active Decisions' six pointers to the choices of 2026-11-22, late, to 2026-12-01, evening, became one; each choice stays under its entry's "Decisions taken" here.
+
+### Decisions taken
+
+All Amos's, on 2026-12-09; every record stays Proposed.
+
+- **ADR-0083's check fails.** A cause is not written as a finding; a class of its own (B) or the first kind of a wider design-evidence record (C, expected) is left open; it stays one record, decision 1 revised when settled. Home: ADR-0083, Status and Verification.
+- **`DesignFinding` becomes `DesignIssue`**, `FindingStatus` `IssueStatus`, the text field `issue`; "design issue" always in full; the refusals' `issues` become `problems`; ADR-0083 retitled now; the rename joins the core breaking release. Home: ADR-0086, decisions and "Settled"; ADR-0080 decision 9.
+- **An issue on GitHub is cited as "GitHub issue #n".** Home: CLAUDE.md, "Documents and records".
+
+---
+
 ## 2026-12-08, later (the proposed ADRs revised and ADR-0085 proposed; PR #226)
 
 **Where things stood at the close.** **Phase 8, 2026-12-08, later; `main` at `380d715`, client revision 2026-12-01.** Step 2 of the ADR review's order of work is done (PR #226): ADR-0071 and ADR-0076 to ADR-0083 are revised by Amos's eleven decisions of the day, and ADR-0085 (how a record ends) is proposed; all nine are still Proposed, the core (0076, 0077, 0079, 0080, 0082, 0085) to go in one breaking release, ADR-0071 with ADR-0081 and ADR-0083 after it, each additive. ADR-0084 is accepted and not built; the pin stays at 12.0.7 until TerminusDB 12.1.0 is released. CI is green on `main`. **Next: ADR-0071's platform checks AR and AS, as soon as possible (Amos); then ADR-0083's check, judged by Amos; a reply from the A4L team comes first when it arrives.**
