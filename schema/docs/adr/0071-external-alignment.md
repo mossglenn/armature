@@ -128,8 +128,8 @@ alignment claims, the embedded shape fails in three places:
    name the objective as its subject. The staleness read compares the whole subject at `asOf` and at
    the ref (ADR-0028 decision 7), and ADR-0030 decision 4 showed that the comparison sees changes
    inside nested subdocuments. Adding a second alignment to LO-3 therefore makes every earlier
-   verdict on LO-3 `Stale`, for every alignment it carries. Check AR (Verification), still to be written,
-   is to demonstrate it.
+   verdict on LO-3 `Stale`, for every alignment it carries. Check AR1 (Verification, run 2026-12-09)
+   demonstrates it.
 2. **No reverse lookup.** "Which objectives align with item X" is a filter on an embedded part,
    which the list route refuses (`docs/api.md`: "A filter ... on an embedded part: 400
    `unknown_field`"). A client would read every objective at the ref and scan.
@@ -333,7 +333,7 @@ An SME's verdict on an alignment is an `Attestation` whose `subject` is the `Tar
 Since the record is the claim, a claimless endorsement (ADR-0028 decision 2) is enough; a tool may
 add a `claimRef` when the verdict is about one aspect, such as the relation. Staleness is ADR-0028
 decision 7's read with no change: the judged state is the alignment's, so adding another alignment
-to the same subject stales nothing (check AS3, to be written).
+to the same subject stales nothing (check AS3).
 
 **A change to the subject or to the outside target does not by itself stale a verdict on their
 alignment**, because both are references from the alignment, not parts of it. A change in the
@@ -555,9 +555,14 @@ Conventions, not checked: the subject is the finer of two held targets (decision
 
 ## Verification
 
-To be written and run before acceptance, as checks in `scripts/platform_checks.js`, and as soon as
-possible (Amos, 2026-12-08), since decision 12's key and the staleness argument rest on them. None
-exists as of 2026-12-08.
+Run before acceptance, as soon as possible (Amos, 2026-12-08), since decision 12's key and the
+staleness argument rest on them; written and run on 2026-12-09 against the pinned 12.0.7, and all six
+pass. AR is the hub's behavior today, so it is in the contract suite (`app/lib/api/intelligence.test.ts`,
+"check AR"), not in `scripts/platform_checks.js`, which talks to the store alone. AS is in that script,
+on prototypes of decisions 1 and 12's classes in its scratch database; since the hub's staleness read
+cannot run on classes the schema lacks, AS3 and AS4 apply its rule (the subject read at `asOf` and at the
+head, in canonical form with every `@id` dropped) to the store's reads. What each showed is in
+`docs/development-plan.md` §9, "Target alignment".
 
 | Check | What it must show |
 |---|---|
