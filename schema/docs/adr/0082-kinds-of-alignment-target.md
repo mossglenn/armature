@@ -11,8 +11,8 @@
 > list of kinds the schema knows. A kind gets a class of its own only when it gains a field no
 > other kind has, or when another record needs a reference that only it may fill. Topics and
 > actions are the first kinds the schema knows. Whether the knowledge component earns a class is
-> decided in the knowledge-components plan. Proposed; six open questions. (ADR stands for
-> Architecture Decision Record.)
+> decided in the knowledge-components plan. Proposed, and revised on 8 December; six open questions.
+> (ADR stands for Architecture Decision Record.)
 
 ## Status
 
@@ -24,8 +24,18 @@ it. The documents cited here by file name alone are the dated snapshots in
 
 It settles decision 7 of ADR-0076 and names the home that record's decision 5 left unnamed. It
 is drafted with ADR-0083 (a diagnosed cause is a finding). ADR-0076, ADR-0077, ADR-0079 and
-ADR-0071, all Proposed, are revised to point at it. It annotates no accepted record. The class
+ADR-0071, all Proposed, are revised to point at it. The class
 it adds takes the category ADR-0076 gives an alignment target (that record's open question 1).
+
+**Revised (2026-12-08), after the review of that date** (`docs/armature-adr-review-2026-12-08.md`)
+**and by Amos's decisions that day.** A generic target has a state (ADR-0085). Decision 2 says that the
+hub does nothing by kind but filter. Verification counts the departures from the tested shape in full
+and says what would reopen decision 1.
+
+It is built in one breaking release with ADR-0076, ADR-0077, ADR-0079, ADR-0080 and ADR-0085 (ADR-0080
+decision 9), though what it adds is additive. On acceptance it would annotate ADR-0010, whose section
+on knowledge components left them "not modeled until the use case is concrete": decision 6 says where
+that is decided, and that a class is one possible answer.
 
 ## Context
 
@@ -102,7 +112,8 @@ Ownership stays a class boundary. A target owned elsewhere is an `ExternalTarget
   "@key": { "@type": "Random" },
   "@metadata": { "armature": { "category": "artifact" } },
   "kind": { "@type": "Optional", "@class": "TargetKind" },
-  "kindName": { "@type": "Optional", "@class": "xsd:string" }
+  "kindName": { "@type": "Optional", "@class": "xsd:string" },
+  "state": { "@type": "Optional", "@class": "DesignState" }
 }
 
 "TargetKind": ["Topic", "Action"]
@@ -115,11 +126,14 @@ inherited `label` and `description` carry what it says.
   "behavior", "big idea". Free text (ADR-0010).
 - `kind` is the nearest kind the schema knows. It is optional. A target that fits none carries
   none, and nothing is refused for that.
+- `state` says whether the target is a draft, accepted or ended (ADR-0085). A topic can so be held as a
+  placeholder, as a draft objective is (ADR-0011), and dropped without being deleted.
 
 `kind` exists for readers that are not the designer, as a unit's `level` does (ADR-0080
 decision 2). A tool for action maps finds the actions whether a design calls them behaviors or
 tasks, and a coverage read can be narrowed to topics (ADR-0079 decision 3). A designer sees
-`kindName`.
+`kindName`. The hub filters by `kind` and groups by it, and does nothing else: no rule, default or
+figure depends on it. A rule that did would be a decision record of its own.
 
 | A target in a design | `kind` | `kindName` |
 |---|---|---|
@@ -132,9 +146,10 @@ tasks, and a coverage read can be narrowed to topics (ADR-0079 decision 3). A de
 `LearningObjective` stays a class (ADR-0076 decision 2). A kind moves from a value to a class
 when either of these holds:
 
-- it carries a field no other kind carries, as the objective carries `bloomsLevel`, `state` and
+- it carries a field no other kind carries, as the objective carries `bloomsLevel` and
   `generatedBy`; or
-- another record needs a reference that only this kind may fill.
+- another record needs a reference that only this kind may fill, which is the test ADR-0017 used for
+  when a type is worth having.
 
 Being common, being computed over, or having a tool of its own is not the test. Each such move
 is a decision record of its own.
@@ -188,7 +203,8 @@ reference of its own, which decision 3 would then judge.
 A cause found by analysis (something in the work environment, a missing skill, a consequence
 nobody sees) has an identity, a source and a history, and work is built to answer it. But an
 activity built to answer a cause is still aimed at the action the cause blocks, and no unit
-takes a cause on. It is a finding, and ADR-0083 gives a finding the link it lacked. ADR-0076
+takes a cause on. So it is not a target, whatever else it is. ADR-0083 proposes that it is a finding
+and gives a finding the link it lacked; the check that record asks for has not been run. ADR-0076
 decision 6 is reworded to say that identity is necessary and not sufficient.
 
 ### 9. Sets of targets are not typed by authority, and no set is a record yet
@@ -197,8 +213,8 @@ With decision 1, the three classes of set fall with the three families. What is 
 a set of the design's own targets is a record at all. Most are already something else:
 
 - what a unit takes on is its declarations (ADR-0077), at any level (ADR-0080);
-- an outside set is the `framework` named on its outside targets, with the manifest ADR-0071
-  decision 10 describes;
+- an outside set is the `framework` named on its outside targets. A manifest of what else that
+  framework holds is undecided, and is in ADR-0071's Open list;
 - a skill model is the mappings at a commit, until two must be held together
   (`docs/knowledge-components-plan.md`, stage 9).
 
@@ -212,8 +228,8 @@ No record is added here (open question 5).
 - **The vocabulary.** "Generic target" and the kinds enter `docs/naming-vocabulary.md` §12 and
   `packages/vocabulary/vocabulary.json` in the pull request that builds this record (ADR-0073).
   People meet a target by its kind, so the class name is mostly for developers.
-- **The contract.** One class and one enum arrive with ADR-0076's build, in the same dated
-  entry in `docs/client-changes.md` and the same revision.
+- **The contract.** One class and one enum arrive in the release ADR-0080 decision 9 describes, in
+  the same dated entry in `docs/client-changes.md` and the same revision.
 
 ## Alternatives considered
 
@@ -242,8 +258,9 @@ No record is added here (open question 5).
    pairs with `ExternalTarget` but also describes an objective; `Target`, plain as `Unit` is,
    but one word from the parent's short form (ADR-0076 open question 3).
 2. **The values of `TargetKind`.** *Recommendation:* the two, added to when a reader needs to
-   find a kind across designs. Seen and waiting: essential question and understanding (the unit
-   of 18 sessions), and goal (the published action map).
+   find a kind across designs. Seen and waiting: essential question (the unit of 18 sessions) and
+   goal (the published action map). An enduring understanding is not waiting: by question 6's line
+   it is a `LearningObjective`.
 3. **Whether a generic target names the need that generated it,** as an objective does with
    `generatedBy` (ADR-0076 open question 5, moved here). The action-map example derives each of
    its five actions from a measured goal; the published case has no need behind its goal.
@@ -275,10 +292,18 @@ No record is added here (open question 5).
 | Tutor: the skill model must be both a domain model and a reference framework | Met, on the reading in which a course adopts the content |
 | Action map: goals, actions and diagnosed causes must sit in one set and be handled differently | Not met, in the example or in the published case |
 
-By the rule as written, the result is one type with kind fields. This record adopts that shape
-with three departures, each of which the rounds produced: the basis field is dropped, an outside
-target carries no kind for now (open question 4), and a kind may later earn a class
-(decision 3).
+By the rule as written, the result is one type with kind fields. This record is nearer to that shape
+than to the families and does not adopt it whole, as ADR-0076's note on its decision 7 says. It departs
+in five places:
+
+1. the basis field is dropped;
+2. an outside target carries no kind for now (open question 4);
+3. a kind may later earn a class (decision 3);
+4. the objective keeps its class and is not a kind among the others;
+5. no set of targets is a record (decision 9).
+
+The rounds produced the first three. The fourth is ADR-0076 decision 2, and the fifth follows from what
+other records already hold.
 
 **Limits.**
 
@@ -289,8 +314,13 @@ target carries no kind for now (open question 4), and a kind may later earn a cl
 - A move from a kind to a class (decision 4) has not been made.
 - Everything was on paper. Nothing was written to a store.
 
-**What would reopen it.** A design in which two kinds held as generic targets must be handled
-differently by the hub, in a way a check of `kind` in the invariants engine cannot express.
+**What would reopen it.**
+
+- *Decision 1,* that authority is never the type: a skill model fitted from data whose components
+  cannot be held beside asserted ones without the hub telling them apart. Stage 1 of the
+  knowledge-components plan is where that would show.
+- *Decision 2,* the one class: a design in which two kinds held as generic targets must be handled
+  differently by the hub, in a way a check of `kind` in the invariants engine cannot express.
 
 **Further tests.** No further paper round is planned for this record. The knowledge component
 is tested by stage 1 of the knowledge-components plan, on a store.
@@ -330,7 +360,9 @@ is what ADR-0076 already relies on for `LearningObjective`.
 
 ## Related
 
-- ADR-0010 — a term beside free text first, structure when use shows it
+- ADR-0010 — a term beside free text first, structure when use shows it; annotated on acceptance
+- ADR-0011 — a placeholder for a prerequisite not yet written
+- ADR-0017 — when a type is worth having
 - ADR-0024, ADR-0062 — identifiers belong to one class; repairs are operator work
 - ADR-0028, ADR-0058 — attestations and metrics, which carry what is known about a target
 - ADR-0071 (revised) — targets owned elsewhere, and alignments between targets
@@ -338,6 +370,7 @@ is what ADR-0076 already relies on for `LearningObjective`.
 - ADR-0076 — the parent type; this record settles its decision 7
 - ADR-0077, ADR-0079 — declarations and coverage, revised to point here
 - ADR-0080, ADR-0081 — units at every level, and what relates two levels of targets
-- ADR-0083 — a diagnosed cause is a finding
+- ADR-0083 — a diagnosed cause as a finding
+- ADR-0085 — the state of a target, and how one ends
 - `docs/knowledge-components-plan.md` — where the knowledge component is decided
 - `trial-encoding-round-three.md`, `-round-four.md`, `-round-five.md` — the three rounds

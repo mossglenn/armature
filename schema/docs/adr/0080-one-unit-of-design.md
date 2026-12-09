@@ -9,9 +9,11 @@
 > four standard levels it is nearest to, so that a tool or an export can still find "the module".
 > A unit is placed in another by a link, since designs reuse lessons and share courses. What a
 > unit takes on stays as ADR-0077 drafted it; with units nested freely, the scope of one level
-> can be read against the scope of the level above (ADR-0079, ADR-0081). Proposed on 7 December
-> 2026 at Amos's suggestion; seven open questions. It would replace ADR-0078 and the classes
-> `Course`, `Module` and `Lesson`. (ADR stands for Architecture Decision Record.)
+> can be read against the scope of the level above (ADR-0079, ADR-0081). This is a breaking change:
+> every tool that names a course, a module or a lesson has to change. Proposed on 7 December
+> 2026 at Amos's suggestion and revised the next day; seven open questions. It would replace
+> ADR-0078 and the classes `Course`, `Module` and `Lesson`. (ADR stands for Architecture Decision
+> Record.)
 
 ## Status
 
@@ -22,13 +24,25 @@ and was written before either source was opened. No schema change, route or clie
 been made; nothing is built on it. The documents cited here by file name alone are in
 `docs/research/alignment-targets/`.
 
+**Revised (2026-12-08), after the review of that date** (`docs/armature-adr-review-2026-12-08.md`)
+**and by Amos's decisions that day.** A unit and its links can end (ADR-0085), without which a unit
+could be placed and never moved. Decision 6 gives every numbered constraint its fate, decision 9
+follows ADR-0084 and says that the core is one release, and decision 10 says what becomes of the
+other reads that took a module. `level` keeps its name, and the vocabulary's word for coverage
+changes instead.
+
 On acceptance it would:
 
 - replace ADR-0078 (Proposed; marked overtaken), whose `Program` becomes a unit;
-- supersede in part ADR-0064 (the class `Lesson`, its two junctions, and constraint 6, that
-  lessons are flat) and ADR-0005 (one sequence namespace per module becomes one per unit);
-- annotate ADR-0004 (`Module.course` and `Assessment.module`) and the documentation of `Course`,
-  `Module` and `Lesson` in `schema/schema.json`.
+- supersede ADR-0064 decisions 1 to 5 (the class `Lesson`, its two junctions, constraints 4 and 6,
+  and the names in the module-content response). Its decision 6 stays binding: an assessment is not
+  content in ADR-0005's sense, and coverage and formative use are untouched;
+- amend ADR-0005 (one sequence namespace per module and one per lesson become one per unit) and
+  ADR-0004 (`Module.course` becomes a link, and `Assessment.module` becomes `Assessment.unit`);
+- annotate the records whose lists and examples name what it replaces: ADR-0003, ADR-0014, ADR-0016,
+  ADR-0017, ADR-0061 and ADR-0066. One note in each says that this record is the key to the older
+  names, as ADR-0064 did for its own;
+- change the documentation of `Course`, `Module` and `Lesson` in `schema/schema.json`, which go.
 
 ADR-0077 and ADR-0079 are revised with it. ADR-0081 is drafted with it.
 
@@ -68,8 +82,8 @@ Four things follow.
 - **Levels are named locally.** Clerkship, studio, session, micro-learning.
 - **Containers are reused.** One lesson sits in two courses under two names.
 
-The schema has also grown one class per level: `Lesson` in October, `Program` proposed in
-December. And the simpler of the two candidate models of 5 December already wrote these designs
+The schema has also been growing by a class per level: `Program` was proposed in December, above
+three that exist. And the simpler of the two candidate models of 5 December already wrote these designs
 out as a unit with sub-units ("Unit HST.151; sub-units: 17 sessions").
 
 ### What changed since ADR-0078
@@ -88,13 +102,15 @@ later one design needs a fifth, three need fewer than four, and none of the name
   "@key": { "@type": "Random" },
   "@metadata": { "armature": { "category": "artifact" } },
   "level": { "@type": "Optional", "@class": "UnitLevel" },
-  "levelName": { "@type": "Optional", "@class": "xsd:string" }
+  "levelName": { "@type": "Optional", "@class": "xsd:string" },
+  "state": { "@type": "Optional", "@class": "DesignState" }
 }
 ```
 
 A unit is a named part of a design that holds other units, activities and assessments, and that
 can say what it takes on (ADR-0077). Its inherited `label` is its own name ("HST.151", "Module 3",
 "Curious conversations"). It replaces `Course`, `Module`, `Lesson` and the proposed `Program`.
+`state` says whether it is a draft, accepted or ended (ADR-0085).
 
 ### 2. A unit says what its design calls it, and may say which standard level it is nearest
 
@@ -122,7 +138,8 @@ practice across institutions needs like set beside like. A designer sees `levelN
   "unit": "Unit",
   "subunit": "Unit",
   "sequence": { "@type": "Optional", "@class": "xsd:integer" },
-  "placedAs": { "@type": "Optional", "@class": "xsd:string" }
+  "placedAs": { "@type": "Optional", "@class": "xsd:string" },
+  "state": { "@type": "Optional", "@class": "LinkState" }
 }
 ```
 
@@ -132,10 +149,17 @@ practice across institutions needs like set beside like. A designer sees `levelN
 | `subunit` | The unit placed in it |
 | `sequence` | Its order among what the containing unit holds (decision 5). Absent means unordered |
 | `placedAs` | The name the subunit goes by in this place, where that differs from its own `label` |
+| `state` | `Ended` when the subunit is no longer placed here (ADR-0085). Absent means in force |
 
 A unit may be placed in several units: a lesson two courses use, a course two programs share.
-A unit placed nowhere is the top of its design. The engine refuses a link that would make a unit
-its own ancestor, and refuses nothing else about shape.
+A unit placed nowhere is the top of its design. Moving a unit ends one link and adds another, in one
+commit; dropping a unit from the design ends the unit (ADR-0085 decision 3).
+
+The engine refuses a link that would make a unit its own ancestor, and refuses nothing else about
+shape. It is the first rule on a write that walks the graph. A cycle of prerequisites is left to the
+linter, because it is a mistake in a design that still reads. A unit inside itself has no top, no
+content that ends and no coverage, so every read that goes down through units depends on there being
+none. The rule looks only at links in force, and takes a constraint number when it is built.
 
 The link is a record and not a field on the child, because placement carries order and a local
 name, and because one child has several parents (ADR-0003's rule for when a set becomes a
@@ -151,7 +175,8 @@ relationship record).
   "@metadata": { "armature": { "category": "relationship" } },
   "unit": "Unit",
   "activity": "LearningActivity",
-  "sequence": { "@type": "Optional", "@class": "xsd:integer" }
+  "sequence": { "@type": "Optional", "@class": "xsd:integer" },
+  "state": { "@type": "Optional", "@class": "LinkState" }
 }
 ```
 
@@ -163,8 +188,10 @@ project that has no course.
 
 A unit's subunits and its activities share one sequence, as a module's lessons and activities do
 today: `SubunitLink.sequence` and `UnitActivityLink.sequence` are unique across both within a
-unit (ADR-0005, constraint 3). The rule is the same; it applies at every unit. An assessment has
-no place in that order today and gains none here.
+unit, among links in force (ADR-0005, constraint 3). The rule is the same; it applies at every unit.
+For a course that is new: `Module.sequence` was never checked, and the modules of one course will now
+each need a position of their own or none. An assessment has no place in that order today and gains
+none here.
 
 ### 6. What is replaced
 
@@ -175,10 +202,22 @@ no place in that order today and gains none here.
 | `Module.sequence` | `SubunitLink.sequence` |
 | `ModuleActivityLink`, `LessonActivityLink` | `UnitActivityLink` |
 | `Assessment.module` | `Assessment.unit` |
-| Constraint 6, lessons are flat | Withdrawn |
 
 `ActivityItemLink` and `ItemInstance` are unchanged: an activity still holds its formative
 questions and an assessment its placed ones.
+
+Every numbered constraint that names something replaced here:
+
+| Constraint | Its fate |
+|---|---|
+| 0, a reference's class | Kept. Its example, `Module.course`, goes |
+| 3, one order across a module's activities and lessons | Restated: one order across a unit's subunits and activities, among links in force |
+| 4, one order within a lesson | Folded into 3, since a lesson is a unit |
+| 6, a lesson contains no lesson | Withdrawn |
+| 7, coverage is never stored | Kept; restated by ADR-0079 decision 9, since it names `ModuleObjective` |
+| New: a unit is not its own ancestor | Numbered when built (decision 3) |
+
+Constraints 1 and 2 are ADR-0076's to state. The rest name nothing that changes.
 
 ### 7. Nothing is required of a design's shape
 
@@ -198,13 +237,58 @@ what one unit takes on can be read against what the units above it take on (ADR-
 - **The name.** ADR-0064 set "unit" aside as a name for the lesson level, because the word
   usually means a level above a module. Here it names no level. The vocabulary already defines a
   module as "a unit of a course".
-- **A collision to note.** `LearningMetric.unit` is a unit of measure. The field keeps its name.
+- **Two collisions with "unit".** `LearningMetric.unit` is a unit of measure, and `?unit=` on the
+  item-statistics read filters by it. Both keep their names. No read takes a unit of design as a
+  parameter called `unit`: coverage and content take it in the path, alignment as `scope`
+  (decision 10).
+- **The word "level".** The vocabulary holds "level" for how well one objective is covered
+  (`coverage-level`; `docs/naming-vocabulary.md` §12). Amos decided on 2026-12-08 that the unit keeps
+  the word, which is the natural one for a curriculum, and that the coverage term changes to
+  **degree of coverage**. The viewer does not show the old term, so the change is to the entry, its
+  table row and the avoided word that points at it ("verdict").
+- **The word "program".** The vocabulary avoids it on pages, where it meant the desktop app. A unit's
+  level is an allowed use, as ADR-0078 arranged.
 - **The vocabulary.** "Unit" enters `docs/naming-vocabulary.md` §12 in the pull request that
   builds this record, and "module", "lesson" and "course" become values of `level` (ADR-0073).
-- **The contract.** A breaking change, allowed by Amos's decision of 2026-12-07 that the
-  demonstration may break: four types leave, three arrive, and the module-content read and the
-  coverage routes take a unit. A dated entry in `docs/client-changes.md`, a revision in
-  `REVISIONS`, and an adapter for existing data, which is a mechanical rename.
+- **The contract.** A breaking change, made as ADR-0084 says: a dated entry in
+  `docs/client-changes.md` headed **Breaking**, and a marked revision before which nothing is served.
+- **One release.** ADR-0076, ADR-0077, ADR-0079, this record, ADR-0082 and ADR-0085 are built as one
+  breaking release (Amos, 2026-12-08: nobody uses Armature in production, so breaking changes are
+  better made all at once, with no compatibility kept). They need one another: a declaration names a
+  unit and a target, and coverage reads declarations. ADR-0071 with ADR-0081, and ADR-0083, are
+  additive and follow when each is ready. The records are accepted in the same three steps.
+- **What a client must change.** Three classes become `Unit`, and three links become two: six classes
+  leave `schema.json` and three arrive. `Module.course` and `Module.sequence` move to a link.
+  `Assessment.module` is `Assessment.unit`. The reads change as decision 10 and ADR-0079 say.
+- **The rename table** (ADR-0084 decision 6):
+
+  | Before | After |
+  |---|---|
+  | `Course`, `Module`, `Lesson` | `Unit`, with `level` set to match |
+  | `ModuleLessonLink` (`module`, `lesson`) | `SubunitLink` (`unit`, `subunit`) |
+  | `ModuleActivityLink` (`module`), `LessonActivityLink` (`lesson`) | `UnitActivityLink` (`unit`) |
+  | `Assessment.module` | `Assessment.unit` |
+  | `Module.course`, `Module.sequence` | No rename: each module's pair becomes a `SubunitLink` |
+
+- **The migration route.** None is built. No instance holds work to keep, so each database is
+  recreated and seeded again (ADR-0084 decision 4). If one ever had to be carried across, it would
+  need both of that decision's routes: the store's operations for the renames, and an operator's
+  script for `Module.course`. Three classes fold into one, so two records with the same key in
+  different classes (`Course/intro` and `Module/intro`) would collide, and the script would have to
+  look for that first.
+
+### 10. The other reads that took a module
+
+Coverage has a record (ADR-0079). The rest change as little as the unit allows:
+
+| Read | Today | Under this record |
+|---|---|---|
+| Module content | `GET /intelligence/module-content/:moduleId`, two levels, entries of kind `activity` or `lesson` | `GET /intelligence/content/:unitId`, to any depth, entries of kind `activity` or `unit`, each unit with its `level`, `levelName` and `placedAs` |
+| Alignment | `?module=`, or every objective | `?scope=<unitId>`, which takes in the units inside it, or every objective. It compares Bloom's levels, so it stays a read over objectives; `itemsWithoutObjective` becomes `itemsWithoutTarget` (ADR-0076) |
+| Trace | Starts at a module among others, and gives each record its modules as context | Starts at a unit, and gives each record the units it sits in, up to the top |
+| Item statistics, impact, attestations, the path read | No module in the request | Unchanged, apart from the names of classes |
+
+The field names of the responses are settled in the build and listed in the client entry.
 
 ## Alternatives considered
 
@@ -228,7 +312,8 @@ what one unit takes on can be read against what the units above it take on (ADR-
 2. **The values of `level`.** *Recommendation:* the four, added to on evidence. A design that
    needs "session" or "week" as a standard level has not been seen.
 3. **Should a read report odd shapes** (a course inside a lesson, a module with no course)?
-   *Recommendation:* yes, as observations in the linter, never as refusals.
+   *Recommendation:* yes, as observations in the linter, never as refusals. A unit inside itself is the
+   one exception (decision 3).
 4. **Defaults when a unit has several parents.** A read that looks "upward" from a reused lesson
    finds two courses. *Recommendation:* reads answer for all parents and name each; a caller may
    name one.
@@ -269,6 +354,11 @@ during the test, and the curriculum map.
 | 2. An acceptable `level`, or none | Met: 37 units take one; the university and the four groups take none |
 | 3. Nothing about order or membership lacks a field | Not met in one place: a mark, "R", on 10 of 13 course rows, most likely "required", which the source does not define (open question 7) |
 
+**The verdict: passed on containers and levels, not on membership.** By the rule as stated, one unmet
+condition of three is not a pass. The record is proposed with that condition unmet, because the mark
+has no meaning in its source to give a field (open question 7), and an optional field on the link can
+be added later without breaking anything.
+
 Two things the test adds. Both course maps also fit today's classes, apart from written
 assignments that belong to lessons, so the unit was tested hard only by the curriculum map. And
 "lesson" names a container in one course map and a material in the other.
@@ -297,10 +387,12 @@ node it has visited (ADR-0074), so a cycle that slipped in would not hang a read
 - `level` can be wrong or missing, and tools that depend on it inherit that.
 - Depth without limit invites designs no reader can follow. The hub says nothing about it.
 - It reverses two choices ADR-0064 made six weeks ago.
+- The modules of a course share one checked order, which they never had to (decision 5).
 
 **Neutral**
 
-- Existing designs convert mechanically, each record to a unit with its level set.
+- Nothing in an existing design is lost in the new shape, but converting one is more than a rename
+  (decision 9).
 - A hub that holds one module of one course is as valid as before.
 
 ## Related
@@ -308,8 +400,14 @@ node it has visited (ADR-0074), so a cycle that slipped in would not hang a read
 - ADR-0003, ADR-0004 — relationship records, and children naming parents
 - ADR-0005, ADR-0064 — sequencing in a module, and the lesson; superseded in part
 - ADR-0010 — a term beside free text first
+- ADR-0014, ADR-0016, ADR-0017, ADR-0066 — records that name what this one replaces; annotated on
+  acceptance
 - ADR-0061 — formative uses of questions inside activities; unchanged
 - ADR-0073 — the vocabulary
+- ADR-0074 — the path read, which names the replaced classes
+- ADR-0076, ADR-0082 — alignment targets and their kinds, built in the same release
 - ADR-0077, ADR-0079 — declarations and coverage, revised with this record
 - ADR-0078 — the program; overtaken
-- ADR-0081 — links between targets, and what nesting says without them
+- ADR-0071, ADR-0081 — links between targets, and what nesting says without them
+- ADR-0084 — how a breaking change is made
+- ADR-0085 — how a unit and its placements end
