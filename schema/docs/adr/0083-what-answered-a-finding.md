@@ -33,8 +33,12 @@ a design and whether a finding is wide enough for the evidence other design appr
 the same day: a cause is not written as a finding; whether it gets a class of its own or is the first kind of
 a wider design-evidence record is left open, with the wider record expected, until a second design is encoded
 (the i-JAC case, `trial-encoding-round-four.md` §12); this stays one record, decision 1 revised once that is
-settled, since decision 2's link does not depend on the answer and would serve the new record too. Whether
-`DesignFinding` is renamed in the breaking release, and to what, is open.
+settled, since decision 2's link does not depend on the answer and would serve the new record too. `DesignFinding`
+is to be renamed `DesignIssue` in the breaking release (Amos, 2026-12-09), for its kinship with an issue in Git
+hosting: something raised, open until addressed or dismissed. In the design-rationale literature an issue is the
+question a decision resolves (IBIS; the Design Intent Ontology's Design Issue, `docs/research/schema-precedents-and-plugin-candidates.md`),
+which fits a record that a later `DesignDecision` (`docs/ledger-plan.md` §11) could answer. Which record carries the
+rename is not yet chosen; references to GitHub issues in the maintained documents and code now say "GitHub issue".
 
 It adds one optional field and no class, so it is additive, and nothing waits on it. It is built after
 the breaking release of ADR-0080 decision 9. On acceptance it would:
