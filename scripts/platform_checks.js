@@ -218,6 +218,19 @@
 //      commit before it, the new id there, the old id at the head; the whole state and the schema
 //      at that commit; a document's history on each side of the rename
 //
+// The renames ADR-0086 proposes (DesignFinding to DesignIssue; its Verification), added 2026-12-09, in
+// the migration database:
+//   BA. On a record shaped like DesignFinding. MoveClass of an enum a field is typed to is refused on
+//      12.0.7 (not_a_class_or_base_type) and dry_run reports success, as AY2 found for a class (BA1;
+//      FAIL is the pinned release's known state, PASS on a later one means the enum is renamed in one
+//      operation); MoveClassProperty renames a required string field with documents present (BA2). A
+//      cast between enums, or from an enum to a string, loses every value, so on 12.0.7 the enum is
+//      renamed in four commits: a migration adding the new enum and an Optional field typed to it, a
+//      write copying each value, a migration deleting the old field, renaming the new one and deleting
+//      the old enum, and a schema write making the field required (BA3). The class and its text field
+//      rename in one migration with a Hash-keyed sign-off rekeyed around the move, whose new id is AI's
+//      formula over the new one (BA4)
+//
 // Usage: node scripts/platform_checks.js [--keep]
 // Env:   TERMINUS_URL, TERMINUS_USER, TERMINUS_PASS (defaults for local dev)
 
@@ -1698,6 +1711,51 @@ async function main() {
   const ayAgainLabels = await ayLabels();
   record("AY9", ayAgain.status === 200 && ayAgainLabels["Target/g1"] === "one, again" && ayAgainLabels["Target/g2"] === "two, on main" ? "PASS" : "FAIL",
     `a branch with nothing unmerged when main is migrated: cut again from the migrated main, both then edited, merged ${ayAgain.status} ${short(ayAgainLabels)}; migrated beside main instead, then edited, merged ${ayBeside.status} ${short((ayBeside.json?.["api:witnesses"] ?? []).map((w) => w["@op"]))}; left as it was, the migrated main applied to it ${aySay(ayLeft)}`);
+
+  // BA: the renames ADR-0086 proposes, on a record shaped like DesignFinding: a required text field,
+  // a required enum field, a Set of references to any record (no minimum here: AY4 is known), and a
+  // sign-off Hash-keyed over a reference to any record, as an Attestation about one is.
+  const baEnum = (name) => ({ "@type": "Enum", "@id": name, "@value": ["Open", "Addressed", "Dismissed"] });
+  const baFinding = (cls = "Finding", { text = "finding", status = "FindingStatus" } = {}) =>
+    ({ "@type": "Class", "@id": cls, "@inherits": "Root", "@key": ayRandom, [text]: "xsd:string", status, subject: aySet("Root") });
+  const baSign = { "@type": "Class", "@id": "Sign", "@key": ayHash("subject"), subject: "Root" };
+  const baClasses = [ayRoot, ayGoal("Goal"), baEnum("FindingStatus"), baFinding(), baSign];
+  const baRecords = [ayGoals[0], { "@type": "Finding", "@id": "Finding/f1", finding: "one", status: "Open", subject: ["Goal/g1"] },
+    { "@type": "Finding", "@id": "Finding/f2", finding: "two", status: "Dismissed", subject: [] }, { "@type": "Sign", subject: "Finding/f1" }];
+  const baSchemaOf = async (id) => (await api("GET", ay("branch/main", `graph_type=schema&id=${id}`))).json;
+  const baEnums = async () => (await api("GET", ay("branch/main", "graph_type=schema&as_list=true"))).json.filter((x) => x["@type"] === "Enum").map((x) => x["@id"]).sort().join(", ");
+  const baValues = async (cls, field) => (await ayAll()).filter((d) => d["@type"] === cls).map((d) => `${d["@id"]} ${d[field]}`).sort().join(", ");
+
+  await ayObstacle("BA1", "MoveClass of an enum a required field is typed to, with documents holding its values", baClasses, baRecords,
+    { "@type": "MoveClass", from: "FindingStatus", to: "IssueStatus" },
+    async () => (await baSchemaOf("Finding"))?.status === "IssueStatus" && (await baValues("Finding", "status")) === "Finding/f1 Open, Finding/f2 Dismissed");
+  await ayObstacle("BA2", "MoveClassProperty of a required string field, with documents holding it", baClasses, baRecords,
+    { "@type": "MoveClassProperty", class: "Finding", from: "finding", to: "issue" },
+    async () => (await baSchemaOf("Finding"))?.issue === "xsd:string" && (await baValues("Finding", "issue")) === "Finding/f1 one, Finding/f2 two");
+
+  // BA3: the enum renamed on 12.0.7 without MoveClass. A cast between enums, or from an enum to a
+  // string, loses every value (instance_not_cardinality_one, with a default too), so the values are
+  // copied by a write into a field typed to the new enum.
+  await ayFresh(baClasses, baRecords);
+  const ba3 = [];
+  ba3.push(aySay(await ayMigrate([{ "@type": "CreateClass", class_document: baEnum("IssueStatus") },
+    { "@type": "CreateClassProperty", class: "Finding", property: "status2", type: ayOpt("IssueStatus") }])));
+  const ba3Copies = (await ayAll()).filter((d) => d["@type"] === "Finding").map((d) => ({ ...d, status2: d.status }));
+  ba3.push(aySay(await api("PUT", ay("branch/main", commit("ba3 values copied")), ba3Copies)));
+  ba3.push(aySay(await ayMigrate([{ "@type": "DeleteClassProperty", class: "Finding", property: "status" },
+    { "@type": "MoveClassProperty", class: "Finding", from: "status2", to: "status" }, { "@type": "DeleteClass", class: "FindingStatus" }])));
+  ba3.push(aySay(await ayWriteSchema([ayRoot, ayGoal("Goal"), baEnum("IssueStatus"), baFinding("Finding", { status: "IssueStatus" }), baSign], "ba3 the field required again")));
+  const [ba3Enums, ba3Field, ba3Values] = [await baEnums(), (await baSchemaOf("Finding"))?.status, await baValues("Finding", "status")];
+  record("BA3", ba3.every((s) => s === "200") && ba3Enums === "IssueStatus" && ba3Field === "IssueStatus" && ba3Values === "Finding/f1 Open, Finding/f2 Dismissed" ? "PASS" : "FAIL",
+    `the enum renamed without MoveClass, in four commits: a migration adding IssueStatus and an Optional field typed to it ${ba3[0]}; each value copied by a write ${ba3[1]}; a migration deleting the old field, renaming the new one and deleting FindingStatus ${ba3[2]}; a schema write making it required ${ba3[3]}. Enums now ${ba3Enums}, the field typed ${ba3Field}, the values ${ba3Values}`);
+
+  // BA4: the class and its text field renamed in one migration, the sign-off rekeyed around the move as AY6 does.
+  await ayFresh(baClasses, baRecords);
+  r = await ayMigrate([ayRekey("Sign"), { "@type": "MoveClass", from: "Finding", to: "Issue" },
+    { "@type": "MoveClassProperty", class: "Issue", from: "finding", to: "issue" }, ayRekey("Sign", "subject")]);
+  const ba4Docs = await ayAll(), ba4Sign = `Sign/${aiHash([`${aiBase}Issue/f1`])}`;
+  record("BA4", r.status === 200 && ayIds(ba4Docs) === ["Goal/g1", "Issue/f1", "Issue/f2", ba4Sign].sort().join(", ") && (await baValues("Issue", "issue")) === "Issue/f1 one, Issue/f2 two" ? "PASS" : "FAIL",
+    `MoveClass of the class (no field typed to it) and MoveClassProperty of its text field in one migration, the sign-off's key set to Random and back: ${aySay(r)}; ids now ${ayIds(ba4Docs)}, the sign-off's AI's formula over Issue/f1 (${ba4Docs.some((d) => d["@id"] === ba4Sign)}); text ${await baValues("Issue", "issue")}`);
 
   console.log("\nSummary:");
   for (const x of results) console.log(`  ${x.verdict.padEnd(4)} ${x.id}`);
