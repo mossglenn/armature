@@ -124,7 +124,7 @@ describe('the list', () => {
     expect(refusal({ name: 'Lint', command: [ARMATURE_NODE], cwd: '/tmp' })).toMatchObject({ field: 'cwd' });
   });
 
-  it("keeps the agent a tool writes as, by an agent's ID alone (issue #172)", () => {
+  it("keeps the agent a tool writes as, by an agent's ID alone (GitHub issue #172)", () => {
     expect(parseTool({ name: 'Drafter', command: [ARMATURE_NODE], agent: ' agent:quiver/drafter ' })).toEqual({ name: 'Drafter', command: [ARMATURE_NODE], enabled: true, agent: 'agent:quiver/drafter' });
     expect(parseTool({ name: 'Lint', command: [ARMATURE_NODE] })).not.toHaveProperty('agent');
     for (const agent of ['quiver/drafter', 'agent:', 'agent:two words', 'agent:x\ny', `agent:${'a'.repeat(201)}`, 7]) {

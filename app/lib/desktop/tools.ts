@@ -77,7 +77,7 @@ export interface ToolDefinition {
   enabled: boolean;
   /**
    * The external identifier of the agent the tool writes as (`agent:…`), once the person has registered it on
-   * the instance from the Tools page (`registerAgent` in ./core.ts; issue #172). Recorded so the row can say
+   * the instance from the Tools page (`registerAgent` in ./core.ts; GitHub issue #172). Recorded so the row can say
    * which agent is the tool's; nothing reaches the tool from it.
    */
   agent?: string;

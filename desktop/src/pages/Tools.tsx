@@ -46,7 +46,7 @@ function detail(row: ToolRow, hubRunning: boolean): string | undefined {
  *
  * A tool that writes as an agent of its own (Quiver's drafter, a linter posting check runs) needs that
  * agent registered on the instance, which a tool cannot do through the hub. Each row registers it, as
- * the person, and says once this computer's copy of the instance's users holds it (issue #172).
+ * the person, and says once this computer's copy of the instance's users holds it (GitHub issue #172).
  */
 export function Tools({ backend, state }: { backend: Backend; state?: ShellState }) {
   const { run, busy } = useRequest(backend);

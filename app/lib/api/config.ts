@@ -110,7 +110,7 @@ export interface HubConfig {
   localToken?: string;
   /**
    * A workspace hub's owner as a paired tool sends them in `Armature-User`, for `GET /discover`'s `pairing`
-   * (since 2026-12-01, issue #175): the desktop app's core supplies it (the identifier under `header`, the
+   * (since 2026-12-01, GitHub issue #175): the desktop app's core supplies it (the identifier under `header`, the
    * remote's answer under `oidc`, so it may fail offline or signed out, and is asked at each call). Absent, the
    * hub names the one owner its workspace records agree on, if they agree. Never read on a remote hub.
    */

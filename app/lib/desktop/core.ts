@@ -704,7 +704,7 @@ export function runCore(options: CoreOptions): Core {
         return toolsAnswer();
       }),
 
-    // Registers the agent a tool writes as on the instance, as the owner, and records it on the tool's row (issue #172,
+    // Registers the agent a tool writes as on the instance, as the owner, and records it on the tool's row (GitHub issue #172,
     // decided 2026-12-01). A desktop hub registers no one (`POST /users` is the remote's alone), and a tool reaches
     // the instance only through the hub, so on an instance where nobody had registered it a tool could not make its
     // own agent exist; any person may register an agent (ADR-0068). One already registered is taken as it is

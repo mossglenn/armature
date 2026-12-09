@@ -14,7 +14,7 @@ const shown = (value: unknown) => (value === undefined ? '(absent)' : typeof val
  * The conflicts of a merge, field by field with the three values in the vocabulary's columns (Starting point, Your
  * workspace, the parent). An update merges the parent into the workspace, a request the workspace into the parent, so
  * the target and source columns are named by the merge. Shared by a refused merge's notice and the workspace page's
- * "what an update would meet" (issue #169), so both read alike.
+ * "what an update would meet" (GitHub issue #169), so both read alike.
  */
 export function ConflictList({ conflicts, sides, label }: { conflicts: Conflict[]; sides: { target: string; source: string }; label?: string }) {
   return (
