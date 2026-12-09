@@ -11,7 +11,8 @@
 > widened so that its far end may be another target of the design. It also says what needs no
 > link at all. A level may take on the level above's own target, or state nothing and be read
 > from below. A link is never required, and its absence is reported as unstated, not as a fault.
-> Proposed on 7 December 2026 with ADR-0080 and revised twice that day; three open questions.
+> Proposed on 7 December 2026 with ADR-0080, and revised twice that day and once the next; one open
+> question.
 > (ADR stands for Architecture Decision Record.)
 
 ## Status
@@ -32,8 +33,16 @@ The documents cited here by file name alone are in `docs/research/alignment-targ
    ADR-0071 defines (its second revision and its decision 13). Decision 3 here now says how that
    record is used between two held targets.
 
+**Revised a third time (2026-12-08), after the review of that date**
+(`docs/armature-adr-review-2026-12-08.md`). Two open questions are closed, since ADR-0071 already
+decided them. Decision 3 says that a pair may be stated in both directions, decision 4 names what the
+engine refuses, and the paper test's first condition is reported as met after a change and not tried
+again.
+
 It depends on ADR-0071 (the record), ADR-0076 (alignment targets) and ADR-0077 (declarations),
-and is read with ADR-0080. The prerequisite record stays as it is.
+and is read with ADR-0080. It is accepted and built with ADR-0071, after the breaking release that
+carries the other two (ADR-0080 decision 9), and is additive. It changes no accepted record: the
+prerequisite record stays as it is, but for the field ADR-0076 renames.
 
 ## Context
 
@@ -63,11 +72,13 @@ and is read with ADR-0080. The prerequisite record stays as it is.
 |---|---|---|
 | **Shared.** A unit takes on a target that a unit above it also takes on | Two declarations of one target | No |
 | **Linked.** A unit takes on its own, finer target, and the designer says which broader target it serves | Two targets and a target alignment | Yes |
-| **Read from below.** The unit above states nothing, and its scope is what the units inside it take on | Declarations below only | No |
+| **Read from below.** The unit above states nothing, and a reader may ask what the units inside it take on | Declarations below only | No |
 
 A curriculum map that marks each course against the program's outcomes is the first. A course
 map that lists module objectives against course outcomes is the second. A course assembled from
-modules that each state their own aims is the third.
+modules that each state their own aims is the third. The coverage read gives the third only when it is
+asked (the set `within`); by default it answers that the unit above has taken nothing on (ADR-0079
+decision 7).
 
 ### 2. Nesting relates targets without any record
 
@@ -87,20 +98,24 @@ decisions 1 and 13) whose `target` is a target the design holds.
 | `target` | The target it serves or matches |
 | `relation` | How, where the design says. Absent means the design says the two are aligned and does not say how |
 | `rationale` | Why, in the designer's words |
-| `status` | `Active` for a link the designer states; `Proposed` for one an agent suggests, until a person confirms it |
+| `status` | `Active` for a link the design claims; `Proposed` for one a person or a tool has suggested and the design does not claim yet; `Ended` for one no longer claimed (ADR-0071 decision 6) |
 | `judgedHash`, `hashAlgorithm` | Absent. Both statements have their history in the store |
 
-There is one alignment per pair in one direction, as ADR-0071 decides for every alignment.
+There is one alignment for a subject and a target, as ADR-0071 decides for every alignment. The
+opposite pair, with the two ends exchanged, is a different claim and a different record, and nothing
+refuses both.
 
 `relation` is optional because designs state pairs bare. In the paper test every one of 13
 stated pairs was a tag or a row headed "aligned", with nothing about the kind (Verification).
 
 ### 4. The subject is held, the two ends differ, and their units need not be nested
 
-The subject is always a target the design holds, and a target is not aligned to itself; ADR-0071
-has the engine refuse both. Nothing refuses an alignment between targets whose units are not
-nested: a lesson's objective may serve an outcome of a program the lesson's course is not placed
-in, and a read reports that.
+The subject is always a target the design holds, and a target is not aligned to itself. The engine
+refuses both, and a `judgedHash` on an alignment between two held targets (ADR-0071 decision 14).
+Nothing refuses an alignment between targets whose units are not nested: a lesson's objective may
+serve an outcome of a program the lesson's course is not placed in. No read reports that today. The
+`anchored` relation does not count it, since no unit above has taken the outcome on, and a linter can
+compare the two.
 
 ### 5. A link is a claim, and nothing chains
 
@@ -150,16 +165,14 @@ No type of its own. The record and its contract are ADR-0071's.
 
 ## Open questions
 
-1. **Do links chain?** A design three tiers deep asks whether its goal is served, which is two
-   links from the practice. *Recommendation:* not in the hub. Reads follow one link, and a tier
-   carried by a unit needs none.
-2. **Which end is the subject.** *Recommendation:* the finer target, as an objective is the
-   subject of an alignment to a standard.
-3. **An alignment between targets whose units are not nested.** *Recommendation:* allowed and
+1. **An alignment between targets whose units are not nested.** *Recommendation:* allowed and
    reported, as decided. Refusing it would make a link depend on placement, which can change.
 
 Decided on 2026-12-07 by Amos, and removed from this list: whether the link is one record with
 ADR-0071's (it is), and with that whether it carries a status (it does, as every alignment does).
+
+Closed on 2026-12-08, as ADR-0071 decides them: whether links chain (they do not; its decision 2) and
+which end is the subject (the finer of the two, where they differ in grain; its decision 13).
 
 ## Verification
 
@@ -190,10 +203,13 @@ because the Arizona map states no pairs at all, and the curriculum map.
 
 | Condition | Result |
 |---|---|
-| 1. Stated pairs as links that claim no more | Not met as first drafted: 13 pairs are stated, 5 in the added course map and 8 in the curriculum map's header, and all are bare. Met with `relation` optional, the one change made after the test |
+| 1. Stated pairs as links that claim no more | Not met as first drafted: 13 pairs are stated, 5 in the added course map and 8 in the curriculum map's header, and all are bare. Met after revision, with `relation` optional, and not tried again on a design unseen at the time |
 | 2. Cells as declarations, with no link | Met: 35 cells, 35 declarations |
 | 3. Anchoring returns what the layout shows | Met in all three. The Arizona map's 16 module outcomes read as unanchored, which is what its empty alignment column shows |
 | The count | 21 of 21 finer targets sit under a parent that takes on more than one broader target |
+
+**The verdict: two conditions passed, and the first passed only after the record was changed to fit what
+the test showed.** The source that showed it was added during the test.
 
 Three things the test adds. The named course map tested the link only by its absence. The
 curriculum map's 8 pairs are alignments between held targets if the hub is the university's and
@@ -231,3 +247,4 @@ four of the five links in the added course map look wrong by content, which a li
 - ADR-0076, ADR-0077 — alignment targets and declarations
 - ADR-0079 — coverage, anchoring and the set read from below
 - ADR-0080 — units, and the nesting this record reads
+- ADR-0085 — how a record ends
