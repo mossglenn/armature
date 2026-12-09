@@ -185,8 +185,19 @@
 //      head another holds); a commit's stamp is taken as it lands, not as its write begins;
 //      what a poll over 25 branches costs
 //
+// Target alignment (ADR-0071, proposed; its Verification), added 2026-12-09. Check AR, the case
+// against an alignment held as an ExternalRef, is the hub's behavior, so it is in the contract
+// suite (app/lib/api/intelligence.test.ts, "check AR"):
+//   AS. Prototypes of its two classes: an outside target Hash-keyed over two strings, framework
+//      and identifier, and an alignment Hash-keyed over two references. The ids the store mints
+//      are AI's formula for URIs with /, :, #, ?, & and %, a code and non-ASCII text, and the
+//      strings read back as written (AS1); a filter on a required string is the store's, exact
+//      (AS2); with the hub's staleness rule over the store's reads, a verdict on an alignment
+//      stays Current beside a second alignment of its subject and goes Stale when its judgedHash
+//      is replaced (AS3), and a refreshed statementHash on the target leaves it Current (AS4)
+//
 // A schema migration over kept data (ADR-0084 decisions 4 and 5; its Verification), added
-// 2026-12-08. AR to AX are held for ADR-0071 and docs/knowledge-components-plan.md:
+// 2026-12-08. AT to AX are held for docs/knowledge-components-plan.md:
 //   AY. MoveClass with instances present. A class no field names is renamed in one operation, its
 //      documents keep the key part of their ids, and references held through a parent class follow
 //      (AY1). Four things a rename in Armature's schema meets are refused on 12.0.7, and dry_run
@@ -1422,6 +1433,117 @@ async function main() {
   record("AQ6", "INFO",
     `one poll over ${aqList.length} branches: the listing ${aqListMs.toFixed(0)} ms, every head read at once ${aqParallelMs.toFixed(0)} ms, one after another ${aqSerialMs.toFixed(0)} ms; a quiet poll is the listing and one read per branch whatever the history's length, and a branch that moved is paged back only as far as the cursor's head for it`);
   for (const name of [...aqMany, "aq-a", "aq-b"]) await aqDelete(name);
+
+  // AS: target alignment (ADR-0071, its Verification). The classes as decisions 1 and 12 give
+  // them: an outside target Hash-keyed over two strings, framework and identifier, and an
+  // alignment Hash-keyed over two references, subject and target, both typed to an abstract
+  // alignment target. The hub's staleness read cannot run on classes the schema lacks, so AS3
+  // and AS4 apply its rule here (routes/intelligence.ts, attestationState; fragments.ts,
+  // canonical): the subject read at the verdict's asOf and at the head, keys sorted and every
+  // @id dropped, equal is Current and different Stale.
+  const asStatus = ["Proposed", "Active", "Ended"];
+  r = await api("POST", docs(`graph_type=schema&${commit("as: alignment classes")}`), [
+    { "@type": "Class", "@id": "AlignmentTarget", "@abstract": [], label: "xsd:string" },
+    { "@type": "Class", "@id": "Objective", "@inherits": "AlignmentTarget", "@key": { "@type": "Random" } },
+    { "@type": "Enum", "@id": "ExternalSystem", "@value": ["CASE", "Other"] },
+    { "@type": "Enum", "@id": "AlignmentStatus", "@value": asStatus },
+    { "@type": "Class", "@id": "ExternalTarget", "@inherits": "AlignmentTarget", "@key": { "@type": "Hash", "@fields": ["framework", "identifier"] },
+      system: "ExternalSystem", identifier: "xsd:string", framework: "xsd:string",
+      statementHash: { "@type": "Optional", "@class": "xsd:string" }, hashAlgorithm: { "@type": "Optional", "@class": "xsd:string" },
+      retrievedAt: "xsd:dateTime" },
+    { "@type": "Class", "@id": "TargetAlignment", "@key": { "@type": "Hash", "@fields": ["subject", "target"] },
+      subject: "AlignmentTarget", target: "AlignmentTarget",
+      judgedHash: { "@type": "Optional", "@class": "xsd:string" }, hashAlgorithm: { "@type": "Optional", "@class": "xsd:string" },
+      status: "AlignmentStatus" },
+    // An attestation as far as staleness needs one: what it judged and the commit it judged.
+    { "@type": "Class", "@id": "Verdict", "@key": { "@type": "Random" }, subject: "TargetAlignment", asOf: "xsd:string" },
+  ]);
+  if (r.status !== 200) record("AS", "FAIL", `schema for the alignment classes: ${r.status} ${errType(r)}`);
+  else {
+    // Decision 3's fingerprint: NFC, each run of whitespace one space, trimmed, UTF-8, SHA-256.
+    const asFingerprint = (statement) => createHash("sha256").update(statement.normalize("NFC").replace(/\s+/g, " ").trim(), "utf8").digest("hex");
+    const asCanonical = (v) => Array.isArray(v) ? `[${v.map(asCanonical).join(",")}]`
+      : v && typeof v === "object" ? `{${Object.entries(v).filter(([k]) => k !== "@id").sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, x]) => `${JSON.stringify(k)}:${asCanonical(x)}`).join(",")}}`
+      : JSON.stringify(v);
+    const asHead = async () => (await log("main", 1))?.[0]?.identifier;
+    const asRead = async (id, commitId) => (await api("GET", commitId ? at(`commit/${commitId}`, `id=${encodeURIComponent(id)}`) : docs(`id=${encodeURIComponent(id)}`))).json;
+    const asState = async (verdictId) => {
+      const verdict = await asRead(verdictId);
+      const [then, now] = [await asRead(verdict.subject, verdict.asOf), await asRead(verdict.subject)];
+      return asCanonical(then) === asCanonical(now) ? "Current" : "Stale";
+    };
+    const asPut = async (documents, msg) => {
+      const res = await api("PUT", docs(`create=true&${commit(msg)}`), documents);
+      return res.status === 200 ? res.json.map((x) => String(x).replace(aiBase, "")) : `${res.status} ${errType(res)}`;
+    };
+    const asTarget = (framework, identifier, statement) => ({
+      "@type": "ExternalTarget", system: "CASE", framework, identifier, label: identifier.split("/").pop(),
+      statementHash: asFingerprint(statement), hashAlgorithm: "sha-256", retrievedAt: "2026-12-09T00:00:00Z",
+    });
+
+    // AS1: the outside target's id from its two strings, and the alignment's from its two references.
+    const asF = "https://case.example.edu/ims/case/v1p0/CFDocuments/ai-eth";
+    const asCases = {
+      caseUris: [asF, "https://case.example.edu/ims/case/v1p0/CFItems/ai-eth-2-1"],
+      queryAndFragment: [asF, "https://example.org/std?id=2.1&v=3#item"],
+      urn: ["urn:example:framework:ai-eth#2026", "urn:example:item:2.1"],
+      code: [asF, "AI-ETH.2.1"],
+      percentEncoded: [asF, "https://example.org/items/a%20b"],
+      nonAscii: [`${asF}-2`, "https://example.org/éthique/2.1"],
+    };
+    const as1Miss = [], as1Trip = [];
+    const asIds = {};
+    for (const [name, [framework, identifier]] of Object.entries(asCases)) {
+      const minted = await asPut([asTarget(framework, identifier, `Statement ${name}.`)], `as1 ${name}`);
+      const want = `ExternalTarget/${aiHash([framework, identifier])}`;
+      asIds[name] = Array.isArray(minted) ? minted[0] : minted;
+      if (asIds[name] !== want) as1Miss.push(`${name}: ${asIds[name]} (expected ${want})`);
+      const back = await asRead(asIds[name]);
+      if (back?.framework !== framework || back?.identifier !== identifier) as1Trip.push(`${name}: ${short(back)}`);
+    }
+    await asPut([{ "@type": "Objective", "@id": "Objective/as-o1", label: "Name the sources of bias" }], "as objective");
+    const as1Align = await asPut([{ "@type": "TargetAlignment", subject: "Objective/as-o1", target: asIds.caseUris, judgedHash: asFingerprint("Statement caseUris."), hashAlgorithm: "sha-256", status: "Active" }], "as1 alignment");
+    const as1AlignWant = `TargetAlignment/${aiHash([`${aiBase}Objective/as-o1`, `${aiBase}${asIds.caseUris}`])}`;
+    const as1AlignId = Array.isArray(as1Align) ? as1Align[0] : as1Align;
+    record("AS1", as1Miss.length === 0 && as1Trip.length === 0 && as1AlignId === as1AlignWant ? "PASS" : "FAIL",
+      `an outside target Hash-keyed over two strings holding URIs (with /, :, #, ?, & and %), a code and non-ASCII text: the id the store mints is AI's formula over [framework, identifier] ${as1Miss.length === 0 ? `in all ${Object.keys(asCases).length} cases` : as1Miss.join("; ")}, and both strings read back as written ${as1Trip.length === 0 ? "in every case" : as1Trip.join("; ")}; an alignment to it is AI's formula over the two full IRIs (${as1AlignId === as1AlignWant ? "matches" : `${as1AlignId} vs ${as1AlignWant}`}), so a client and the file-backed store compute both ids`);
+
+    // AS2: the store applies a filter on a required string field, as check Y found for a required
+    // reference (Y1) and enum (Y4); the list route sends such a filter to the store.
+    const asQuery = (type, query) => api("POST", at("branch/main", ""), { type, as_list: true, query }, override);
+    const asFound = (res) => (res.status === 200 && Array.isArray(res.json) ? res.json.map((d) => d["@id"]).sort() : `${res.status} ${errType(res)}`);
+    const asInF = Object.entries(asCases).filter(([, [f]]) => f === asF).map(([name]) => asIds[name]).sort();
+    const as2Framework = asFound(await asQuery("ExternalTarget", { framework: asF }));
+    const as2Identifier = asFound(await asQuery("ExternalTarget", { identifier: asCases.queryAndFragment[1] }));
+    const as2Target = asFound(await asQuery("TargetAlignment", { target: asIds.caseUris }));
+    record("AS2", JSON.stringify(as2Framework) === JSON.stringify(asInF) && JSON.stringify(as2Identifier) === JSON.stringify([asIds.queryAndFragment]) && JSON.stringify(as2Target) === JSON.stringify([as1AlignId]) ? "PASS" : "FAIL",
+      `a template on a required string: framework=<URI> ${Array.isArray(as2Framework) ? `${as2Framework.length} of ${Object.keys(asCases).length} targets, exactly those in it (not ${asF}-2, which it begins)` : as2Framework}; identifier=<URI with ? and #> ${Array.isArray(as2Identifier) ? `${as2Identifier.length} match` : as2Identifier}; and TargetAlignment by its required reference target= ${Array.isArray(as2Target) ? `${as2Target.length} match` : as2Target}: "which targets relate to item X" is one read the store answers`);
+
+    // AS3: a verdict on an alignment, then a second alignment of the same subject, then the first
+    // reviewed against new wording (an unchanged key, a changed judgedHash).
+    await asPut([{ "@type": "Verdict", "@id": "Verdict/as3", subject: as1AlignId, asOf: await asHead() }], "as3 verdict");
+    const as3Before = await asState("Verdict/as3");
+    const as3Second = await asPut([{ "@type": "TargetAlignment", subject: "Objective/as-o1", target: asIds.code, status: "Proposed" }], "as3 a second alignment");
+    const as3AfterSecond = await asState("Verdict/as3");
+    const as3Reviewed = await asPut([{ "@type": "TargetAlignment", subject: "Objective/as-o1", target: asIds.caseUris, judgedHash: asFingerprint("Statement caseUris, reworded."), hashAlgorithm: "sha-256", status: "Active" }], "as3 the first reviewed");
+    const as3AfterReview = await asState("Verdict/as3");
+    const as3Alignments = asFound(await asQuery("TargetAlignment", { subject: "Objective/as-o1" }));
+    record("AS3", as3Before === "Current" && as3AfterSecond === "Current" && as3Reviewed?.[0] === as1AlignId && as3AfterReview === "Stale" && as3Alignments.length === 2 ? "PASS" : "FAIL",
+      `a verdict on an alignment reads ${as3Before}; a second alignment of the same subject written (${short(as3Second)}), it reads ${as3AfterSecond}; the first replaced with its key unchanged and a new judgedHash (the same id: ${as3Reviewed?.[0] === as1AlignId}), it reads ${as3AfterReview}; the subject has ${as3Alignments.length} alignments`);
+
+    // AS4: the outside target's wording refreshed; the alignment to it is untouched.
+    const as4Id = asIds.queryAndFragment;
+    await asPut([{ "@type": "Objective", "@id": "Objective/as-o2", label: "Explain a standard's scope" }], "as4 objective");
+    const as4Align = await asPut([{ "@type": "TargetAlignment", subject: "Objective/as-o2", target: as4Id, judgedHash: asFingerprint("Statement queryAndFragment."), hashAlgorithm: "sha-256", status: "Active" }], "as4 alignment");
+    const as4AlignId = Array.isArray(as4Align) ? as4Align[0] : as4Align;
+    await asPut([{ "@type": "Verdict", "@id": "Verdict/as4", subject: as4AlignId, asOf: await asHead() }], "as4 verdict");
+    const [as4F, as4I] = asCases.queryAndFragment;
+    const as4Refreshed = await asPut([asTarget(as4F, as4I, "Statement queryAndFragment, as the publisher now words it.")], "as4 the target refreshed");
+    const as4State = await asState("Verdict/as4");
+    const [as4Target, as4Alignment] = [await asRead(as4Id), await asRead(as4AlignId)];
+    record("AS4", as4Refreshed?.[0] === as4Id && as4State === "Current" && as4Alignment?.target === as4Id && as4Alignment?.judgedHash !== as4Target?.statementHash ? "PASS" : "FAIL",
+      `the outside target replaced with a new statementHash (the same id: ${as4Refreshed?.[0] === as4Id}); a verdict on an alignment to it reads ${as4State}; the alignment still names it (${as4Alignment?.target === as4Id}) and its judgedHash now differs from the target's statementHash (${as4Alignment?.judgedHash !== as4Target?.statementHash}), the difference decision 3 lists for review`);
+  }
 
   // AY, AZ: a schema migration over kept data (ADR-0084 decisions 4 and 5). Goal is renamed Target. It
   // is named by a required, an Optional and a Set field and by a field of an embedded part, reached
