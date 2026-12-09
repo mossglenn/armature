@@ -27,6 +27,15 @@ not depend on it, and now cite the rest as proposed here. The record also says w
 declaration to be named after it has ended, and weighs the commit's message as the place to say what a
 change answers.
 
+**The check was run on 2026-12-09 and failed (Amos; Verification).** Decision 1, a cause as a finding, is
+therefore in question, and so, by Amos's remarks on the result, are the name of the record for flaws found in
+a design and whether a finding is wide enough for the evidence other design approaches hold. Amos decided
+the same day: a cause is not written as a finding; whether it gets a class of its own or is the first kind of
+a wider design-evidence record is left open, with the wider record expected, until a second design is encoded
+(the i-JAC case, `trial-encoding-round-four.md` §12); this stays one record, decision 1 revised once that is
+settled, since decision 2's link does not depend on the answer and would serve the new record too. Whether
+`DesignFinding` is renamed in the breaking release, and to what, is open.
+
 It adds one optional field and no class, so it is additive, and nothing waits on it. It is built after
 the breaking release of ADR-0080 decision 9. On acceptance it would:
 
@@ -164,7 +173,8 @@ like any reference.
 2. **Whether a finding says what sort of concern it is.** A client that lists findings as
    defects in a design would show five causes that are not defects. *Recommendation:* not yet.
    Run the check under Verification first. If it fails, add an optional category beside the
-   text, as `DesignNote` has (ADR-0010's first step).
+   text, as `DesignNote` has (ADR-0010's first step). *The check failed on 2026-12-09 (Verification), and
+   Amos's reason reaches past a category: see there.*
 3. **Kinds of cause and of response.** *Recommendation:* text until the first record for the
    action-map tool, whose method names both.
 4. **A rule tying the link to `status`.** *Recommendation:* none. A `Dismissed` finding with a
@@ -177,7 +187,18 @@ question that could not be phrased can be: the activity built to answer a cause 
 that cause's finding. The gain in that design is small. Its six responses that are not training
 have no records to point at, so they stay in text.
 
-**The check to make before acceptance. Not run as of 2026-12-08.** Write the example's five causes into
+**The check, run on 2026-12-09: failed (Amos).** The example's five causes were written through the API
+into a scratch store as findings, among six ordinary findings about the same design (a missing practice
+activity, a scenario ending that contradicts policy, a rubric, customer details in transcripts, an activity's
+type, a doubtful baseline), all by one author, with no category word in any label and identifiers the hub
+minted. They were opened in the viewer's Design Graph, whose "Notes and findings" column lists them alike.
+Amos judged it a failure: a cause in the workplace and a flaw in the design are two very different artifacts,
+the graph treats them the same, and the finding's text is not a safe way to tell them apart. Amos added two
+points that reach past open question 2: the record for problems found in a design could be better named than
+"finding", and "finding" may be too narrow for the kind of design evidence other design approaches need.
+The encoding paraphrases a copyrighted example and is not kept in the repository.
+
+The check as specified, before it was run (2026-12-08): write the example's five causes into
 a scratch store as findings, among ordinary findings about the same design, and open them in one client
 that lists findings. It passes if a reader can tell a cause in the workplace from a defect in the design
 without reading every sentence. It fails if the five read as defects, and open question 2's category is
