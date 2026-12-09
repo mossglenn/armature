@@ -9,8 +9,9 @@
 > 7 December 2026. A diagnosed cause is written as a finding, not as a new kind of alignment
 > target. And a finding gains an optional link to the records made or changed in response. The
 > link serves any finding: one raised from learner data about an objective can name the
-> questions revised to answer it. Proposed; four open questions. (ADR stands for Architecture
-> Decision Record.)
+> questions revised to answer it. Proposed, and not to be accepted until one check is run: whether a
+> reader can tell a cause in the workplace from a flaw in the design when both are listed as findings.
+> Four open questions. (ADR stands for Architecture Decision Record.)
 
 ## Status
 
@@ -19,8 +20,21 @@ that day. No schema change, route or client revision has been made; nothing is b
 documents cited here by file name alone are the dated snapshots in
 `docs/research/alignment-targets/`.
 
-It adds one optional field and no class. On acceptance it would annotate ADR-0020 with a dated
-note (a field added to `DesignFinding`, and what the subject of a finding may be).
+**Revised (2026-12-08), after the review of that date** (`docs/armature-adr-review-2026-12-08.md`)
+**and by Amos's decision that day: the check under Verification is a condition of acceptance.** It has
+not been run. ADR-0076, ADR-0077 and ADR-0082 rest on a cause not being an alignment target, which does
+not depend on it, and now cite the rest as proposed here. The record also says what it means for a
+declaration to be named after it has ended, and weighs the commit's message as the place to say what a
+change answers.
+
+It adds one optional field and no class, so it is additive, and nothing waits on it. It is built after
+the breaking release of ADR-0080 decision 9. On acceptance it would:
+
+- amend ADR-0020: a field is added to `DesignFinding`, its subject is what the concern bears on and not
+  always what is at fault, and `Addressed`, which meant that the design changed in response, also covers
+  a cause answered outside the design;
+- annotate ADR-0057 and constraint 13: `asOf` binds the finding's subject and not its response
+  (decision 4).
 
 ## Context
 
@@ -71,7 +85,8 @@ A cause found by analysis is written as a `DesignFinding`:
 - `subject` is what it bears on: the target it blocks, where the design says which, and
   otherwise the need or the unit the analysis was made for;
 - `evidence` is what the analysis rests on, as `DescriptiveEvidence` or a `LearningMetric`;
-- `status` is `Open` until something answers it and `Addressed` after.
+- `status` is `Open` until something answers it and `Addressed` after, whether the answer was a change
+  to the design or something outside it that `resolutionRationale` describes.
 
 It is not an alignment target (ADR-0082 decision 8).
 
@@ -87,7 +102,8 @@ be blocked.
 
 `addressedBy` is a new field on `DesignFinding`. It holds the records made or changed in
 response to the finding: an activity built to answer a cause, the questions rewritten after a
-review, a declaration added or withdrawn. It is optional and may be empty. A finding without it
+review, a declaration added, declined or ended. A record that has ended is still in the graph
+(ADR-0085), so it can be named. It is optional and may be empty. A finding without it
 reads as it does today.
 
 It is a set and not a relationship record, for the reason ADR-0020 gave for `evidence`: the
@@ -135,6 +151,10 @@ like any reference.
   need to write to the records it has findings about.
 - **Reading the response from history,** between the finding's `asOf` and the commit that set
   `Addressed`. That finds what changed in the span, not what changed because of the finding.
+- **The message of the commit that made the change** (ADR-0025 decision 2), which is where a design's
+  reasons already go. It needs no schema, and a tool can write the finding's identifier there. It is
+  text, so nothing can be asked of it but a search through history; it cannot be corrected later; and it
+  covers everything in the commit, where a finding may be answered by one record of ten.
 
 ## Open questions
 
@@ -157,10 +177,12 @@ question that could not be phrased can be: the activity built to answer a cause 
 that cause's finding. The gain in that design is small. Its six responses that are not training
 have no records to point at, so they stay in text.
 
-**The check to make before acceptance.** Write the example's five causes into a store as
-findings and open them in one client that lists findings. It passes if a reader can tell a
-cause in the workplace from a defect in the design without reading every sentence. It fails if
-the five read as defects (open question 2).
+**The check to make before acceptance. Not run as of 2026-12-08.** Write the example's five causes into
+a scratch store as findings, among ordinary findings about the same design, and open them in one client
+that lists findings. It passes if a reader can tell a cause in the workplace from a defect in the design
+without reading every sentence. It fails if the five read as defects, and open question 2's category is
+then added before acceptance. Amos is the reader: the encoding was drafted with Claude, which should not
+also judge it.
 
 **Limits.** One design, a teaching example written by the method's author. The published
 action map states no diagnosis, so nothing in it tests this record. No client was tried.
@@ -197,8 +219,10 @@ already is (ADR-0017).
 - ADR-0003, ADR-0004 — a set or a relationship record, and which end names the other
 - ADR-0010 — text first, a term beside it when use shows the need
 - ADR-0017 — `DesignRecord`, the type of `subject` and of this field
-- ADR-0020 — `DesignFinding`; annotated on acceptance
-- ADR-0057 — `asOf` on findings
+- ADR-0020 — `DesignFinding`; amended on acceptance
+- ADR-0025 — a commit's message as the reason for a change
+- ADR-0057 — `asOf` on findings; annotated on acceptance
 - ADR-0076, ADR-0082 — alignment targets, and why a cause is not one
 - ADR-0077 — a target met without training is not delegated
+- ADR-0085 — a record that has ended can still be named
 - `trial-encoding-round-four.md` — the action-map example
