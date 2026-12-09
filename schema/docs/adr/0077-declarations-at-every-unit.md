@@ -1,15 +1,17 @@
-# ADR-0077: Declarations at Every Unit: What a Program, Course, Module or Lesson Takes On
+# ADR-0077: Declarations at Every Unit: What a Unit of Design Takes On, Declines or Hands Elsewhere
 
 > **In brief.** Curriculum's oldest pairing is scope and sequence. Armature records sequence at
 > every level, but scope at only one: a module declares the objectives it teaches. A course that
 > works from a standards framework still has to choose which standards it takes on, a lesson
 > serves some of its unit's goals and not others, and what a design leaves out, and why, is the
 > decision most often lost. This record proposes one record for that choice at every level, the
-> *declaration*: a program, course, module or lesson says it takes on an alignment target, and
-> may say instead that it declines one or hands it elsewhere, with the reason. It replaces the
-> module-only record. Declaring is never required, and a reader can still derive what a unit's
-> activities and questions reach. Proposed on 7 December 2026, on the core Amos affirmed that
-> day; three open questions. (ADR stands for Architecture Decision Record.)
+> *declaration*: any unit of design, from a program to a group of activities inside a lesson, says it
+> takes on an alignment target, and may say how far it takes it, on a scale the design names. It may
+> say instead that it declines the target or hands it elsewhere, with the reason. It replaces the
+> module-only record, which is a breaking change. Declaring is never required, and a reader can still
+> derive what a unit's activities and questions reach. Proposed on 7 December 2026, on the core Amos
+> affirmed that day, and revised that day and the next; four open questions. (ADR stands for
+> Architecture Decision Record.)
 
 ## Status
 
@@ -33,9 +35,24 @@ A declaration gains `depth`, as values of a scale the design names, with `depthS
 target met by something other than training is not delegated. Decision 5 drops its reservation
 about one target adopting another, which ADR-0082 settles.
 
-On acceptance it would supersede in part ADR-0007 (the class `ModuleObjective`; its decision of
-2026-10-18 that any client writes declarations through the generic routes is carried as
-decision 6) and annotate ADR-0029 (what "declared" means to the coverage read, with ADR-0079).
+**Revised a fourth time (2026-12-08), after the review of that date**
+(`docs/armature-adr-review-2026-12-08.md`) **and by Amos's decisions that day.** `assessedHere` is
+taken out until a second design shows the need (decision 7, open question 1). "Declared" and "taken
+on" are told apart (decision 4). A declaration can end (ADR-0085). The rules the engine enforces are
+listed once (decision 9), decision 8 follows ADR-0084, and the list below is completed.
+
+It is built in one breaking release with ADR-0076, ADR-0079, ADR-0080, ADR-0082 and ADR-0085
+(ADR-0080 decision 9). On acceptance it would:
+
+- supersede ADR-0007, whose class goes. Its decision of 2026-10-18, that any client writes declarations
+  through the generic routes, is carried as decision 6, and nothing else of it stays binding;
+- amend ADR-0009 decision 4 (`roleRationale` becomes `rationale`, says more than why a role was given,
+  and is required for two dispositions) and ADR-0029 (what "declared" means to the coverage read, with
+  ADR-0079);
+- settle the question ADR-0017 deferred, whether `roleRationale` is redundant once a declaration can
+  carry notes: it is kept, since a reason given with the choice is the part worth keeping;
+- annotate the records whose lists and examples name the class or its enum: ADR-0003, ADR-0004,
+  ADR-0008, ADR-0014, ADR-0016, ADR-0019, ADR-0024, ADR-0056 and ADR-0066.
 
 ## Context
 
@@ -93,8 +110,8 @@ From the four designs written out by hand (ADR-0076, Context, "The evidence"):
   "sequence": { "@type": "Optional", "@class": "xsd:integer" },
   "depth": { "@type": "Set", "@class": "xsd:string" },
   "depthScale": { "@type": "Optional", "@class": "xsd:string" },
-  "assessedHere": { "@type": "Optional", "@class": "xsd:boolean" },
-  "rationale": { "@type": "Optional", "@class": "xsd:string" }
+  "rationale": { "@type": "Optional", "@class": "xsd:string" },
+  "state": { "@type": "Optional", "@class": "LinkState" }
 }
 ```
 
@@ -107,8 +124,8 @@ From the four designs written out by hand (ADR-0076, Context, "The evidence"):
 | `sequence` | Its order among the unit's declarations | `sequence` |
 | `depth` | How far the unit takes the target, as one or more values of a scale the design names (decision 7) | New |
 | `depthScale` | The name of that scale | New |
-| `assessedHere` | The design's statement that this unit is where the target is assessed for the level above (decision 7) | New |
 | `rationale` | Why it is taken on, in this role, or why not; free text (ADR-0010) | `roleRationale` |
+| `state` | `Ended` when the unit no longer makes this declaration (ADR-0085). Absent means in force | New |
 
 One declaration per unit per target: a second write with the same two values is a replace
 (ADR-0024 decision 3), and a client never supplies the id.
@@ -128,12 +145,14 @@ on (ADR-0081; ADR-0079, the `anchored` relation).
 
 An absent `disposition` reads as `TakenOn`, so an ordinary declaration carries nothing extra.
 `Declined` records that the unit considered the target and does not address it. `Delegated`
-records that it is addressed elsewhere: by another course, by a job aid in place of training, by
-the learner. Where it went is said in `rationale` until a client needs to follow it.
+records that it is addressed elsewhere: by another course, by the workplace, by the learner. Where it
+went is said in `rationale` until a client needs to follow it.
 
-A target that stays in scope and is met by something other than training is not delegated. It
-is taken on, and what was built or changed for it is the response to a finding about why it is
-not yet met (ADR-0083).
+The test between `Delegated` and `TakenOn` is whether the target is still this design's to meet, and
+not whether it is met by training. A fact left to a reference the workplace already keeps is
+delegated. An action the design means to bring about with a job aid it makes is taken on, and what was
+made for it can be named as the response to a finding about why it is not yet met, where that
+response is a record in the graph (ADR-0083).
 
 A `Declined` or `Delegated` declaration carries a `rationale`; the engine refuses one without, as
 it refuses a dismissed finding without a resolution (constraint 11). Recording that something was
@@ -142,18 +161,28 @@ that only fails to mention a target records nothing about it.
 
 `role` belongs to a target taken on; a declined or delegated declaration has none.
 
+A declaration that was a mistake, or that a revision of the design drops, is ended and not declined
+(ADR-0085 decision 3). `Declined` is a decision the design still holds.
+
 ### 4. Declaring is never required, and scope can be derived
 
 No rule asks a unit to declare anything, and no rule asks for a declaration before an activity
-or a question may point at a target. A unit's scope has two readings:
+or a question may point at a target. Three words keep what a unit says apart from what it does:
 
-- **Declared:** the targets it has declarations for, by disposition.
-- **Reached:** the targets its activities and questions point at, whether or not declared.
+- **Declared:** the unit has a declaration in force for the target, whatever its disposition.
+- **Taken on:** the unit has declared the target and neither declined it nor handed it elsewhere.
+- **Reached:** the unit's activities or questions point at the target, declared or not.
 
-The difference between them is information, in both directions: declared but not reached is a
-gap, and reached but not declared is what the coverage read already lists as undeclared. Both are
-reads at a commit and neither is stored (ADR-0056). ADR-0079 says how coverage uses them,
-including whether the units inside a unit together take on everything it declared.
+The differences between them are information:
+
+| The target is | Which means |
+|---|---|
+| Taken on and not reached | A gap |
+| Reached and not declared | What the coverage read already lists as undeclared |
+| Declined or delegated, and still reached | The decision or the artifact is out of date. The coverage read lists these apart (ADR-0079 decision 7) |
+
+All of them are reads at a commit and none is stored (ADR-0056). ADR-0079 says how coverage uses them,
+including whether the units inside a unit together take on everything it has taken on.
 
 ### 5. A declaration names any alignment target
 
@@ -161,9 +190,9 @@ including whether the units inside a unit together take on everything it declare
 (ADR-0082), or a target owned elsewhere (ADR-0071, revised). A course that takes on four
 standards has four declarations that name them, and restates nothing.
 
-No target of the design adopts an outside target on a unit's behalf. That shape was one of the
-two ADR-0076 decision 7 left open, and ADR-0082 does not take it: the unit declares the outside
-target itself.
+No target of the design adopts an outside target on a unit's behalf. Adoption was how the model of
+three families (ADR-0076 decision 7) let a design take on an outside item, and ADR-0082 does not take
+that model: the unit declares the outside target itself.
 
 ### 6. Any client writes declarations, with the target when it creates both
 
@@ -173,7 +202,7 @@ designer writes a new objective inside a module writes the objective and its dec
 request, the declaration reaching the objective by `@capture` and `@ref`, so the designer never
 takes two steps. That is the tool's work, not a rule of the hub.
 
-### 7. Depth is a value of a scale the design names; where a target is assessed is said apart
+### 7. Depth is a value of a scale the design names
 
 The first draft added no depth, since none of the four designs then written out carried one. A
 curriculum map written out since carries one in every cell: 36 marks of introduced, developed or
@@ -187,12 +216,14 @@ mastered across 35 cells, on a scale its legend says it took from its accreditor
   read as "Mastered" in another. The hub does not know a scale's values or their order. When
   classification becomes a record of scheme and value (review candidate O2), depth is expected
   to become one use of it.
-- **`assessedHere`** is the design's statement that this unit is where the target is assessed
-  for the level above. The same map writes a letter for it beside the level and not in place of
-  it, so it is a field of its own. The map's legend does not define that letter; its row of
-  planned assessments supports the reading, and a second design should confirm it. The field is
-  a statement of plan. Whether a question in the unit in fact assesses the target is what
-  coverage reads (ADR-0079), and the two can differ.
+  A design that marks depth and names no scale is written without one, and nothing is refused for it.
+
+**Where a target is assessed is not added** (Amos, 2026-12-08, changing the decision of the day
+before). The same map writes a letter "A" beside every "mastered" mark, which probably says that the
+course is where the program assesses the outcome. Its legend does not define the letter. The map has
+another undefined letter, for which ADR-0080 waits (its open question 7), and this one is treated the
+same way (open question 1). Whether a question in the unit in fact assesses the target is what
+coverage reads (ADR-0079).
 
 A mastery threshold on a tutor's lesson is also a depth: a number on a named scale
 (`trial-encoding-round-three.md`).
@@ -207,18 +238,44 @@ first be concrete (open question 2).
 - **The vocabulary.** "Declared objective" becomes "declared target" in
   `docs/naming-vocabulary.md` §12 and `packages/vocabulary/vocabulary.json`, in the pull request
   that builds this record (ADR-0073). "Assessed but not declared" keeps its meaning.
-- **The contract.** A dated entry in `docs/client-changes.md` and a revision in `REVISIONS`:
-  `ModuleObjective` is gone and `Declaration` takes its place, with `unit` for `module`, `target`
-  for `references` and `rationale` for `roleRationale`. This is a breaking change, made while
-  nothing has to keep working.
+- **What the entry covers.** "Declared target" is the record. "Taken on" enters beside it, with the
+  meanings of decision 4, since coverage counts over what is taken on (ADR-0079).
+- **The contract.** A breaking change, made as ADR-0084 says, in the release ADR-0080 decision 9
+  describes.
+- **What a client must change.** It writes and reads `Declaration` for `ModuleObjective`; `role` may
+  be absent; and a declaration may say no, so a client that takes every declaration for a target
+  taught has to read `disposition`.
+- **The rename table:**
+
+  | Before | After |
+  |---|---|
+  | `ModuleObjective` | `Declaration` |
+  | `module`, `references`, `roleRationale` | `unit`, `target`, `rationale` |
+  | The enum `ObjectiveRole` | `DeclarationRole`, with the same values |
+
+- **The migration route.** None is built; each database is recreated and seeded again.
+- **The constraints.** None is withdrawn. Constraint 7 names `ModuleObjective`, and ADR-0079
+  decision 9 restates it.
 - **The seed.** Each `ModuleObjective` becomes one `Declaration` of the same module and objective.
+
+### 9. What the engine refuses
+
+Each takes a constraint number when it is built.
+
+| Rule | Enforced? |
+|---|---|
+| A `Declined` or `Delegated` declaration has a `rationale` (decision 3) | Refused |
+| `role` and `depth` only on a target taken on (decisions 3 and 7) | Refused: a reader would otherwise count a role or a depth the unit does not have |
+| `depthScale` only beside `depth` | Refused: a scale with no value says nothing |
+| `depth` without `depthScale` | Allowed (decision 7) |
+| A sequence unique among a unit's declarations | Not checked, as today |
 
 ## Alternatives considered
 
 - **Adoption instead of a declaration.** A target of the design adopts an outside target, and the
   unit's own targets are its scope. It keeps today's module record, at the cost of a wrapper for
   every outside target taken on (four for the unit above), and it has no place for a target
-  declined. Left possible under decision 5.
+  declined.
 - **One relationship class per level** (`CourseObjective`, `LessonObjective`, and so on). Four
   classes for one relation, each to be kept alike.
 - **Declaring a whole set only**: this course uses that framework. It cannot say which four
@@ -231,8 +288,9 @@ first be concrete (open question 2).
 
 ## Open questions
 
-1. **Depth.** Closed on 2026-12-07: the curriculum map was written out and the field added in
-   the form it shows (decision 7).
+1. **Where a target is assessed for the level above.** Depth, the question that stood here, was closed
+   on 2026-12-07 (decision 7). *Recommendation:* add an optional field when a second design marks it or
+   a source defines the mark. It can be added without breaking anything.
 2. **Source.** *Recommendation:* wait for the objectives tool's record on mandates, and add
    `Assigned` and `Chosen` there if it needs them on the declaration and not on the target.
 3. **An assessment as a declaring unit.** An exam blueprint is a scope for an assessment.
@@ -241,16 +299,16 @@ first be concrete (open question 2).
 4. **The names `Declaration` and `unit`.** `LearningMetric.unit` already means a unit of
    measurement, and designers use "unit" for one level of a course. *Recommendation:* keep both
    names: `Declaration` matches the word people already see, and `unit` is the plainest word for
-   "whichever level this is". Alternatives: `TargetDeclaration`; `container`, the naming
-   document's word for these classes.
+   "whichever level this is" (ADR-0080 decision 9 keeps the two senses of "unit" apart).
+   Alternatives: `TargetDeclaration`; `container`, the naming document's word for these classes.
 
 ## Verification
 
 None run, and none is expected to be new. A Hash key over two reference fields, one of them typed
 to an abstract class, is what `Attestation` has over `subject`, and `ModuleObjective` is already
 found and replaced by its key fields without its id (check X1c). The store checks that a
-referenced document exists, not its class (check L), which is why decision 2's rule is the
-engine's.
+referenced document exists, not its class (check L); the engine checks that `unit` is a `Unit` and
+`target` an `AlignmentTarget` (constraint 0).
 
 ## Consequences
 
@@ -268,8 +326,7 @@ engine's.
 
 - A breaking change to the record every coverage figure starts from; every client that writes or
   reads module declarations changes.
-- `unit` accepts four classes by rule, not by type, so the schema alone no longer says what may
-  declare.
+- A declaration no longer means that a target is taught. A reader has to look at `disposition`.
 - `disposition` may go largely unused: the sources rarely say what they declined.
 
 **Neutral**
@@ -280,10 +337,15 @@ engine's.
 ## Related
 
 - ADR-0003, ADR-0004, ADR-0024 — relationship records, their keys and replace
-- ADR-0007 — `ModuleObjective`, superseded in part on acceptance
-- ADR-0010 — why depth and source wait
+- ADR-0007 — `ModuleObjective`, superseded on acceptance
+- ADR-0008, ADR-0014, ADR-0016, ADR-0019, ADR-0066 — records that name the class or its enum; annotated
+  on acceptance
+- ADR-0009, ADR-0017 — the reason beside the role; amended, and its question settled
+- ADR-0010 — why the source, and where a target is assessed, wait
 - ADR-0020 — the precedent for a reason required with a status (constraint 11)
 - ADR-0029, ADR-0056, ADR-0079 — coverage, which reads declarations
-- ADR-0071 (revised), ADR-0076, ADR-0078 — drafted with this record
+- ADR-0071 (revised), ADR-0076 — drafted with this record
 - ADR-0080, ADR-0081 — units and target links; this record revised with them
+- ADR-0082, ADR-0083 — kinds of target, and what answered a finding
 - ADR-0073 — the vocabulary
+- ADR-0084, ADR-0085 — how a breaking change is made, and how a declaration ends

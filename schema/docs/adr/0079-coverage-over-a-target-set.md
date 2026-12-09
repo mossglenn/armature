@@ -4,14 +4,16 @@
 > many questions in that module's assessments assess it? Real designs ask others of the same
 > shape. Is every essential question served by some lesson? Is every topic taught? Which of the
 > standards this course took on does anything address? This record proposes that coverage stay
-> one read and take three things from the caller: the unit asked about (a program, course, module
-> or lesson), the set of alignment targets to count over, and the relation that counts (assessed
-> by a question, targeted by an activity, or taken on by a unit inside). Today's read is one
-> setting of the three and remains the default. Every figure says what it counted, over what, and
-> how much of the design carries any link at all, so a number is never read for more than it is.
-> Coverage is still computed when asked and never stored. Proposed on 7 December 2026, on the
-> core Amos affirmed that day, and revised that day with ADR-0080, ADR-0081 and ADR-0082; six
-> open questions. (ADR stands for Architecture Decision Record.)
+> one read and take three things from the caller: the unit of design asked about, at any level; the
+> set of alignment targets to count over (what the unit has taken on, what the units inside it have,
+> or what its content reaches); and the relation that counts (assessed by a question, targeted by an
+> activity, taken on by a unit inside, or tied to something the units above have taken on). Today's
+> read is one setting of the three and remains the default. One request can also answer for every unit
+> inside a course separately, as today's course read does. Every figure says what it counted, over
+> what, and how much of the design carries any link at all, so a number is never read for more than it
+> is. Coverage is still computed when asked and never stored. The routes change, which breaks the
+> tools that call them. Proposed on 7 December 2026, on the core Amos affirmed that day, and revised
+> that day and the next; five open questions. (ADR stands for Architecture Decision Record.)
 
 ## Status
 
@@ -28,14 +30,33 @@ finer one linked to it (decision 5). If those two records are not accepted, the 
 with them and the rest stands.
 
 A further change the same day follows ADR-0077's new decision 7 and ADR-0071's second revision:
-the `declared` relation returns each unit's depth, and a tie upward is an `Active` alignment.
+the `declared` relation (now `takenOnInside`) returns each unit's depth, and a tie upward is an
+`Active` alignment.
 
 A last change that day follows ADR-0082: a set may be narrowed to one kind of generic target
 (decision 3), and the summary is broken out by kind as well as by class (open question 5).
 
-On acceptance it would annotate ADR-0029 (decision 1's population becomes one setting of this
-read; decisions 2 and 3 stand as the defaults of one relation) and `docs/api.md`. ADR-0056 is
-unchanged and governs everything here.
+**Revised (2026-12-08), after the review of that date** (`docs/armature-adr-review-2026-12-08.md`)
+**and by Amos's decisions that day.** One request may answer for each unit inside, which today's course
+form does and the first draft dropped (decision 2). The word "declared" had named a target set and a
+relation; they are `takenOn` and `takenOnInside` (decisions 3 and 4). A unit that has taken nothing on
+is answered as that, with no change of set, and targets declined or handed elsewhere and still reached
+have a list of their own (decision 7). The unit moves into the path (decision 8), which closes open
+question 1.
+
+It is built in one breaking release with ADR-0076, ADR-0077, ADR-0080, ADR-0082 and ADR-0085 (ADR-0080
+decision 9). What it says of alignments (the `anchored` relation's ties, and decision 5) arrives with
+ADR-0071 and ADR-0081, which follow. Until then `anchored` finds shared targets only.
+
+On acceptance it would:
+
+- amend ADR-0029 (decision 1's population becomes one setting of this read; decisions 2 and 3 stand as
+  the defaults of one relation) and ADR-0056 decision 2 (its two routes are replaced). **ADR-0056's
+  rule is unchanged and governs everything here:** coverage is computed on read and never stored;
+- annotate ADR-0056 decision 1, which names `ModuleObjective`, and the records that name the routes or
+  a module's coverage: ADR-0003, ADR-0007, ADR-0019, ADR-0026, ADR-0054, ADR-0057, ADR-0060, ADR-0063
+  and ADR-0064;
+- change `docs/api.md`.
 
 ## Context
 
@@ -79,26 +100,37 @@ candidate O9).
 
 A coverage figure is a count of links of one **relation**, from the artifacts of one **unit**, to
 each member of one **target set**. The caller names all three; each has a default. Today's read
-is the setting: a module, the objectives it declares, assessed by items placed in its
+is the setting: a module, the objectives it has taken on, assessed by items placed in its
 assessments.
 
 ### 2. The unit
 
 Any `Unit` (ADR-0080). The unit bounds what is counted: the activities and assessments placed in
-it and in the units placed inside it, to any depth.
+it and in the units placed inside it, to any depth. Units and links that have ended are left out
+(ADR-0085).
+
+**Each unit inside, separately.** With `each`, the response holds one result for the unit and one for
+every unit inside it, at any level, that has taken something on, each counted over its own content and
+its own targets. This is today's course form, which the Design Graph, the Model Context Protocol server
+and Lint read. It is not the same question as one figure for the course:
+
+> Modules 1 and 2 both take on objective X. Module 1 has three questions on it, and Module 2 has none.
+> Counted over the course, X has three questions. Counted for each unit, Module 2 has a gap.
+
+A request that names no unit answers for every unit in the store that has taken something on, as
+today's form does without a course.
 
 ### 3. The target set
 
 | Named as | The set | Use |
 |---|---|---|
-| `declared` (the default) | The alignment targets the unit has taken on (ADR-0077) | How well is the unit's own scope served? |
+| `takenOn` (the default) | The alignment targets the unit has taken on (ADR-0077 decision 4) | How well is the unit's own scope served? |
 | `within` | The targets taken on by the unit or by any unit inside it | What does this unit's scope come to, read from below? |
 | `reached` | The targets the unit's artifacts point at, declared or not | What does this unit in fact address? |
 | a list of identifiers | Whatever the caller chooses | A question the hub has no name for |
 
 Any set may be narrowed to one class of target, and among generic targets to one `kind` or
-`kindName` (ADR-0082). A kind of target supplies a default and never a limit: no kind is barred
-from being counted over.
+`kindName` (ADR-0082). No kind is barred from being counted over, and none changes a default.
 
 ### 4. The relation
 
@@ -106,10 +138,10 @@ from being counted over.
 |---|---|---|
 | `assessed` (the default) | Distinct items placed in the unit's assessments whose `assesses` names the target | The two counts and the two verdicts of ADR-0029, with the caller's thresholds |
 | `targeted` | Distinct activities placed in the unit, directly or in a unit inside it, whose `targets` names the target | The count and the activities |
-| `declared` | The units directly inside the unit that have themselves taken the target on | The count and the units, each with its `depth` and whether it is marked `assessedHere` (ADR-0077 decision 7) |
+| `takenOnInside` | The units directly inside the unit that have themselves taken the target on | The count and the units, each with its `depth` and `depthScale` (ADR-0077 decision 7) |
 | `anchored` | The targets taken on by units above this one that the target is shared with, or tied to by an `Active` target alignment (ADR-0071, ADR-0081) | The count, each anchor, and how it is tied; none is unanchored |
 
-`assessed` keeps ADR-0029's populations, eligibility and default thresholds. The other two return
+`assessed` keeps ADR-0029's populations, eligibility and default thresholds. The other three return
 counts without verdict words, since no cut for them has evidence behind it (open question 2). A
 caller may ask for more than one relation in a request.
 
@@ -123,7 +155,7 @@ has taken on. With the set `within`, one request finds every unanchored target i
 no unit above has taken anything on, the response says there is nothing to anchor to and reports
 no target as unanchored: a scope read from below cannot be contradicted.
 
-`declared` returns each unit's depth as the design wrote it. A client that knows the scale can
+`takenOnInside` returns each unit's depth as the design wrote it. A client that knows the scale can
 then answer a curriculum map's own question, whether each outcome is introduced, developed and
 mastered somewhere. The hub does not know a scale's order (ADR-0077 decision 7).
 
@@ -133,7 +165,9 @@ When the target set holds a target owned elsewhere (ADR-0071, revised), a link r
 directly, from an artifact that names it, or through one of the design's own targets that an
 `Active` external alignment relates to it. The read reports the two as separate counts and gives
 the relation of each alignment it passed through. It never adds them, and it follows no more than
-one alignment, since nothing chains (ADR-0071 decision 2).
+one alignment, since nothing chains (ADR-0071 decision 2). An alignment that is only `Proposed` is not
+followed. The response says how many there are toward the targets in the set, so that suggestions are
+visible and not counted (ADR-0071 decision 6).
 
 A broader target the design holds is served the same two ways: directly, or through a finer target
 that an `Active` alignment relates to it (ADR-0081). The two are reported apart, one link deep.
@@ -152,25 +186,46 @@ it reports completeness:
 
 A design whose links are mostly unstated then reads as that, not as a design that fails.
 
-### 7. Nothing declared is not full coverage
+### 7. What the unit's declarations leave over
 
-When the target set is `declared` and the unit has taken nothing on, the response says so and
-lists the targets the unit reaches, as today's undeclared list does. A client does not show an
-empty set as covered.
+**Nothing taken on is not full coverage.** When the target set is `takenOn` and the unit has taken
+nothing on, the response says so, lists the targets the unit reaches, as today's undeclared list does,
+and says that the scope can be read from below with `within`. A client does not show an empty set as
+covered. The read never moves to `within` by itself: a course's figure would then change its meaning,
+with no change in the request, on the day the course took on its first outcome.
+
+**Reached and not declared** is a list, as today.
+
+**Declined or delegated, and still reached** is a list of its own, each target with its disposition and
+what reaches it. A course that declined a target and still has a question on it has a decision or a
+question that is out of date. Among the undeclared, or left out because it is not taken on, it would go
+unseen.
 
 ### 8. Route and contract
 
-`GET /api/v1/intelligence/coverage?unit=<id>` with optional `targets`, `relation` and the two
-threshold parameters replaces `/intelligence/coverage/:moduleId` and
-`/intelligence/coverage?course=` (open question 1). A dated entry in `docs/client-changes.md` and
-a revision in `REVISIONS`; the Model Context Protocol server's coverage tools, Lint's rules and
-the viewer's Coverage View follow.
+| Request | Answers for |
+|---|---|
+| `GET /api/v1/intelligence/coverage/:unitId` | One unit |
+| `GET /api/v1/intelligence/coverage/:unitId?each=true` | That unit and each unit inside it, separately (decision 2) |
+| `GET /api/v1/intelligence/coverage` | Each unit in the store that has taken something on |
+
+Each takes optional `targets`, `relation` and the two threshold parameters. The unit is in the path, as
+the module is today, because `?unit=` on the item-statistics read already means a unit of measure
+(ADR-0080 decision 9).
+
+A breaking change, made as ADR-0084 says, in the release ADR-0080 decision 9 describes. There is no
+rename table, since nothing in the schema changes here, and no migration.
+
+**What a client must change.** It names a unit for a module; `?course=` becomes the course's own unit
+with `each=true`; and it reads targets where it read objectives. The Model Context Protocol server's
+coverage tools, Lint's rules and the viewer's Coverage View and Design Graph follow.
 
 ### 9. Unchanged
 
 Coverage is computed on read at any commit and never stored, counts are returned beside every
 verdict so a client can apply its own cut, and the thresholds stay provisional (ADR-0056,
-ADR-0029 decision 3).
+ADR-0029 decision 3). Constraint 7 is restated for the new names and keeps its meaning: coverage is
+never stored, and a `Declaration` with a coverage field is an unknown key, 400.
 
 ## Alternatives considered
 
@@ -183,12 +238,17 @@ ADR-0029 decision 3).
 - **A general query.** The path read answers walks (ADR-0074), and ADR-0062 decision 6 declines a
   raw query route. Coverage is counting with eligibility rules, which a walk does not express.
 - **Storing figures.** Declined by ADR-0056, for reasons that grow with every parameter added.
+- **A request for each module, made by the client.** Dozens of requests for a large course, and the same
+  loop written in every tool.
+- **Reading from below when a unit has taken nothing on,** without being asked. Declined in decision 7.
+- **"Declared" kept for what is taken on.** A target a unit declined has a declaration, so it would be
+  declared and not count as declared.
 
 ## Open questions
 
-1. **The route.** *Recommendation:* replace the two existing forms with `?unit=`, since nothing
-   has to keep working. Alternative: keep `/coverage/:moduleId` as the module default beside it.
-2. **Verdict words for `targeted` and `declared`.** *Recommendation:* counts only, until a client
+1. **The route.** Closed on 2026-12-08: the unit is in the path, and `each` answers for the units inside
+   (decision 8).
+2. **Verdict words for `targeted`, `takenOnInside` and `anchored`.** *Recommendation:* counts only, until a client
    shows which cuts it applies.
 3. **Sign-offs on a figure.** A link in `assesses` or `targets` is a field, not a record, so a
    figure cannot yet say how many of its links a person has affirmed. *Recommendation:* report
@@ -223,7 +283,9 @@ coverage, alignment and module-content reads already load at a commit.
   three settings, and people may skip them.
 - The read can be asked for a set and a relation that make no sense together. Defaults guard the
   common cases; nothing guards the rest.
-- More to test: three relations at four levels.
+- More to test: four relations, three named sets and units at any depth.
+- A client that used the course form has to say `each`, and one that forgets gets one figure where it
+  expected several.
 
 **Neutral**
 
@@ -234,10 +296,13 @@ coverage, alignment and module-content reads already load at a commit.
 
 ## Related
 
+- ADR-0003, ADR-0007, ADR-0026, ADR-0054, ADR-0057, ADR-0063, ADR-0064 — records that name the routes or
+  a module's coverage; annotated on acceptance
 - ADR-0019, ADR-0029 — eligibility, populations and thresholds, kept for `assessed`
-- ADR-0056 — computed on read, never stored
+- ADR-0056 — computed on read, never stored; its routes amended on acceptance
 - ADR-0060, ADR-0061 — items that assess nothing; formative uses and their open "practiced" figure
 - ADR-0062, ADR-0074 — no raw query; the path read
-- ADR-0071 (revised), ADR-0076, ADR-0077, ADR-0078 — drafted with this record
-- ADR-0080, ADR-0081 — units and target links; this record revised with them
+- ADR-0071 (revised), ADR-0076, ADR-0077 — drafted with this record
+- ADR-0080, ADR-0081, ADR-0082 — units, target links and kinds; this record revised with them
+- ADR-0084, ADR-0085 — how a breaking change is made, and what has ended
 - `docs/research/learning-objectives-literature.md` — requirement R17 and candidate O9
