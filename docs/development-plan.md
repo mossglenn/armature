@@ -1673,3 +1673,22 @@ pinned docs commit and release), so future checks can diff rather than re-read.
   branch not migrated is a 409; AY3 and AY5 still fail. *Corrected (2026-12-08, later):* this said
   that AO2 fails on that candidate and the store can still lose an update there. It cannot, as far
   as was measured; the check was wrong. See check AO above.
+
+**Target alignment** (2026-12-09, ADR-0071's Verification, before its acceptance)
+- *Verified (2026-12-09, check AR, through the hub on the seed; `app/lib/api/intelligence.test.ts`,
+  since it reads the hub's attestations read and list route):* an objective carrying one
+  `ExternalRef`, a claim about that alignment and an endorsement, both `Current` with `asOf` at the
+  objective's commit, and still `Current` after the objective is rewritten unchanged; once a second
+  `ExternalRef` is added, both read `Stale`, the claim scoped to the first alignment too (AR1). A list
+  filter on `externalRefs.identifier` or on `externalRefs` is 400 `unknown_field` (AR2).
+- *Verified (2026-12-09, check AS, on prototypes of ADR-0071's classes in the scratch database):* an
+  outside target Hash-keyed over two strings mints check AI's formula over `[framework, identifier]`
+  for URIs with `/`, `:`, `#`, `?`, `&` and `%`, a plain code and non-ASCII text, and both strings read
+  back as written; an alignment to it is AI's formula over the two full IRIs, and
+  `filestore/ids.ts` encodes the same characters, so a client and the file-backed store compute both
+  ids (AS1). A template on a required string field is applied by the store, exactly: a framework URI
+  does not match one it is a prefix of (AS2). With the hub's staleness rule applied to the store's
+  reads, a verdict on an alignment stays `Current` when a second alignment of the same subject is
+  written and goes `Stale` when the alignment is replaced with its key unchanged and a new
+  `judgedHash` (AS3); a refreshed `statementHash` on the outside target keeps the target's id, leaves
+  the verdict `Current`, and leaves the alignment's `judgedHash` different from it (AS4).
