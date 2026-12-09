@@ -252,7 +252,8 @@ what one unit takes on can be read against what the units above it take on (ADR-
   builds this record, and "module", "lesson" and "course" become values of `level` (ADR-0073).
 - **The contract.** A breaking change, made as ADR-0084 says: a dated entry in
   `docs/client-changes.md` headed **Breaking**, and a marked revision before which nothing is served.
-- **One release.** ADR-0076, ADR-0077, ADR-0079, this record, ADR-0082 and ADR-0085 are built as one
+- **One release.** ADR-0076, ADR-0077, ADR-0079, this record, ADR-0082, ADR-0085 and ADR-0086 (added
+  2026-12-09: `DesignFinding` renamed `DesignIssue`) are built as one
   breaking release (Amos, 2026-12-08: nobody uses Armature in production, so breaking changes are
   better made all at once, with no compatibility kept). They need one another: a declaration names a
   unit and a target, and coverage reads declarations. ADR-0071 with ADR-0081, and ADR-0083, are
