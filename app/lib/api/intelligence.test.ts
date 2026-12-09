@@ -611,6 +611,78 @@ describe('GET /api/v1/intelligence/attestations/:type/:id (Phase 5 exit criterio
   });
 });
 
+/**
+ * Check AR (ADR-0071, Verification): why an alignment claim cannot live in an
+ * objective's `externalRefs`. AR1 is the motivating case demonstrated through
+ * the reads: a verdict about one alignment goes `Stale` when a second, which
+ * it did not judge, is added, because an `ExternalRef` has no identity and the
+ * judged state is the whole objective (ADR-0028 decision 7, ADR-0030 decision
+ * 5). AR2 is the missing reverse lookup. Both hold today and are what
+ * ADR-0071's `TargetAlignment` answers; its own checks, AS1 to AS4, are in
+ * scripts/platform_checks.js, since its classes are not in the schema. The
+ * objective is written here rather than taken from the seed, whose CASE
+ * reference becomes an alignment when ADR-0071 is built (its decision 4).
+ */
+describe('check AR: an alignment held as an ExternalRef (ADR-0071)', () => {
+  const AR = `test-ar-${stamp}`;
+  const OBJECTIVE = `LearningObjective/ar-objective-${stamp}`;
+  const put = (path: string, body: unknown) =>
+    app.request(path, { method: 'PUT', headers: HEADERS, body: JSON.stringify(body) });
+  const first = { '@type': 'ExternalRef', system: 'CASE', identifier: 'https://case.example.edu/ims/case/v1p0/CFItems/ai-eth-2-1', label: 'AI-ETH.2.1' };
+  const second = { '@type': 'ExternalRef', system: 'CASE', identifier: 'https://case.example.edu/ims/case/v1p0/CFItems/ai-eth-3-4', label: 'AI-ETH.3.4' };
+  const objective = (externalRefs: unknown[]) => ({
+    label: 'Name the sources of bias in an AI system',
+    bloomsLevel: 'Remember',
+    state: 'Active',
+    externalRefs,
+  });
+  const states = async () => {
+    const body = await json(`/api/v1/intelligence/attestations/LearningObjective/ar-objective-${stamp}?branch=${AR}`);
+    return Object.fromEntries(body.attestations.map((a: { claimRef?: string; state: string }) => [a.claimRef ?? 'endorsement', a.state]));
+  };
+
+  beforeAll(async () => {
+    expect((await post('/api/v1/branches', { name: AR, from: { branch: 'main' } })).status).toBe(201);
+  });
+
+  afterAll(async () => {
+    await deleteScratchBranch(AR, AS_OPERATOR).catch(() => undefined);
+  });
+
+  it('AR1: a verdict on one alignment goes Stale when a second alignment is added to the objective', async () => {
+    const written = await put(`/api/v1/documents/${OBJECTIVE}?branch=${AR}`, { message: 'An objective aligned to one item', document: objective([first]) });
+    expect(written.status).toBe(200);
+    const alignedAt = (await written.json()).commit;
+    const attested = await post(`/api/v1/documents?branch=${AR}`, {
+      message: 'An SME affirms the alignment',
+      documents: [
+        { '@type': 'Attestation', subject: OBJECTIVE, claimRef: 'alignment:ai-eth-2-1', claimText: 'This objective matches AI-ETH.2.1.', verdict: 'Affirmed' },
+        { '@type': 'Attestation', subject: OBJECTIVE, verdict: 'Affirmed' },
+      ],
+    });
+    expect(attested.status).toBe(200);
+    const body = await json(`/api/v1/intelligence/attestations/LearningObjective/ar-objective-${stamp}?branch=${AR}`);
+    expect(body.attestations.map((a: { asOf: string }) => a.asOf)).toEqual([alignedAt, alignedAt]);
+    expect(await states()).toEqual({ 'alignment:ai-eth-2-1': 'Current', endorsement: 'Current' });
+
+    // The control: the objective rewritten as it was is not a change, so the verdicts hold.
+    expect((await put(`/api/v1/documents/${OBJECTIVE}?branch=${AR}`, { message: 'Rewritten unchanged', document: objective([first]) })).status).toBe(200);
+    expect(await states()).toEqual({ 'alignment:ai-eth-2-1': 'Current', endorsement: 'Current' });
+
+    // A second alignment, which no one has judged, stales the verdict on the first.
+    expect((await put(`/api/v1/documents/${OBJECTIVE}?branch=${AR}`, { message: 'Aligned to a second item', document: objective([first, second]) })).status).toBe(200);
+    expect(await states()).toEqual({ 'alignment:ai-eth-2-1': 'Stale', endorsement: 'Stale' });
+  });
+
+  it('AR2: which objectives align with an item is not a filter the list route takes', async () => {
+    for (const key of ['externalRefs.identifier', 'externalRefs']) {
+      const res = await get(`/api/v1/documents/LearningObjective?branch=${AR}&${key}=${encodeURIComponent(first.identifier)}`);
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toBe('unknown_field');
+    }
+  });
+});
+
 describe('Narrative 1 on the seed (Phase 6, ADR-0063)', () => {
   it('traces the pilot difficulty of the bias item back to its module, and reads coverage as delivered at the dataset asOf', async () => {
     const body = await json('/api/v1/intelligence/trace/LearningMetric/mod3-bias-type-difficulty');
