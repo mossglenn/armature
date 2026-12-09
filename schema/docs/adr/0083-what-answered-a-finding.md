@@ -1,4 +1,4 @@
-# ADR-0083: What Answered a Finding: Diagnosed Causes, and a Link to the Response
+# ADR-0083: What Answered a Design Issue: A Link to the Response
 
 > **In brief.** A finding records that someone judged part of a design to be a problem, the
 > evidence for that, and whether the concern was addressed or dismissed. When it is addressed,
@@ -37,8 +37,9 @@ settled, since decision 2's link does not depend on the answer and would serve t
 is to be renamed `DesignIssue` in the breaking release (Amos, 2026-12-09), for its kinship with an issue in Git
 hosting: something raised, open until addressed or dismissed. In the design-rationale literature an issue is the
 question a decision resolves (IBIS; the Design Intent Ontology's Design Issue, `docs/research/schema-precedents-and-plugin-candidates.md`),
-which fits a record that a later `DesignDecision` (`docs/ledger-plan.md` §11) could answer. Which record carries the
-rename is not yet chosen; references to GitHub issues in the maintained documents and code now say "GitHub issue".
+which fits a record that a later `DesignDecision` (`docs/ledger-plan.md` §11) could answer. The rename is proposed in
+ADR-0086, for the breaking release, and this record was retitled the same day (Amos), from "What Answered a
+Finding: Diagnosed Causes, and a Link to the Response"; its body says "finding" until decision 1 is revised; references to GitHub issues in the maintained documents and code now say "GitHub issue".
 
 It adds one optional field and no class, so it is additive, and nothing waits on it. It is built after
 the breaking release of ADR-0080 decision 9. On acceptance it would:
