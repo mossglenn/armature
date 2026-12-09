@@ -209,7 +209,7 @@ docs/
   ledger-plan.md              Ledger (draft 2026-11-12): a client that imports LEED tracker decision logs, captures decisions at the moment they are made, and lists decisions to revisit when their subjects change or outcome data reaches them
   knowledge-components-plan.md  Knowledge components and alignment models (draft 2026-11-11, nothing decided): the staged tests, studies and decisions toward a designer's knowledge-component model as design data
   lint-plan.md                Checks and the Lint plugin (draft 2026-11-12, its decisions taken the same day): the hub's event feed, check runs and required checks (ADR-0070), and Lint as a remote service and a local runner; Lint's step L1, its rule engine and command line, built 2026-11-22 in `mossglenn/armature-lint`, and L2, the service and the runner posting check runs, 2026-11-25
-  crosswalk-plan.md           Crosswalk (draft 2026-11-12, nothing decided): a client that maps objectives to a standards framework as ExternalAlignment records (ADR-0071, proposed), with SME affirmation and evidence per standard
+  crosswalk-plan.md           Crosswalk (draft 2026-11-12, nothing decided): a client that maps objectives to a standards framework as TargetAlignment records (ADR-0071, proposed), with SME affirmation and evidence per standard
   a4l-bridge-plan.md          The A4L bridge (accepted 2026-11-22; its repository mossglenn/armature-a4l): a client that gives A4L (the Architecture for AI-Augmented Learning) a manifest of the design at a commit and brings its aggregate results back as metrics and findings at the commit a cohort met
   demo-api.md                 The retired demo-era API (historical)
   positionpaper/              The position paper (March 2026)
