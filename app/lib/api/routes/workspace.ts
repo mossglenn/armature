@@ -275,9 +275,9 @@ async function recordOf(c: Context, name: string): Promise<WorkspaceRecord> {
 /** Where the workspace stands against its parent on the remote: whether an update from the parent would bring anything, and whether it would merge. */
 interface ParentState {
   branch: string;
-  /** The parent's latest commit on the remote (since 2026-11-21, issue #170). */
+  /** The parent's latest commit on the remote (since 2026-11-21, GitHub issue #170). */
   head: string;
-  /** The starting point: the latest commit the parent and the workspace's branch on the remote share (since 2026-11-21, issue #169). */
+  /** The starting point: the latest commit the parent and the workspace's branch on the remote share (since 2026-11-21, GitHub issue #169). */
   base: string;
   /** True when the parent holds commits the workspace's branch on the remote does not. */
   behind: boolean;
@@ -285,7 +285,7 @@ interface ParentState {
   documents?: number;
   /** When behind: how many records an update would be refused for, zero when it would merge. */
   conflicts?: number;
-  /** When behind: what the update would be refused for, each field with its three values, as the update's own 409 would list them; empty when it would merge (since 2026-11-21, issue #169). */
+  /** When behind: what the update would be refused for, each field with its three values, as the update's own 409 would list them; empty when it would merge (since 2026-11-21, GitHub issue #169). */
   conflicting?: MergeConflict[];
 }
 
@@ -294,7 +294,7 @@ interface ParentState {
  * into the workspace's branch), which the remote keeps by the three commits, so
  * asking again costs a read. Absent when the remote would not say (the parent
  * is gone, an older remote): the status is what is known, and a page then
- * leaves the action open. Answers issues #169 and #170 for a tool: where the
+ * leaves the action open. Answers GitHub issues #169 and #170 for a tool: where the
  * parent is, whether it has moved, and what an update from it would meet.
  *
  * The conflicts are served from this read and never kept (decided 2026-11-20,

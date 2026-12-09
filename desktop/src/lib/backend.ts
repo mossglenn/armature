@@ -43,7 +43,7 @@ export interface UpdateState {
 /** The actions a tool hands over by a link, by `@armature/vocabulary`'s names (src-tauri/src/relay.rs `LINK_ACTIONS`). */
 export type LinkAction = 'push' | 'update-from-parent' | 'open-merge-request';
 
-/** A tool's hand-over (issue #176): the workspace, the action, and the message to fill in, for the update and the merge request. */
+/** A tool's hand-over (GitHub issue #176): the workspace, the action, and the message to fill in, for the update and the merge request. */
 export interface WorkspaceLinkRequest {
   workspace: string;
   action: LinkAction;
@@ -62,7 +62,7 @@ export interface ShellState {
   logDir?: string;
   /** The remote the last `armature://connect` link named, kept for a page opened after it (plan §8). */
   link?: string;
-  /** The workspace's action the last `armature://workspace/<name>/<action>` link asked for, kept for a page opened after it (issue #176; src-tauri/src/relay.rs `workspace_action`). */
+  /** The workspace's action the last `armature://workspace/<name>/<action>` link asked for, kept for a page opened after it (GitHub issue #176; src-tauri/src/relay.rs `workspace_action`). */
   workspaceLink?: WorkspaceLinkRequest;
   /** An update the release channel offers (docs/desktop-program-plan.md §10). */
   update?: UpdateState;

@@ -22,7 +22,7 @@ pub const WEBVIEW_REQUESTS: &[&str] = &[
     "link", "elsewhere", "unlink", "mergeRequest", "openMergeRequest", "mergeMergeRequest", "closeMergeRequest", "awaitRemoteChange",
     // The Tools list (docs/lint-plan.md §10, step 1); `addTool` only after the person confirms it (`confirmation`).
     "tools", "addTool", "removeTool", "startTool", "stopTool",
-    // A tool's agent registered on the instance as the person (issue #172): a record of the instance's, no program run.
+    // A tool's agent registered on the instance as the person (GitHub issue #172): a record of the instance's, no program run.
     "registerAgent",
 ];
 
@@ -154,7 +154,7 @@ pub fn connect_remote(link: &str) -> Option<String> {
 /// The longest link read; an address is far shorter.
 pub const MAX_LINK: usize = 2048;
 
-/// The actions a tool may hand over to the program by a link (issue #176, decided 2026-12-01), by the
+/// The actions a tool may hand over to the program by a link (GitHub issue #176, decided 2026-12-01), by the
 /// names of `@armature/vocabulary`'s terms (`action.push`, `action.update-from-parent`,
 /// `action.open-merge-request`): the three a tool sends the person to the program for.
 pub const LINK_ACTIONS: &[&str] = &["push", "update-from-parent", "open-merge-request"];
@@ -173,7 +173,7 @@ pub struct WorkspaceLink {
 }
 
 /// The action an `armature://workspace/<name>/<action>[?message=<text>]` link asks for, or None for any
-/// other link (issue #176). The link is untrusted input, as a connect link is: the name must be one a
+/// other link (GitHub issue #176). The link is untrusted input, as a connect link is: the name must be one a
 /// workspace's branch can have (`BRANCH_NAME` in app/lib/api/http.ts), the action one of
 /// `LINK_ACTIONS`, and a message one line of plain text, for the update and the merge request alone,
 /// which take one; anything else names nothing. What comes back is built from the parsed parts, so no

@@ -8,7 +8,7 @@ export interface Link {
   arrival: number;
 }
 
-/** A tool's hand-over (issue #176), with which arrival it is, so the same link opened again is a new one. */
+/** A tool's hand-over (GitHub issue #176), with which arrival it is, so the same link opened again is a new one. */
 export interface WorkspaceLink extends WorkspaceLinkRequest {
   arrival: number;
 }
@@ -24,7 +24,7 @@ function handOver(fields: Record<string, unknown>, arrival: number): WorkspaceLi
 
 /**
  * The shell's state, kept current by its events; the link a deep link brought, for the connect page,
- * and the workspace's action a tool handed over by a link, for that workspace's page (issue #176).
+ * and the workspace's action a tool handed over by a link, for that workspace's page (GitHub issue #176).
  * A link is held until it is handled (`clearLink`): until 2026-11-16 it stayed for good and filled the
  * connect page at every later visit, and the same link opened a second time changed nothing, so
  * nothing happened (the 2026-11-09 review's P12).

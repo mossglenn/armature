@@ -126,7 +126,7 @@ export interface ToolRow {
   problem?: string;
   /** False once the tool did not end when its input closed and was ended by force. */
   endsWithInput?: boolean;
-  /** The agent the tool writes as, once registered on the instance from this page (`registerAgent`; issue #172). */
+  /** The agent the tool writes as, once registered on the instance from this page (`registerAgent`; GitHub issue #172). */
   agent?: string;
 }
 

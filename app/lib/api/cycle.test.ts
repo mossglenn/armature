@@ -196,7 +196,7 @@ describe('over the file-backed store in memory', () => {
       ];
       const byField = (list: Array<{ field?: string }>) => [...list].sort((a, b) => String(a.field).localeCompare(String(b.field)));
 
-      // Issue #169: the status lists what the update would meet before anyone asks for it, with the starting point and the parent's
+      // GitHub issue #169: the status lists what the update would meet before anyone asks for it, with the starting point and the parent's
       // latest commit (#170), and counts the record once.
       const before = (await json(await on('GET', `/workspace/${WS}/status`))).body.remote.parent;
       expect(before).toMatchObject({ branch: 'main', head: mainHead, base: mainAtUpdate, behind: true, conflicts: 1 });

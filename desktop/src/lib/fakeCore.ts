@@ -599,7 +599,7 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
       emitTools();
       return ok(toolsBody());
     },
-    // As the core (issue #172): the tool named, the agent's ID checked, the instance asked as the owner; one it holds already is taken as it is.
+    // As the core (GitHub issue #172): the tool named, the agent's ID checked, the instance asked as the owner; one it holds already is taken as it is.
     registerAgent: (fields) => {
       let state: 'now' | 'already' = 'now';
       let agent = '';
@@ -951,7 +951,7 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
       model.remoteEvents += 1;
     },
     link: (remote: string) => emit({ event: 'deep-link', remote }),
-    // A tool's hand-over (issue #176), as the shell announces a link it has checked (src-tauri/src/core.rs `workspace_linked`).
+    // A tool's hand-over (GitHub issue #176), as the shell announces a link it has checked (src-tauri/src/core.rs `workspace_linked`).
     workspaceLink: (workspace: string, action: string, message?: string) => emit({ event: 'workspace-link', workspace, action, ...(message ? { message } : {}) }),
     // A tool on this machine reports on a workspace's latest commit, as a local linter would (POST /checks/runs).
     reportRun: (branch: string, check: string, conclusion: Run['conclusion'], summary?: string, detailsUrl?: string) => {

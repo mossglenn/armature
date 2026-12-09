@@ -129,8 +129,8 @@ pub struct ShellState {
     /// (a cold launch by the link) still sees it; the connect page clears nothing, it confirms.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub link: Option<String>,
-    /// The workspace's action the last `armature://workspace/<name>/<action>` link asked for (issue
-    /// #176), kept as `link` is, for a page opened after a cold launch by the link.
+    /// The workspace's action the last `armature://workspace/<name>/<action>` link asked for (GitHub
+    /// issue #176), kept as `link` is, for a page opened after a cold launch by the link.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub workspace_link: Option<crate::relay::WorkspaceLink>,
     /// An update the release channel offers, and how its install is going (update.rs).
@@ -261,7 +261,7 @@ pub fn linked(app: &AppHandle, remote: String) {
     crate::tray::show_window(app);
 }
 
-/// A tool's hand-over (issue #176): the workspace's action kept in the state, announced to the page,
+/// A tool's hand-over (GitHub issue #176): the workspace's action kept in the state, announced to the page,
 /// which opens that workspace with the action filled in, and the window brought forward. Nothing is
 /// done here: the person does it on the page.
 pub fn workspace_linked(app: &AppHandle, link: crate::relay::WorkspaceLink) {

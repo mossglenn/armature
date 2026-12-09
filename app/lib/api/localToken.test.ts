@@ -120,7 +120,7 @@ describe("push, bring in, the merge request's actions, unlink and remove are the
   });
 });
 
-describe('GET /discover tells a tool holding the key whether it is the hub’s, and whom to send (issues #174, #175)', () => {
+describe('GET /discover tells a tool holding the key whether it is the hub’s, and whom to send (GitHub issues #174, #175)', () => {
   const OWNER = 'owner@example.edu';
   const record = (branch: string, ownerExternalId: string, remote = 'http://127.0.0.1:9'): WorkspaceRecord => ({
     branch,

@@ -286,7 +286,7 @@ test.describe('the workspaces', () => {
     await expect(list).not.toContainText('demo-designer_unit-3');
   });
 
-  test('a tool’s hand-over opens its workspace with the action marked and the message filled in, and the person does it or dismisses it (issue #176)', async ({ page }) => {
+  test('a tool’s hand-over opens its workspace with the action marked and the message filled in, and the person does it or dismisses it (GitHub issue #176)', async ({ page }) => {
     await open(page, 'header');
     await expect(page.getByRole('heading', { name: 'Workspaces' })).toBeVisible();
     const handOver = (workspace: string, action: string, message?: string) =>
@@ -325,7 +325,7 @@ test.describe('the workspaces', () => {
     await expect(asked).toHaveCount(0);
   });
 
-  test('a hand-over that arrives while a push runs waits in a notice, and opens its workspace when asked (issue #176)', async ({ page }) => {
+  test('a hand-over that arrives while a push runs waits in a notice, and opens its workspace when asked (GitHub issue #176)', async ({ page }) => {
     await page.goto('/?scenario=header&slow');
     await page.getByRole('list', { name: 'Your workspaces' }).getByRole('button', { name: /demo-designer_unit-3/ }).click();
     await page.getByRole('button', { name: 'Push', exact: true }).click();
@@ -357,7 +357,7 @@ test.describe('the workspaces', () => {
     await expect(alert).toContainText('1 conflict: open the tool you edit these records in');
     await expect(alert).toContainText('AssessmentItem/item-4 · stem');
     await expect(alert).toContainText('Which of these biases…');
-    // The status lists the same conflicts (issue #169), but the notice already does: they are shown once.
+    // The status lists the same conflicts (GitHub issue #169), but the notice already does: they are shown once.
     await expect(page.getByRole('region', { name: 'What an update from main would meet' })).toHaveCount(0);
   });
 
@@ -379,7 +379,7 @@ test.describe('the workspaces', () => {
     // Main moves on the instance: nobody asks, and the page says so and offers the update.
     await page.evaluate(() => (window as unknown as { __fakeCore: { conflictOn: (b: string) => void } }).__fakeCore.conflictOn('demo-designer_glossary'));
     await expect(page.getByText('Main has 3 records this workspace does not; 1 would conflict.')).toBeVisible();
-    // Which records, field by field, before the update is tried (issue #169): the starting point, this workspace's value and main's.
+    // Which records, field by field, before the update is tried (GitHub issue #169): the starting point, this workspace's value and main's.
     const meet = page.getByRole('region', { name: 'What an update from main would meet' });
     await expect(meet).toContainText('An update from main would conflict on 1 field');
     await expect(meet).toContainText('AssessmentItem/item-4 · stem');
@@ -996,7 +996,7 @@ test.describe('tools', () => {
     await expect(row).toContainText('did not end when the app closed its input');
   });
 
-  test('a tool’s agent is registered on the instance from its row, as you, and said once the tool can write as it (issue #172)', async ({ page }) => {
+  test('a tool’s agent is registered on the instance from its row, as you, and said once the tool can write as it (GitHub issue #172)', async ({ page }) => {
     await open(page, 'tools');
     await nav(page, 'Tools').click();
     const row = page.getByRole('list', { name: 'Tools' }).getByRole('listitem', { name: 'Lint' });

@@ -42,7 +42,7 @@ const handOverSentence = (link: WorkspaceLink) =>
  * The program's window: the pages of docs/desktop-program-plan.md §4 behind a sidebar (the Tools page
  * since P1, docs/lint-plan.md §10), which also says what the hub is doing and pauses or resumes it, as the tray does. An `armature://connect`
  * link opens the connect page with its address filled in; an `armature://workspace/<name>/<action>` link,
- * a tool's hand-over (issue #176), opens that workspace's page with the action filled in, for the person to do.
+ * a tool's hand-over (GitHub issue #176), opens that workspace's page with the action filled in, for the person to do.
  */
 export function App({ backend }: { backend: Backend }) {
   const { state, refresh, link, clearLink, workspaceLink, clearWorkspaceLink } = useShell(backend);

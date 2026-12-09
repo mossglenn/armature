@@ -170,7 +170,7 @@ export async function instanceEntry(hub: HubConfig, hostname: string): Promise<I
 
 /**
  * Whether the pairing key a tool sent is this workspace hub's, and, when it
- * is, whom the tool sends as `Armature-User` (since 2026-12-01; issues #174
+ * is, whom the tool sends as `Armature-User` (since 2026-12-01; GitHub issues #174
  * and #175). Answered only to a request that carries `Armature-Local-Token`,
  * so a tool can check a pasted key before its first write and needs only the
  * key; the owner is named only to a holder of the key, who could write as the

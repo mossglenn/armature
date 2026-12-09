@@ -46,7 +46,7 @@ so a tool reading only them needs no change.
 
 ## 2026-12-01 · A desktop hub says whether a pairing key is its own, and names its owner to the holder
 
-On a workspace hub only (issues #174 and #175, from Quiver's handoff). A tool started outside
+On a workspace hub only (GitHub issues #174 and #175, from Quiver's handoff). A tool started outside
 Armature Desktop pairs by pasting two values from the app's Pairing page, the key and the
 person's identifier, and learned that the key was wrong only at its first write, since reads need
 none. `GET /discover` sent with `Armature-Local-Token` now carries **`pairing`**:
@@ -131,7 +131,7 @@ the hub serves this revision (`GET /discover`'s `versions`).
 
 ## 2026-11-21 · A workspace's status lists what an update from its parent would meet, and names the parent's latest commit
 
-Issues #169 and #170, on the desktop hub only. `remote.parent` in `GET /workspace/:name/status`
+GitHub issues #169 and #170, on the desktop hub only. `remote.parent` in `GET /workspace/:name/status`
 gains three fields, all from the dry run of the update that the status already asks the remote
 for:
 

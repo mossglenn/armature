@@ -131,7 +131,7 @@ const firstLine = (message: string) => message.split('\n')[0] ?? message;
  * A workspace the instance links to another computer, or to none (decision 3), says so before a
  * push meets the refusal, with the way on.
  *
- * **A tool's hand-over** (issue #176, decided 2026-12-01): an `armature://workspace/<name>/<action>` link
+ * **A tool's hand-over** (GitHub issue #176, decided 2026-12-01): an `armature://workspace/<name>/<action>` link
  * opens this page with `requested`. The page says what the tool asked, marks that action's card and
  * fills in the message the link carried; the person still does the action here, as ADR-0065 decision 7
  * intends, since the credential is the app's. Doing it, or dismissing the request, ends it (`settled`).
@@ -285,7 +285,7 @@ export function Workspace({
   // Where the workspace stands against its parent, when the instance said: absent offline or from an older instance, and the update then stays open.
   const parentState = status && !('reachable' in status.remote) ? status.remote.parent : undefined;
   const upToDate = parentState?.behind === false;
-  // What an update would meet, as the instance computes it on each read (issue #169), shown before anyone tries it; not
+  // What an update would meet, as the instance computes it on each read (GitHub issue #169), shown before anyone tries it; not
   // while a refused update's notice lists the same conflicts.
   const conflicting = parentState?.conflicting?.length && refusal?.refusal.error !== 'merge_conflict' ? parentState.conflicting : [];
   return (

@@ -639,7 +639,7 @@ describe('the Tools list (docs/lint-plan.md §10, step 1; §16 for P1)', () => {
     await driver.core.closed;
   });
 
-  it("registers a tool's agent on the instance as the owner, and this computer's copy of the users holds it at once (issue #172)", async () => {
+  it("registers a tool's agent on the instance as the owner, and this computer's copy of the users holds it at once (GitHub issue #172)", async () => {
     const driver = drive();
     const dataDir = await dataFolder();
     const port = await freePort();
@@ -1133,7 +1133,7 @@ describe('the fake core answers as the core does (the 2026-11-09 review’s D8)'
     ['addTool', { name: 'Probe', command: ['probe', 'watch'] }],
     ['addTool', { name: 'Probe', command: ['/nonexistent/armature-probe', 'watch'] }],
     ['addTool', { name: 'probe', command: ['/nonexistent/armature-probe'] }],
-    // A tool's agent (issue #172): the tool named first, then the agent's ID; registered on the instance, then registered already.
+    // A tool's agent (GitHub issue #172): the tool named first, then the agent's ID; registered on the instance, then registered already.
     ['registerAgent', {}],
     ['registerAgent', { name: 'Nothing', agent: `agent:alike/${stamp}` }],
     ['registerAgent', { name: 'Probe', agent: 'alike' }],
