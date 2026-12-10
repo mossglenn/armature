@@ -1,17 +1,16 @@
-# ADR-0083: What Answered a Design Issue: A Link to the Response
+# ADR-0083: Diagnoses, and What Answered a Diagnosis or a Design Issue
 
-> **In brief.** A finding records that someone judged part of a design to be a problem, the
-> evidence for that, and whether the concern was addressed or dismissed. When it is addressed,
-> only a sentence of free text says what was done. An action map written out by hand showed the
-> gap. Its designer works out why people do not do what the job needs, then builds an activity
-> or a job aid to answer each cause, and the question "which activity was built to answer which
-> cause?" could not be asked. This record makes two decisions, as Amos settled them on
-> 7 December 2026. A diagnosed cause is written as a finding, not as a new kind of alignment
-> target. And a finding gains an optional link to the records made or changed in response. The
-> link serves any finding: one raised from learner data about an objective can name the
-> questions revised to answer it. Proposed, and not to be accepted until one check is run: whether a
-> reader can tell a cause in the workplace from a flaw in the design when both are listed as findings.
-> Four open questions. (ADR stands for Architecture Decision Record.)
+> **In brief.** A design starts from a gap: a need, or in an action map a goal. Before anything is
+> built, a careful designer asks why the gap exists. An action map makes that a step of its own. The
+> approach from needs to objectives has no place for the answer, and writes it as a clause in the
+> need's rationale. This record gives it one: a `Diagnosis`, which explains a need, rests on
+> evidence, and is open until something answers it or it is ruled out. A diagnosis is not a design
+> issue. A check on 9 December 2026 showed that a reason in the workplace and a flaw in the design
+> cannot be told apart when both are written as one record. The record also gives a diagnosis and a
+> design issue the same optional link to the records made or changed in response, so that "what
+> was built to answer this?" can be asked of either. Proposed and additive: one class, one list of
+> states and one field. Seven open questions, among them whether a misconception is a diagnosis.
+> (ADR stands for Architecture Decision Record.)
 
 ## Status
 
@@ -41,149 +40,259 @@ which fits a record that a later `DesignDecision` (`docs/ledger-plan.md` §11) c
 ADR-0086, for the breaking release, and this record was retitled the same day (Amos), from "What Answered a
 Finding: Diagnosed Causes, and a Link to the Response"; its body says "finding" until decision 1 is revised; references to GitHub issues in the maintained documents and code now say "GitHub issue".
 
-It adds one optional field and no class, so it is additive, and nothing waits on it. It is built after
-the breaking release of ADR-0080 decision 9. On acceptance it would:
+**What settles a class of its own or a wider record was restated on 2026-12-09, later (Amos).** The i-JAC case
+had been encoded on 2026-12-07 (`trial-encoding-round-five.md`) and reports no diagnosis, so it settles
+nothing. A second design with causes would in any case test a cause's fields and not the width of its record:
+the question turns on a second kind of thing that is a conclusion of analysis, is about the world and not the
+design, bears on a design record, and has work built to answer it. The schema already holds one candidate, the
+learning need, which this record had not weighed a cause beside. A desk test against it, with its condition
+stated under Verification before anything was encoded, is `trial-encoding-round-seven.md`.
 
-- amend ADR-0020: a field is added to `DesignFinding`, its subject is what the concern bears on and not
-  always what is at fault, and `Addressed`, which meant that the design changed in response, also covers
-  a cause answered outside the design;
-- annotate ADR-0057 and constraint 13: `asOf` binds the finding's subject and not its response
-  (decision 4).
+**Decided the same day (Amos), on that test, and withdrawn the same day.** The test's fifth condition held
+(a need and a cause are "different shapes that serve similar purposes") while its first failed, and Amos
+chose a shape the test had left out: an abstract parent class over `LearningNeed` and a class for a cause.
+Then, on asking where the word "cause" came from, Amos observed that the records serving similar purposes in
+the two approaches are the need and the goal, and that what the action map calls finding out why is a step
+both approaches need. A need and its diagnosis are therefore not two of a kind, and the parent has no reason
+left (Verification).
+
+**Revised (2026-12-09, later), by Amos's decisions of that day.** Decision 1 is rewritten: a diagnosis is a
+class of its own, `Diagnosis`, with no parent shared with the need, for any approach. Decision 2's link sits
+on a diagnosis and on a design issue. The body says "design issue" for the record that is `DesignFinding`
+in the schema until ADR-0086 is built. The title was changed again, from "What Answered a Design Issue: A
+Link to the Response". A misconception is left out of the class and is open question 5. Whether a need and
+a goal want a common parent or a kind was raised by Amos and decided the same day: neither; a measured
+goal is a need (ADR-0082 decision 11).
+
+It adds one class, one enumeration and one optional field on an existing class, and changes no existing
+record, so it is additive, and nothing waits on it. It is built after the breaking release of ADR-0080
+decision 9. On acceptance it would:
+
+- amend ADR-0020: a field, `addressedBy`, is added to the design issue. Its subject and the meaning of
+  `Addressed` stay as ADR-0020 has them, since a diagnosis is no longer written as one;
+- annotate ADR-0057 and constraint 13: `asOf` binds a design issue's subject and not its response
+  (decision 5);
+- reword `LearningNeed`'s documentation in the schema: `rationale` says why the evidence shows the gap, and
+  a diagnosis of the gap, where one is made, is a `Diagnosis`. No accepted record is changed by that.
 
 ## Context
 
-### What a finding records today
+### Two approaches, and one step missing from one of them
 
-`DesignFinding` (ADR-0020) holds the concern in the reporter's words, the records it is about
-(`subject`, and `regarding` for a second one), its `evidence`, the reporter's `confidence`, and
-a `status`: `Open`, `Addressed` when the design changed in response, or `Dismissed`.
-`resolutionRationale` says why, as text, and is required only for a dismissal (constraint 11).
-ADR-0020 expected that for an addressed finding the revision would usually be the explanation.
-Nothing says which revision.
+| Role | From needs to objectives | Action mapping |
+|---|---|---|
+| The gap, with its evidence | A need | A goal |
+| What people should come to do | An objective | An action |
+| Why the gap exists | No place | "Find out why they aren't doing it" |
+| What is built in answer | Activities and questions | Practice, job aids, changes to the work |
 
-### What the action map showed
-
-The method's own worked example (`trial-encoding-round-four.md`) has five diagnosed causes
-behind five actions: two in the work environment, one of knowledge that belongs on a job aid,
-one of skill and one of consequences nobody sees. They rest on two bodies of evidence,
-interviews and a week of work transcripts. One practice activity is built to answer one of
-them. Six responses are not training at all: a job aid, an article, a report, a management
+The method's own worked example (`trial-encoding-round-four.md`) has five diagnoses behind five
+actions: two in the work environment, one of knowledge that belongs on a job aid, one of skill
+and one of consequences nobody sees. Its goal was written out as a `LearningNeed` without strain.
+Six of its responses are not training at all: a job aid, an article, a report, a management
 decision, a change to a tool and an explanation from the sponsor.
 
-Three homes were weighed for a cause.
+The seed, written from needs to objectives, makes the same step in prose. Each of its two needs
+has a `rationale` that ends in a diagnosis: knowledge "absent rather than merely incomplete", and
+the "absence of evaluative criteria rather than poor judgment". Each picks one explanation and
+rules another out. Nothing can ask what a need was diagnosed as, or on what evidence. And the
+class's name, a learning need, supposes the answer: that what is missing is knowledge or skill.
+A design that cannot record "this is not a training problem" will find only training problems.
+
+### The words
+
+The example's page uses neither "cause" nor "barrier". It says "why they aren't doing it",
+"problems" and, twice, "findings". The fixture list said "barriers"; the fourth round of hand
+encoding said "diagnosed causes", and the records drafted from it carried that. "Cause" is the
+word of human performance technology, where cause analysis follows the measuring of a gap, and
+the example's four sorts (environment, knowledge, skill, motivation) are that tradition's. This
+record names the class for the act, diagnosis, which both approaches recognize.
+
+### Where a diagnosis was tried, and what the checks showed
 
 | Home | Fits | Misses |
 |---|---|---|
-| `DescriptiveEvidence` on the need | The meaning: a result of needs analysis, with its method and source | It cannot name the action it blocks or say what was done |
-| `DesignFinding` on the action | The structure: subject, evidence, confidence, status, resolution | The meaning: a finding is a concern about a design record, and a cause is about the workplace. What answered it is text |
-| An alignment target of a kind "cause" | Activities could point at it, and coverage would list the causes nothing answers | It rebuilds status, evidence and confidence on the target, and a unit taking on a cause means nothing |
+| `DescriptiveEvidence` on the need | It is a result of needs analysis, with a method and a source | It is a conclusion drawn from evidence, not the evidence: five diagnoses rest on a few bodies of it. It cannot say what it bears on or what was done |
+| A design issue on the action | The structure: subject, evidence, confidence, status, resolution | The meaning. The first check (Verification) failed on it: the graph treats a reason in the workplace and a flaw in the design alike, and the text is not a safe way to tell them apart |
+| An alignment target of a kind "cause" | Activities could point at it, and coverage would list the ones nothing answers | It rebuilds status, evidence and confidence on the target, and no unit takes one on (ADR-0082 decision 8) |
+| One record with the need, told apart by a kind | Both are conclusions of analysis resting on evidence | The second check (Verification): three of its fields mean nothing for a need, which has no state and bears on nothing |
+| A class beside the need, under a common parent | Each keeps its fields | A diagnosis explains a need. They are not two kinds of one thing, and the parent would hold only the link to evidence |
 
-Written as findings, the five causes left one question the design asks that could not be
-phrased: which activity was built to answer which cause. Both shapes ADR-0076 had left open
-could phrase it, with a link.
+### What a design issue records today, and the same gap there
 
-### The same gap outside action maps
-
-A finding raised by a reviewer, or from learner data about an objective, has the same shape.
-Its status can say the design changed. The graph cannot say which questions were rewritten,
-which activity was added or which declaration was withdrawn because of it, except by comparing
-two commits and guessing.
+A design issue (`DesignFinding`, ADR-0020; renamed by ADR-0086) holds a concern in the reporter's
+words, the records it is about, its `evidence`, the reporter's `confidence`, and a `status`:
+`Open`, `Addressed` when the design changed in response, or `Dismissed`. `resolutionRationale`
+says why, as text. ADR-0020 expected that for an addressed concern the revision would usually be
+the explanation. Nothing says which revision. A design issue raised by a reviewer, or from
+learner data about an objective, cannot name the questions rewritten or the activity added
+because of it, except by comparing two commits and guessing. A diagnosis has the same need: the
+example's one question that could not be phrased was which activity was built to answer which
+diagnosis.
 
 ## Decision
 
-### 1. A diagnosed cause is a finding
+### 1. A diagnosis is a record of its own
 
-A cause found by analysis is written as a `DesignFinding`:
+```json
+{
+  "@type": "Class",
+  "@id": "Diagnosis",
+  "@inherits": "ArmatureDocument",
+  "@key": { "@type": "Random" },
+  "@metadata": { "armature": { "category": "artifact" } },
+  "diagnosis": "xsd:string",
+  "subject": { "@type": "Set", "@class": "DesignRecord", "@min_cardinality": 1 },
+  "evidence": { "@type": "Set", "@class": "LearningEvidence" },
+  "confidence": { "@type": "Optional", "@class": "ConfidenceLevel" },
+  "status": "DiagnosisStatus",
+  "resolutionRationale": { "@type": "Optional", "@class": "xsd:string" },
+  "addressedBy": { "@type": "Set", "@class": "DesignRecord" }
+}
+```
 
-- `finding` is the cause, in the analyst's words;
-- `subject` is what it bears on: the target it blocks, where the design says which, and
-  otherwise the need or the unit the analysis was made for;
-- `evidence` is what the analysis rests on, as `DescriptiveEvidence` or a `LearningMetric`;
-- `status` is `Open` until something answers it and `Addressed` after, whether the answer was a change
-  to the design or something outside it that `resolutionRationale` describes.
+- `diagnosis` is the explanation in the analyst's words: why the gap exists. The class's noun
+  names its text, as `DescriptiveEvidence.finding` and ADR-0086's `issue` do.
+- `evidence` and `confidence` are what a design issue has: the evidence the diagnosis rests on, as
+  `DescriptiveEvidence` or a `LearningMetric`, and how sure the analyst is (open question 6).
+- It belongs to no approach. A design from needs to objectives writes one where it now writes a
+  clause of `rationale`; an action map writes one for each answer to its third step.
+- It shares no parent with `LearningNeed` but `ArmatureDocument`. One explains the other.
+- It is not a design issue and not an alignment target (ADR-0082 decision 8). It carries no
+  `asOf`: it is a judgment about the world, not about the design as it stood at a commit.
 
-It is not an alignment target (ADR-0082 decision 8).
+### 2. What a diagnosis explains
 
-This widens what a finding may be about in one respect. A finding's subject is the record the
-concern bears on. It need not be the record at fault: an action can be well stated and still
-be blocked.
+`subject` names the need the diagnosis explains, and the targets it bears on where the design
+says which. The example ties every diagnosis to its goal and names an action for three of the
+five. So the need is the surest subject, and a target is added when it is known.
 
-### 2. A finding names the records made in response
+The engine checks that each is a design record (constraint 0) and nothing narrower. A diagnosis
+of a gap seen in a unit's results, with no need written, may name the unit (open question 2).
+
+### 3. Its states
+
+`DiagnosisStatus` has three values.
+
+| Value | Meaning |
+|---|---|
+| `Open` | Held to be so, and nothing has yet been done about it |
+| `Addressed` | Something was done in response: in the design, named by `addressedBy`, or outside it, described in `resolutionRationale` |
+| `RuledOut` | No longer held to be so. `resolutionRationale` is required and says why |
+
+`RuledOut` is why a state is stored and not read from the link. The seed's two diagnoses each
+rule an explanation out, and the method revisits its diagnosis when the measure does not move.
+The rule that `RuledOut` needs its reason is the engine's, as constraint 11 is for a dismissed
+design issue (422 `invariant_violation`; its number is given when it is built).
+
+### 4. A diagnosis and a design issue name the records made in response
 
 ```json
 "addressedBy": { "@type": "Set", "@class": "DesignRecord" }
 ```
 
-`addressedBy` is a new field on `DesignFinding`. It holds the records made or changed in
-response to the finding: an activity built to answer a cause, the questions rewritten after a
-review, a declaration added, declined or ended. A record that has ended is still in the graph
-(ADR-0085), so it can be named. It is optional and may be empty. A finding without it
+`addressedBy` is a field of `Diagnosis` and a new field of the design issue. It holds the records
+made or changed in response: an activity built to answer a diagnosis, the questions rewritten
+after a review, a declaration added, declined or ended. A record that has ended is still in the
+graph (ADR-0085), so it can be named. It is optional and may be empty. A design issue without it
 reads as it does today.
 
 It is a set and not a relationship record, for the reason ADR-0020 gave for `evidence`: the
 link carries no data of its own (ADR-0003).
 
-It sits on the finding and not on the response, because a finding never edits the thing it is
-about (ADR-0020). A tool that may write findings can record what answered one without write
-access to the records that did.
+It sits on the diagnosis or the issue and not on the response, because neither edits the thing
+it is about (ADR-0020). A tool that may write them can record what answered one without writing
+to the records that did. That is a tool's restraint and not a permission the hub enforces:
+authorization is by branch (ADR-0068).
 
-### 3. What the link does not hold
+A client that does not know the field and replaces a design issue drops it, as with any optional
+field added to a class (ADR-0024; ADR-0084 says how a client states what it knows).
+
+### 5. What the link does not hold, and what does not bind it
 
 - **A response outside the design.** A change to a tool or a manager's decision has no record
-  to point at. It stays in `resolutionRationale`, which keeps its meaning and its rule.
-- **The kind of response** (training, a job aid, a change to the work) and the kind of cause.
-  Both are text until a client needs to group by them (open question 3).
-- **A verdict.** The link says what was done in response. `status` says whether the concern is
-  settled. Neither implies the other.
+  to point at. It stays in `resolutionRationale`. So an empty `addressedBy` does not mean nothing
+  was done.
+- **The kind of response** (training, a job aid, a change to the work) and the sort of diagnosis
+  (environment, knowledge, skill, motivation). Both are text until a client needs to group by
+  them (open question 3).
+- **A verdict.** The link says what was done in response. `status` says where the matter stands.
+  Neither implies the other.
+- **The commit a design issue was judged at.** `asOf` names the commit at which an issue's subject
+  was judged, and the engine checks that the subject exists there (ADR-0057; constraint 13). A
+  response is usually made later, so the check does not extend to `addressedBy`. Its records must
+  exist in the state the write leaves, like any reference.
 
-### 4. The commit a finding was judged at does not bind the response
+### 6. A misconception is left out
 
-`asOf` names the commit at which the subject was judged, and the engine checks that the subject
-exists there (ADR-0057; constraint 13). A response is usually made after that commit, so the
-check does not extend to `addressedBy`. Its records must exist in the state the write leaves,
-like any reference.
+A misconception is close kin: an explanation, resting on evidence, of why learners get an
+objective wrong, with questions and activities built to answer it. ADR-0082 decision 7 would
+make it an alignment target when it becomes a record, and decision 8 says a diagnosis is not
+one, for a reason that seems to reach a misconception too. No design written out so far holds a
+misconception, so neither record is changed for it (Amos, 2026-12-09; open question 5).
 
-### 5. Reads and contract
+### 7. Reads and contract
 
-- **Reads.** No new read. What answered a finding is the field. Which findings a record
-  answered is the list route filtered on `addressedBy`.
+- **Reads.** No new read. What answered a diagnosis or a design issue is the field. Which of them
+  a record answered is the list route filtered on `addressedBy`. A need's diagnoses are the list
+  route filtered on `subject`.
 - **The contract.** An additive change: a dated entry in `docs/client-changes.md` and a
-  revision in `REVISIONS`. A client that does not know the field ignores it.
+  revision in `REVISIONS`.
+- **The vocabulary.** "Diagnosis" enters `docs/naming-vocabulary.md` in the pull request that
+  builds this record (ADR-0073). "Finding" is not given to it and stays an avoided word pointing
+  at "design issue" (ADR-0086 decision 3).
 
 ## Alternatives considered
 
-- **A cause as an alignment target of its own kind.** Activities could point at it and coverage
-  could count over it. It would need status, evidence and confidence rebuilt on the target, and
-  ADR-0082 decision 8 says why it is not one: an activity built to answer a cause is still
-  aimed at the action the cause blocks, and no unit takes a cause on.
-- **A cause as evidence on the need.** The meaning is right. It cannot name the action it
-  blocks or carry what was done.
-- **A relationship record between a finding and each response,** carrying the kind of response.
-  Not until the link has data to carry (ADR-0003; open question 3).
-- **A field on the response** naming the findings it answers, as a child names its parent
-  (ADR-0004). Every class of design record would gain it, and a tool that writes findings would
-  need to write to the records it has findings about.
-- **Reading the response from history,** between the finding's `asOf` and the commit that set
-  `Addressed`. That finds what changed in the span, not what changed because of the finding.
+- **A diagnosis as a design issue.** This record's first draft. The first check failed on it.
+- **A diagnosis as an alignment target of its own kind.** Activities could point at it and
+  coverage could count over it. It would need status, evidence and confidence rebuilt on the
+  target, and ADR-0082 decision 8 says why it is not one.
+- **A diagnosis as evidence on the need.** It is a conclusion from evidence, not evidence. It
+  could not say what it bears on or carry what was done.
+- **One record for a need and a diagnosis, with a kind,** and **a common parent over the two.**
+  Both were weighed in the second check, and the parent was chosen and withdrawn in one day. A
+  diagnosis explains a need; the two differ in role, not in kind.
+- **Leaving it in the need's `rationale`,** as the seed does. Nothing can be asked of it, it has
+  no state, and a need diagnosed as not a matter of learning has nowhere to say so.
+- **A relationship record between a diagnosis or an issue and each response,** carrying the kind
+  of response. Not until the link has data to carry (ADR-0003; open question 3).
+- **A field on the response** naming what it answers, as a child names its parent (ADR-0004).
+  Every class of design record would gain it, and a tool would need to write to the records it
+  has concerns about.
+- **Reading the response from history,** between an issue's `asOf` and the commit that set
+  `Addressed`. That finds what changed in the span, not what changed because of the issue.
 - **The message of the commit that made the change** (ADR-0025 decision 2), which is where a design's
-  reasons already go. It needs no schema, and a tool can write the finding's identifier there. It is
+  reasons already go. It needs no schema, and a tool can write an identifier there. It is
   text, so nothing can be asked of it but a search through history; it cannot be corrected later; and it
-  covers everything in the commit, where a finding may be answered by one record of ten.
+  covers everything in the commit, where an issue may be answered by one record of ten.
 
 ## Open questions
 
-1. **The field's name.** *Recommendation:* `addressedBy`, which matches the status `Addressed`
-   and follows `generatedBy` and `replacedBy`, which also name records. The risk is that
-   `createdBy` and `attestedBy` name people. Alternative: `response`.
-2. **Whether a finding says what sort of concern it is.** A client that lists findings as
-   defects in a design would show five causes that are not defects. *Recommendation:* not yet.
-   Run the check under Verification first. If it fails, add an optional category beside the
-   text, as `DesignNote` has (ADR-0010's first step). *The check failed on 2026-12-09 (Verification), and
-   Amos's reason reaches past a category: see there.*
-3. **Kinds of cause and of response.** *Recommendation:* text until the first record for the
-   action-map tool, whose method names both.
-4. **A rule tying the link to `status`.** *Recommendation:* none. A `Dismissed` finding with a
-   response is odd, and a linter can say so.
+1. **The link's name.** *Recommendation:* `addressedBy`, which matches the state `Addressed`
+   and follows `generatedBy`, which also names a record (`replacedBy`, in ADR-0071, is proposed
+   and does the same). The risk is that `createdBy` and `attestedBy` name people. Alternative:
+   `response`.
+2. **One field or two for what a diagnosis explains.** *Recommendation:* one, `subject`, as a
+   note, an issue and a metric have. Two fields (the need, and the targets blocked) would let the
+   need be required. That would refuse a diagnosis made where no need was written.
+3. **Sorts of diagnosis and kinds of response.** *Recommendation:* text until the first record for
+   the action-map tool, whose method names both; then an optional term beside the text (ADR-0010).
+4. **A rule tying the link to the state.** *Recommendation:* none. A `RuledOut` diagnosis or a
+   `Dismissed` issue with a response is odd, and a linter can say so.
+5. **Whether a misconception is a diagnosis.** It explains a shortfall, rests on evidence and has
+   work built to answer it. ADR-0082 decisions 7 and 8 treat the two differently. *Recommendation:*
+   decide it with the first design that holds a misconception, and make the two decisions agree
+   then.
+6. **How a diagnosis rests on evidence.** A need rests on its evidence through `NeedEvidenceLink`,
+   with a confidence for each pair. *Recommendation:* a set and one confidence, as a design issue
+   has. The example names a source for one diagnosis of five and a confidence for none.
+7. **Whether "held to be so" and "answered" are two fields.** `RuledOut` is about the first and
+   `Addressed` about the second. *Recommendation:* one field until a design holds a diagnosis that
+   was answered and later ruled out.
+
+Settled on 2026-12-09 and no longer a question: whether a design issue says what sort of concern
+it is, so that a diagnosis written as one could be told apart. A diagnosis is not written as one.
 
 ## Verification
 
@@ -210,45 +319,94 @@ without reading every sentence. It fails if the five read as defects, and open q
 then added before acceptance. Amos is the reader: the encoding was drafted with Claude, which should not
 also judge it.
 
+**The second check, as specified (2026-12-09, later; approved by Amos before the encoding).** Eight records
+on paper: the example's five causes, its measured goal read as a need, and the seed's two needs with their
+evidence. Two shapes: `LearningNeed` as it stands beside a class of its own for a cause, and one record for a
+conclusion of analysis with a kind. The one record is chosen if all five of these hold, and a class of its own
+if any of the first three fails:
+
+1. every field of the one record means something for both kinds, or is optional with no rule by kind; one
+   field used by a single kind is allowed, two is a fail;
+2. both kinds rest on evidence through the same link, with `confidence` in the same place;
+3. what answered it is named in one direction for both; keeping `generatedBy` on the objective and
+   `addressedBy` on the cause, by kind, is a fail;
+4. at least one question the design asks is phrased once over the one record and needs two queries over two
+   classes;
+5. listed together, a need and a cause read to Amos as one sort of artifact, differing in kind.
+
+If the first three hold and the fourth or fifth does not, it is a tie, and a design from another approach
+that reports its analysis is encoded next. The test is on paper, proposes no change to `LearningNeed`, and
+its encoding and scores are `trial-encoding-round-seven.md`.
+
+**The second check, run on 2026-12-09, later.** By the rule as written the result was a class of its own:
+condition 1 failed, three fields of the one record being used by causes alone (what it bears on, a status,
+and what was done as text). Conditions 2 and 4 held; condition 3 held only by reversing
+`LearningObjective.generatedBy`. Amos judged condition 5 to hold: different shapes that serve similar
+purposes. Conditions 1 and 5 therefore argued for different shapes, one asking how the two are built and the
+other how they read, and the rule had let the first decide. A third shape, left out of the test, answers
+both: an abstract parent with a class for each kind, as `LearningEvidence` stands over its two classes. Amos
+chose it, made now and not when a third kind appears. The encoding also showed that a cause explains a need:
+the source ties every cause to its goal and names an action for three of the five, the reverse of decision
+1's order for `subject`.
+
+**Later the same day, the parent was withdrawn (Amos).** Asked where the word "cause" came from, the
+example's page was read again: it uses neither "cause" nor "barrier", and calls the step "find out why they
+aren't doing it". Amos then observed that the need and the action map's goal are the two records that serve
+similar purposes in the two approaches, that the approach from needs to objectives has no place for a
+diagnosis of the need, and that both approaches should have one. The seed bears this out: each of its two
+needs carries a diagnosis as a clause of `rationale`. So a need and a diagnosis are not two of a kind, the
+reason for the parent is gone, and Amos decided: no common parent; a class of its own, `Diagnosis`, for both
+approaches; the misconception left out of it for now (open question 5). The second check's eight records are
+three needs and five diagnoses of one of them, which is what decision 1 now says.
+
 **Limits.** One design, a teaching example written by the method's author. The published
 action map states no diagnosis, so nothing in it tests this record. No client was tried.
 
 **Platform checks.** None new. A set of references typed to `DesignRecord` is what `subject`
-already is (ADR-0017).
+already is (ADR-0017), and a class with a `Random` key, an enum and sets of references is what
+`DesignFinding` is.
 
 ## Consequences
 
 **Positive**
 
-- "What was built to answer this?" and "which findings did this record answer?" can be asked,
-  for a diagnosed cause and for any other finding.
-- A cause keeps its evidence, its confidence and its history in the record that already holds
-  them, and no kind of target is added for it.
-- The path from learner data to a revision gains its last step: from the finding to what was
-  changed.
+- Why a gap exists has a record, in any approach, with its evidence, its state and what was done.
+  "This is not a training problem" can be written down.
+- "What was built to answer this?" and "what did this record answer?" can be asked of a diagnosis
+  and of a design issue.
+- A design issue keeps the meaning ADR-0020 gave it. Its subject is not widened and `Addressed`
+  still means the design changed.
+- The path from learner data to a revision gains its last step: from the issue to what was changed.
 
 **Negative**
 
-- A finding now means slightly more than a concern about a design record, and a client that
-  lists findings may need to tell the two apart (open question 2).
-- The link is partial by nature. A response outside the design is still text, so an empty
-  `addressedBy` does not mean nothing was done.
-- One more field for tools that write findings to fill, and for reviewers to keep true.
+- One more class, with a list of states of its own, for tools to learn.
+- A design from needs to objectives now has two places for a diagnosis, the record and the need's
+  `rationale`, and nothing moves the old text.
+- The link is partial by nature. A response outside the design is still text.
+- The class rests on one teaching example and two seed needs. The published action map states no
+  diagnosis.
 
 **Neutral**
 
-- No existing finding changes. The field is optional and the change is additive.
-- `resolutionRationale` and constraint 11 are unchanged.
+- No existing record changes. The class and the field are additive.
+- `LearningNeed` keeps its name, its fields and its link to evidence.
+- `resolutionRationale` and constraint 11 are unchanged for a design issue.
 
 ## Related
 
+- ADR-0001, ADR-0009 — evidence and the link from a need to it
 - ADR-0003, ADR-0004 — a set or a relationship record, and which end names the other
 - ADR-0010 — text first, a term beside it when use shows the need
-- ADR-0017 — `DesignRecord`, the type of `subject` and of this field
-- ADR-0020 — `DesignFinding`; amended on acceptance
+- ADR-0017 — `DesignRecord`, the type of `subject` and of `addressedBy`
+- ADR-0020 — the design issue; amended on acceptance
 - ADR-0025 — a commit's message as the reason for a change
-- ADR-0057 — `asOf` on findings; annotated on acceptance
-- ADR-0076, ADR-0082 — alignment targets, and why a cause is not one
+- ADR-0057 — `asOf` on design issues; annotated on acceptance
+- ADR-0076, ADR-0082 — alignment targets, why a diagnosis is not one, and the misconception
 - ADR-0077 — a target met without training is not delegated
 - ADR-0085 — a record that has ended can still be named
-- `trial-encoding-round-four.md` — the action-map example
+- ADR-0086 — the design issue's name
+- `trial-encoding-round-four.md`, `trial-encoding-round-seven.md` — the action-map example, and
+  the test beside the need
+- ADR-0082 decision 11 — a measured goal is a need, with no common parent and no kind; its open
+  question 7 asks whether `LearningNeed` becomes `Need`
