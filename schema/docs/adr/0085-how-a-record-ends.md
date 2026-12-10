@@ -10,7 +10,8 @@
 > ended. The hub leaves ended records out of its reads and lists unless a tool asks for them, so a
 > tool that has never heard of the mark still sees the current design. Nothing is lost: an ended
 > record keeps its notes, its sign-offs and its identifier, and can be put back. Proposed on
-> 8 December 2026, as Amos settled it in conversation that day; four open questions. (ADR stands
+> 8 December 2026, as Amos settled it in conversation that day. In question since 10 December; two
+> open questions decide whether the mark stays. (ADR stands
 > for Architecture Decision Record.)
 
 ## Status
@@ -25,6 +26,15 @@ classes named in decision 1, and leaves the rest open (open question 1).
 
 It is built with ADR-0076, ADR-0077, ADR-0079, ADR-0080 and ADR-0082, in one release (ADR-0080
 decision 9), since three of the classes it marks are theirs.
+
+**In question (2026-12-10, Amos).** While its open questions were reviewed, question 2 showed the list
+route treating an `Ended` unit and a `Retired` question differently, and Amos judged the ending mark a
+messy compromise: it would be better to find a way to leave such records out of the new commit entirely, as
+a Git commit leaves out a file. That is the second alternative below, and the first for links. Neither is
+chosen yet; what each needs of the store and of a workspace is to be found out first. Open question 5,
+whether a record may name a record as it was at another commit, is the way Amos proposes, and question
+6 the condition he sets: a removal carries a design note saying why. Questions 2 to 4 were
+closed on 2026-12-09 and stand only if the mark does.
 
 On acceptance it would:
 
@@ -190,17 +200,36 @@ with. `ended` joins `branch`, `ref`, `count` and `skip` as a word the list route
 
 1. **The classes still without a way to end:** needs, evidence, datasets, metrics, notes, and the
    links `PrerequisiteRecord`, `NeedEvidenceLink` and `ActivityItemLink`. *Recommendation:* add the
-   field when a client needs it. It is an optional field, so waiting costs nothing.
+   field when a client needs it. It is an optional field, so waiting costs nothing. Held since
+   2026-12-10 with question 5: if records are removed and not marked, this question goes away. One
+   case has been seen since: a need the project chose not to pursue has nowhere to say so
+   (`trial-encoding-round-seven.md`).
 2. **Whether lists also leave out `Retired` questions and placements and `Archived` objectives.**
-   *Recommendation:* not now. A retired question is still something a person looks up, and clients
+   Closed on 2026-12-09 by Amos's decision: no. Each carries its state in a field of its own, so the
+   API returns them and a tool tells them apart. The recommendation was the same, for now: A retired question is still something a person looks up, and clients
    read those lists. The cost is a list that behaves differently by class.
 3. **Whether a change of state makes a sign-off stale.** The attestations read compares the whole
    record, so marking a unit `Accepted` would make an expert's sign-off on it read `Stale`.
-   *Recommendation:* leave `state` out of the comparison for the classes of decision 1, since the
+   *Closed on 2026-12-09 by Amos's decision, as recommended:* leave `state` out of the comparison for the classes of decision 1, since the
    state is not what the expert judged, and report an ending by decision 6.
-4. **The names.** *Recommendation:* `state`, as on the objective, with `DesignState` and `LinkState`.
+4. **The names.** *Closed on 2026-12-09 by Amos's decision, as recommended:* `state`, as on the objective, with `DesignState` and `LinkState`.
    `status` is the word on questions, placements, findings and alignments; the schema already uses
    both.
+5. **Whether a record may name a record as it was at another commit** (added 2026-12-10, Amos). A
+   field would hold, in place of the record itself, a pointer to the commit where the named record
+   was last found. A note, a design issue or a sign-off about a removed unit would then still point
+   at something, and the unit could be left out of the next commit. Three records already carry
+   `asOf`, the commit at which their subject was judged (ADR-0057); a note does not. What is not known:
+   whether the store can hold such a reference without checking that its target exists at the head
+   (it refuses to delete a record another names, check AC1), and what the reads, an export and a
+   workspace do with one. *Recommendation:* find those out, with a lettered platform check, before the
+   choice between the mark and removal is made. This question decides it.
+6. **A removal says why** (added 2026-12-10, Amos). If a record is removed, that is, not carried into
+   the next commit, the removal is refused without a design note giving the reason. The note's subject
+   is the removed record, so it depends on question 5: it names the record as it last was. The message
+   of the commit already holds a reason for every change (ADR-0025 decision 2), but as text that
+   nothing can be asked of. *Recommendation:* make it a rule of the engine if removal is chosen, and
+   decide then whether an ending under the mark should ask for the same.
 
 ## Verification
 
