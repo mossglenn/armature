@@ -241,7 +241,35 @@ with. `ended` joins `branch`, `ref`, `count` and `skip` as a word the list route
      side, which the merge did not carry (BB13). A hub would have to find that case itself before
      merging.
 
-   What a workspace's push, update and merge need in order to carry a removal is the next reading.
+   *Read (2026-12-10): what the hub and a workspace need to carry a removal,* beyond the store:
+   - **A removal the API takes.** A push replays each local commit as a batch write through the
+     remote's own `/api/v1`, and that write removes nothing; no route does (ADR-0024 decision 5). A
+     removal needs an operation of the API, with its revision and capability, before a push can carry
+     one; the refusal in `workspace/push.ts` follows from that.
+   - **A rule that nothing names a removed record.** The file store a workspace hub keeps (ADR-0066)
+     checks only that a removed record exists, and the store's patch strips the references to it
+     rather than refusing (BB4). The hub would check the state a write leaves, on both stores, as
+     constraint 0 checks a reference's class. A file store's commit already holds written and removed
+     records together.
+   - **Push** (`workspace/push.ts`, `workspace/split.ts`). The split rule groups records by what they
+     name after the commit. A removal would also travel with every record that named it before, after
+     their writes.
+   - **Update from the parent** (`workspace/merged.ts`). A removal the remote's merge made would be
+     written here in the same commit as the documents it changed, through an operator method that
+     writes and removes at once; the check that recognizes an update left unfinished, and the one
+     that finds local commits overlapping it, would count removed records too.
+   - **Every merge on the remote** (`routes/branches.ts`), a merge request's and an update's alike, is
+     checked on a transient branch by the whole-branch check, which does not see a stripped reference
+     unless the field is required (BB13). Before applying, the merge would compare the two sides'
+     changes since the base: a record removed on one side and changed on the other is a conflict
+     (needed until 12.1.0 is pinned), and so is a record changed on one side that names a record
+     removed on the other (needed on both).
+
+   The event feed, the changes read, a record's history, the `document_moved` refusal, the clone and
+   the export already take a removal. A pointer read at an older commit on a workspace hub goes
+   through a snapshot or the remote, so offline it may be 404 `remote_needed`. One choice is left to
+   the decision: a removal as one store commit, through the patch with BB4 and BB6 to manage, or as
+   two, the records naming it rewritten and then a `DELETE` the store checks.
 6. **A removal says why** (added 2026-12-10, Amos). If a record is removed, that is, not carried into
    the next commit, the removal is refused without a design note giving the reason. The note's subject
    is the removed record, so it depends on question 5: it names the record as it last was. The message

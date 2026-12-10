@@ -1746,4 +1746,6 @@ choice between the mark and removal)
 - *What follows for the hub:* a removal's pointer is a string or a `Foreign` IRI under another base;
   a removal through `/api/patch` lists and rewrites every referrer itself and checks the head inside
   `Store.exclusive`; a merge carrying a removal has to find a new reference to the removed record
-  itself on either release, and a concurrent edit itself until 12.1.0 is pinned.
+  itself on either release, and a concurrent edit itself until 12.1.0 is pinned. What the API, a
+  workspace's push and update, and the merge route need beyond the store is read in ADR-0085's
+  question 5 (2026-12-10).
