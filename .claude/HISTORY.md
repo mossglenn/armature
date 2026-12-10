@@ -6,6 +6,48 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-09, later, to 2026-12-10 (ADR-0083's cause becomes a Diagnosis; the core's open questions reviewed; ADR-0085 in question; PRs #229, #230)
+
+**Where things stood at the close.** **Phase 8, 2026-12-10; `main` at `0f14ec6`, client revision 2026-12-01.** ADR-0083 is revised (PR #229): why a gap exists is a `Diagnosis`, a class of its own for any approach; six of its questions are settled and the misconception is left open. A measured goal is a need and `LearningNeed` becomes `Need` (ADR-0082 decision 11). The core's 29 open questions are reviewed (PR #230): `level` and `kind` are dropped, `generatedBy` moves to `AlignmentTarget`, the objective keeps its class, and sixteen questions stay open, fifteen of them additive. ADR-0085's ending mark is in question: removal, as Git leaves out a file, is preferred if it can be built. Every record is still Proposed; ADR-0084 is accepted and not built; the pin stays at 12.0.7. CI is green on `main`. **Next: the investigation ADR-0085's question 5 asks for (item 53); a reply from the A4L team comes first when it arrives.**
+
+### Done
+
+- **PR #229** (five commits, rebase-merged as `f3fd9c1` to `bf06ea4`): `docs/research/alignment-targets/trial-encoding-round-seven.md`, a desk test of a cause beside the need, its condition written into ADR-0083's Verification before the encoding; ADR-0083 rewritten around a `Diagnosis` and retitled "Diagnoses, and What Answered a Diagnosis or a Design Issue", its Status history and Verification kept word for word, six of its seven questions settled as recommended; ADR-0082 decision 11 (a measured goal is a need, `LearningNeed` renamed `Need`, added to ADR-0080 decision 9's release); stale sentences in ADR-0076, ADR-0082 and ADR-0086 pointed at the diagnosis; the index rows.
+- **PR #230** (two commits, rebase-merged as `54c9bdf` and `0f14ec6`): the 29 open questions of ADR-0076, 0077, 0079, 0080, 0082 and 0085 reviewed, each record's count, Status note and index row brought up to date; ADR-0085 marked in question with two new questions.
+- Claude's memory: Amos's note on being told when he seems unclear on a method being encoded.
+
+### Session notes
+
+- **What settles ADR-0083 was restated first.** The i-JAC case its Status named was already encoded and had no diagnosis, and a second design would in any case test a cause's fields and not the width of its record. Claude proposed a desk test against `LearningNeed` as a candidate second kind, with five conditions and a rule; Amos approved it.
+- **The test's rule gave a class of its own, and hid a disagreement.** Condition 1 (no dead fields) failed; Amos judged condition 5 (one sort of thing) to hold, and pointed out that the two argued for different shapes. A third shape the test had left out, an abstract parent with a class for each, answered both; Amos chose it, made now.
+- **Amos then asked where the word "cause" came from.** The example's page uses neither "cause" nor "barrier"; "diagnosed causes" was Claude's wording in round four, taken unsaid from human performance technology. Amos saw that the need and the goal are the pair that serve similar purposes in the two approaches, that the approach from needs to objectives has no place for a diagnosis, and that both need one. The seed's two needs each carry a diagnosis in `rationale`. The parent was withdrawn within the hour.
+- **The review of the core's questions** went by three groups Claude sorted them into: names, what the release does, and deferrals. Amos decided against the recommendation three times: `level` (the words have no agreed meaning), `kind` (the same), and waiting on `generatedBy` (Claude had flagged it). He weighed one class for every held target against keeping the objective's class and kept it, on the evidence and because a recognized class costs a designer less thought than a name to make up. Claude corrected one claim of its own: that every deferral was additive, which is false of "is an assessment a unit".
+- **ADR-0085 came into question from its own question 2:** the list route would treat an `Ended` unit and a `Retired` question differently. Amos judged the mark a messy compromise and asked for a way to leave such records out of the next commit.
+- **Amos's lesson, in his terms:** part of the confusion in this and the last few sessions came from relying on Claude to analyze example projects and recommend schema decisions without first studying the theory and practice himself; he had worked from his memory of action mapping courses ten years old and accepted recommendations he did not fully understand. Many of the open questions were easy once he read up on the method. These design processes are complex, and turning them into design data is not something to get by on. He asked Claude to name the symptoms when it sees them (long runs of accepted recommendations, mixed-up terms) and to suggest stepping back to read, without gatekeeping.
+
+### Facts from 2026-12-09 to 10 worth keeping
+
+- The action-mapping example's own words for its third step are "find out why they aren't doing it", "problems" and "findings"; its five steps are a measurable goal, what people need to do, why they aren't doing it, practice activities, and what won't become a course. Home: ADR-0083, Context ("The words").
+- The store refuses to delete a record another names (check AC1, a named record alone; a record removed together with what names it is untested). `workspace/push.ts` (line 130) and `workspace/merged.ts` (line 76) each throw on a deleted record. Home: ADR-0085's alternatives and its open question 5.
+- `MoveClass` of a class a field is typed to is refused on 12.0.7 (check AY2), so `LearningNeed` to `Need` goes only where the schema loads into a recreated database. Home: ADR-0082 decision 11.
+- A record cannot change class, so of the core's deferrals only "is an assessment a unit" would be breaking to revisit. Home: ADR-0080 open question 1.
+
+### Decisions taken
+
+All Amos's, on 2026-12-09 and 10; every record stays Proposed.
+
+- **A diagnosis is a class of its own, `Diagnosis`,** for any approach, with no parent shared with the need; `subject`, `evidence`, one `confidence`, a state (`Open`, `Addressed`, `RuledOut`) and `addressedBy`, which a design issue gains too. Home: ADR-0083 decisions 1 to 4 and "Settled". The field shapes were drafted by Claude and accepted with the recommendations.
+- **Chosen and withdrawn the same day:** an abstract parent over the need and the cause. Home: round seven §7 and §8; ADR-0083, Status and Verification.
+- **A misconception is left out of the class,** as ADR-0083's one open question; ADR-0082 decisions 7 and 8 treat the two differently.
+- **A measured goal is a need,** with no common parent and no kind; **`LearningNeed` becomes `Need`.** Home: ADR-0082 decision 11.
+- **`level` is dropped from a unit and `kind` from a generic target;** `levelName` and `kindName` stay, free text. A project's list of names is the linter's and the vocabulary package's. Home: ADR-0080 decision 2 and questions 8 and 9; ADR-0082 decisions 2 and 5 and question 7.
+- **`generatedBy` moves to `AlignmentTarget`.** Home: ADR-0076 decision 1.
+- **The objective keeps its class; an action is not a class at this point; an assessment is not a unit.** Home: ADR-0082 decisions 3 and 5; ADR-0080 question 1.
+- **Closed as recommended:** `Unit`, `Declaration` with `unit`, `GenericTarget`, `state` with `DesignState` and `LinkState`, "alignment target", the `artifact` category; coverage's default set and counts-only figures; reads answering for every parent, with a note that a better answer is wanted; a change of state not making a sign-off stale; lists returning retired and archived records; the line between an objective and a generic target; odd shapes closed as overtaken. Home: each record's open questions.
+- **ADR-0085's mark is in question;** a removal, if chosen, carries a design note saying why. Home: ADR-0085, Status and questions 5 and 6.
+
+---
+
 ## 2026-12-09 (ADR-0071's checks AR and AS, ADR-0083's check failed, ADR-0086 proposed, check BA; PRs #227, #228)
 
 **Where things stood at the close.** **Phase 8, 2026-12-09; `main` at `e9961d8`, client revision 2026-12-01.** ADR-0071's checks AR and AS are written and run, all six pass (PR #227). ADR-0083's check failed (Amos): a cause in the workplace and a defect in the design read alike as findings; a cause will not be a finding, and whether it gets a class of its own or is the first kind of a wider design-evidence record (B or C, C expected) is open (ADR-0083, Status). ADR-0086 is proposed: `DesignFinding` becomes `DesignIssue` (`IssueStatus`, text field `issue`) and a refusal's `issues` become `problems`, in the core breaking release; check BA shows the enum's rename needs 12.1.0 or a copying write (PR #228). The core (0076, 0077, 0079, 0080, 0082, 0085, 0086) is still Proposed; ADR-0084 is accepted and not built; the pin stays at 12.0.7 until 12.1.0 is released. CI is green on `main`. **Next: restate what settles ADR-0083's B or C, then the core's open questions for acceptance (item 53); a reply from the A4L team comes first when it arrives.**
