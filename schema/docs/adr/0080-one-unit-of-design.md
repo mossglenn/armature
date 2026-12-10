@@ -180,6 +180,20 @@ The link is a record and not a field on the child, because placement carries ord
 name, and because one child has several parents (ADR-0003's rule for when a set becomes a
 relationship record).
 
+> **Note (2026-12-10, Amos).** Kept as the way a unit is reused, after three others were weighed
+> while ADR-0085 was in question. Any unit may be reused; the hub refuses only a unit inside itself.
+> A placement is a record between the parent and the unit, as an `ItemInstance` is between an
+> assessment and a question, so every placement in the schema has one shape, a placement can carry
+> its own note or sign-off, and two branches placing a unit are two inserts that merge cleanly.
+> Turned down: the parent holding a list of its children (against ADR-0004); a list of
+> `{ parent, label, sequence }` objects on the unit, which would be subdocuments, so nothing could
+> be said about one placement, against ADR-0002, and one field both branches edit; and a parent
+> field on the child with placement records for reuse alone, two ways of saying one thing. Under
+> ADR-0085's direction of that date, taking a unit out of a parent removes its placement, a
+> correction with its reason on the commit, so the `state` field below would go. Still open: whether
+> reuse shares one unit, so that an edit shows in every place it is used, or copies it into a new
+> unit that names the one it came from (open question 10).
+
 ### 4. Activities and assessments belong to units
 
 ```json
@@ -368,6 +382,11 @@ The field names of the responses are settled in the build and listed in the clie
    `@armature/vocabulary`, as a suggested list any project may replace (ADR-0073), so that tools offer
    the same words spelled one way.
    Amos confirmed the field stays dropped: the words for levels have no agreed meaning.
+10. **Whether reuse shares a unit or copies it** (added 2026-12-10). Placed in two parents, one unit
+   is edited once and changes in both, and a sign-off on it counts in both. A copy is a new unit that
+   names the one it came from, and each changes alone. The tutor design's lesson in two courses under
+   two names could be either. *Recommendation:* none yet; the next design with a reused unit, read
+   for whether its uses are meant to change together, decides it.
 
 ## Verification
 

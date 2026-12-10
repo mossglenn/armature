@@ -1743,6 +1743,14 @@ choice between the mark and removal)
 - *Fixed in 12.1.0-rc7, not in 12.0.7:* a removal merged into a branch that edited the record
   meanwhile (BB11), and an edit merged into one that removed it (BB12), apply on 12.0.7 without a
   conflict, the edit lost; on rc7 both are 409 `DeleteEditConflict` and the target is unchanged.
+- *Verified (2026-12-10, check BC, on 12.0.7 and 12.1.0-rc7 alike), BB13 by the kind of reference
+  and both ways round:* a record naming the unit, written on a branch and merged into a `main` that
+  removed it, is refused for a required field, one inside a Hash key, an `Optional` and a `Set` alike
+  (400 `references_untyped_object`, BC2). A removal merged into a `main` where such a record was
+  written meanwhile is refused for the two required kinds (400 `instance_not_cardinality_one`) and
+  commits for an `Optional` and a `Set`, the edge stripped (BC1, FAIL). So a merge's own check is
+  needed for those two kinds, written on the receiving side since the base; a `Set` with
+  `@min_cardinality` is refused when the removed record was its only member.
 - *What follows for the hub:* a removal's pointer is a string or a `Foreign` IRI under another base;
   a removal through `/api/patch` lists and rewrites every referrer itself and checks the head inside
   `Store.exclusive`; a merge carrying a removal has to find a new reference to the removed record
