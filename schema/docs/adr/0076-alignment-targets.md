@@ -214,7 +214,8 @@ Identity is necessary and not sufficient (reworded 2026-12-07, after the two act
 written out). A business goal that is measured and evidenced has an identity, and it is a
 `LearningNeed`. A cause found by analysis has one too. But an activity built to answer a cause
 is still aimed at the action the cause blocks, and no unit takes a cause on, so it is not a target.
-ADR-0083 proposes that it is a finding; the check that record asks for has not been run.
+ADR-0083 proposed that it is a finding; its check failed on 2026-12-09, and that record now proposes a
+class of its own, `Diagnosis`.
 
 ### 7. What this record leaves open
 
