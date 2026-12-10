@@ -215,7 +215,7 @@ The eight, listed as one client would list them, with the kind shown. The questi
   1. No common parent for a need and a diagnosis.
   2. A diagnosis is a class of its own, `Diagnosis`, for any approach. ADR-0083 is revised for it.
   3. A misconception is left out of the class for now, as an open question.
-- **Raised by Amos, and decided the same day:** a need and a goal want neither a common parent nor a kind. A measured goal is a need, as round four had it; round five's published goal was a target and not a need (ADR-0082 decision 11). Whether `LearningNeed` becomes `Need` is left open there.
+- **Raised by Amos, and decided the same day:** a need and a goal want neither a common parent nor a kind. A measured goal is a need, as round four had it; round five's published goal was a target and not a need (ADR-0082 decision 11). `LearningNeed` is renamed `Need` by the same decision, since the old name supposes the diagnosis.
 
 ---
 
@@ -242,6 +242,6 @@ The eight, listed as one client would list them, with the kind shown. The questi
 
 ## 11. Next
 
-1. **ADR-0083, revised the same day,** holds the class and its seven open questions.
-2. **Decide whether `LearningNeed` becomes `Need`** (ADR-0082 open question 7).
+1. **ADR-0083, revised the same day,** holds the class. Six of its questions were settled that day as recommended; the misconception is left open.
+2. **The core's open questions,** before its records are accepted.
 3. **The misconception,** with the first design that holds one.
