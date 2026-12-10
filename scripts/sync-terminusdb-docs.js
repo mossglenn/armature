@@ -71,7 +71,7 @@ const REPO_ROOT = join(__dirname, '..');
 const OUT_DIR = join(REPO_ROOT, 'docs', 'vendor', 'terminusdb');
 const ALL_DIR = join(OUT_DIR, '_all');
 
-const SITE = 'https://terminusdb.org';
+const SITE = 'https://terminusdb.com'; // moved from terminusdb.org by 2026-12-10; the old host redirects
 const SITEMAP = `${SITE}/sitemap-0.xml`;
 const DOCS_REPO = 'dfrnt-labs/terminusdb-docs-static';
 const DOCS_BRANCH = 'main';

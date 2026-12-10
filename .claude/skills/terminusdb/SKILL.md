@@ -25,7 +25,7 @@ question with the right source and the right amount of trust.
   server release was current, and which pages fell back to HTML conversion.
 
 Upstream source: the public repo `dfrnt-labs/terminusdb-docs-static` (Apache-2.0) renders to
-terminusdb.org/docs. There is no llms.txt and no MCP server. The older
+terminusdb.com/docs (terminusdb.org redirects there since late 2026). There is no llms.txt and no MCP server. The older
 `terminusdb/terminusdb-docs` repo is explicitly stale; never use it.
 
 ## Which page answers what
