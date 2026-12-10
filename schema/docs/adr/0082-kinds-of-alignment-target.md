@@ -11,7 +11,8 @@
 > list of kinds the schema knows. A kind gets a class of its own only when it gains a field no
 > other kind has, or when another record needs a reference that only it may fill. Topics and
 > actions are the first kinds the schema knows. Whether the knowledge component earns a class is
-> decided in the knowledge-components plan. Proposed, and revised on 8 and 9 December; seven open questions.
+> decided in the knowledge-components plan. A measured goal is a need, and `LearningNeed` is renamed
+> `Need`. Proposed, and revised on 8 and 9 December; six open questions.
 > (ADR stands for Architecture Decision Record.)
 
 ## Status
@@ -33,13 +34,15 @@ hub does nothing by kind but filter. Verification counts the departures from the
 and says what would reopen decision 1.
 
 **Revised (2026-12-09), by Amos's decision that day** while ADR-0083 was revised: an action map's measured
-goal is a need, with no class or kind of its own (decision 11). Whether `LearningNeed` is renamed is open
-question 7. Decision 8 points at ADR-0083's `Diagnosis`.
+goal is a need, with no class or kind of its own, and `LearningNeed` is renamed `Need` (decision 11).
+Decision 8 points at ADR-0083's `Diagnosis`. The rename is a breaking change, which the rest of this record
+is not.
 
 It is built in one breaking release with ADR-0076, ADR-0077, ADR-0079, ADR-0080 and ADR-0085 (ADR-0080
 decision 9), though what it adds is additive. On acceptance it would annotate ADR-0010, whose section
 on knowledge components left them "not modeled until the use case is concrete": decision 6 says where
-that is decided, and that a class is one possible answer.
+that is decided, and that a class is one possible answer. It would also amend ADR-0001 and ADR-0009, where
+`LearningNeed` and its link to evidence are named: the class is `Need` (decision 11).
 
 ## Context
 
@@ -209,7 +212,7 @@ nobody sees) has an identity, a source and a history, and work is built to answe
 activity built to answer a cause is still aimed at the action the cause blocks, and no unit
 takes a cause on. So it is not a target, whatever else it is. ADR-0083 proposed that it is a finding;
 its check failed on 2026-12-09, and that record now proposes a class of its own, `Diagnosis`, with a link
-to what was built in answer. Its open question 5 asks whether decision 7's misconception is one too, since
+to what was built in answer. Its open question asks whether decision 7's misconception is one too, since
 the reason given here seems to reach it. ADR-0076
 decision 6 is reworded to say that identity is necessary and not sufficient.
 
@@ -237,7 +240,7 @@ No record is added here (open question 5).
 - **The contract.** One class and one enum arrive in the release ADR-0080 decision 9 describes, in
   the same dated entry in `docs/client-changes.md` and the same revision.
 
-### 11. A measured goal is a need
+### 11. A measured goal is a need, and the class is `Need`
 
 The need and the action map's goal are the two records that serve similar purposes in the two
 approaches: the gap a design starts from, with its evidence (ADR-0083, Context). Amos decided on
@@ -255,6 +258,22 @@ approaches: the gap a design starts from, with its evidence (ADR-0083, Context).
   knowledge of the method.
 
 Why the gap exists is neither a need nor a target. It is a `Diagnosis` (ADR-0083).
+
+**`LearningNeed` is renamed `Need`** (Amos, 2026-12-09). The old name supposes the diagnosis: that
+what is missing is knowledge or skill, so that learning is the answer. A measured goal is the gap
+before that judgment, and a design that cannot say "this is not a training problem" finds only
+training problems.
+
+- The class is `Need`. Its key, category, parent and fields are unchanged. `NeedEvidenceLink`,
+  `NeedPriority` and the field `NeedEvidenceLink.need` already say "need" alone and keep their
+  names, as does `LearningObjective.generatedBy`.
+- Its documentation says a gap between how people perform and how they should, grounded in
+  evidence, and no longer "learner performance".
+- It is a breaking change, made in the release of ADR-0080 decision 9, where the schema loads into
+  a recreated database (ADR-0076, Verification). In place it would not go on the pinned store:
+  `MoveClass` of a class a field is typed to is refused on 12.0.7 (check AY2), and two fields are
+  typed to this one.
+- The vocabulary's term stays "need". The identifier in its entry changes with the build.
 
 ## Alternatives considered
 
@@ -305,11 +324,6 @@ Why the gap exists is neither a need nor a target. It is a `Diagnosis` (ADR-0083
    line: a statement of intended learning is a `LearningObjective`, whatever its tradition
    calls it, and the hub does not check. The kinds of objective stay with the objectives tool's
    records (ADR-0075 decisions 1 and 2).
-7. **Whether `LearningNeed` becomes `Need`.** The name supposes the diagnosis: that what is missing
-   is knowledge or skill, so that learning is the answer. A measured goal is the gap before that
-   judgment, and ADR-0083's `Diagnosis` is where the judgment goes. *Recommendation:* rename it, in
-   the release of ADR-0080 decision 9, where a rename costs least; `NeedEvidenceLink` and
-   `NeedPriority` already say "need" alone. Not decided.
 
 ## Verification
 
