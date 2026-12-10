@@ -9,7 +9,7 @@
 > cannot be told apart when both are written as one record. The record also gives a diagnosis and a
 > design issue the same optional link to the records made or changed in response, so that "what
 > was built to answer this?" can be asked of either. Proposed and additive: one class, one list of
-> states and one field. Seven open questions, among them whether a misconception is a diagnosis.
+> states and one field. Six questions were settled on 9 December; one is open: whether a misconception is a diagnosis.
 > (ADR stands for Architecture Decision Record.)
 
 ## Status
@@ -60,9 +60,13 @@ left (Verification).
 class of its own, `Diagnosis`, with no parent shared with the need, for any approach. Decision 2's link sits
 on a diagnosis and on a design issue. The body says "design issue" for the record that is `DesignFinding`
 in the schema until ADR-0086 is built. The title was changed again, from "What Answered a Design Issue: A
-Link to the Response". A misconception is left out of the class and is open question 5. Whether a need and
+Link to the Response". A misconception is left out of the class, and whether it is a diagnosis is the one open question. Whether a need and
 a goal want a common parent or a kind was raised by Amos and decided the same day: neither; a measured
-goal is a need (ADR-0082 decision 11).
+goal is a need, and `LearningNeed` is renamed `Need` in the breaking release (ADR-0082 decision 11). This
+record says `LearningNeed`, the class's name until then.
+
+**Six of its seven open questions were settled the same day (Amos), each as recommended;** whether a
+misconception is a diagnosis stays open, by the same decision.
 
 It adds one class, one enumeration and one optional field on an existing class, and changes no existing
 record, so it is additive, and nothing waits on it. It is built after the breaking release of ADR-0080
@@ -154,7 +158,7 @@ diagnosis.
 - `diagnosis` is the explanation in the analyst's words: why the gap exists. The class's noun
   names its text, as `DescriptiveEvidence.finding` and ADR-0086's `issue` do.
 - `evidence` and `confidence` are what a design issue has: the evidence the diagnosis rests on, as
-  `DescriptiveEvidence` or a `LearningMetric`, and how sure the analyst is (open question 6).
+  `DescriptiveEvidence` or a `LearningMetric`, and how sure the analyst is (settled question 5).
 - It belongs to no approach. A design from needs to objectives writes one where it now writes a
   clause of `rationale`; an action map writes one for each answer to its third step.
 - It shares no parent with `LearningNeed` but `ArmatureDocument`. One explains the other.
@@ -168,7 +172,7 @@ says which. The example ties every diagnosis to its goal and names an action for
 five. So the need is the surest subject, and a target is added when it is known.
 
 The engine checks that each is a design record (constraint 0) and nothing narrower. A diagnosis
-of a gap seen in a unit's results, with no need written, may name the unit (open question 2).
+of a gap seen in a unit's results, with no need written, may name the unit (settled question 2).
 
 ### 3. Its states
 
@@ -215,7 +219,7 @@ field added to a class (ADR-0024; ADR-0084 says how a client states what it know
   was done.
 - **The kind of response** (training, a job aid, a change to the work) and the sort of diagnosis
   (environment, knowledge, skill, motivation). Both are text until a client needs to group by
-  them (open question 3).
+  them (settled question 3).
 - **A verdict.** The link says what was done in response. `status` says where the matter stands.
   Neither implies the other.
 - **The commit a design issue was judged at.** `asOf` names the commit at which an issue's subject
@@ -229,7 +233,7 @@ A misconception is close kin: an explanation, resting on evidence, of why learne
 objective wrong, with questions and activities built to answer it. ADR-0082 decision 7 would
 make it an alignment target when it becomes a record, and decision 8 says a diagnosis is not
 one, for a reason that seems to reach a misconception too. No design written out so far holds a
-misconception, so neither record is changed for it (Amos, 2026-12-09; open question 5).
+misconception, so neither record is changed for it (Amos, 2026-12-09; Open questions).
 
 ### 7. Reads and contract
 
@@ -256,7 +260,7 @@ misconception, so neither record is changed for it (Amos, 2026-12-09; open quest
 - **Leaving it in the need's `rationale`,** as the seed does. Nothing can be asked of it, it has
   no state, and a need diagnosed as not a matter of learning has nowhere to say so.
 - **A relationship record between a diagnosis or an issue and each response,** carrying the kind
-  of response. Not until the link has data to carry (ADR-0003; open question 3).
+  of response. Not until the link has data to carry (ADR-0003; settled question 3).
 - **A field on the response** naming what it answers, as a child names its parent (ADR-0004).
   Every class of design record would gain it, and a tool would need to write to the records it
   has concerns about.
@@ -269,30 +273,32 @@ misconception, so neither record is changed for it (Amos, 2026-12-09; open quest
 
 ## Open questions
 
-1. **The link's name.** *Recommendation:* `addressedBy`, which matches the state `Addressed`
-   and follows `generatedBy`, which also names a record (`replacedBy`, in ADR-0071, is proposed
-   and does the same). The risk is that `createdBy` and `attestedBy` name people. Alternative:
-   `response`.
-2. **One field or two for what a diagnosis explains.** *Recommendation:* one, `subject`, as a
-   note, an issue and a metric have. Two fields (the need, and the targets blocked) would let the
-   need be required. That would refuse a diagnosis made where no need was written.
-3. **Sorts of diagnosis and kinds of response.** *Recommendation:* text until the first record for
-   the action-map tool, whose method names both; then an optional term beside the text (ADR-0010).
-4. **A rule tying the link to the state.** *Recommendation:* none. A `RuledOut` diagnosis or a
-   `Dismissed` issue with a response is odd, and a linter can say so.
-5. **Whether a misconception is a diagnosis.** It explains a shortfall, rests on evidence and has
-   work built to answer it. ADR-0082 decisions 7 and 8 treat the two differently. *Recommendation:*
-   decide it with the first design that holds a misconception, and make the two decisions agree
-   then.
-6. **How a diagnosis rests on evidence.** A need rests on its evidence through `NeedEvidenceLink`,
-   with a confidence for each pair. *Recommendation:* a set and one confidence, as a design issue
-   has. The example names a source for one diagnosis of five and a confidence for none.
-7. **Whether "held to be so" and "answered" are two fields.** `RuledOut` is about the first and
-   `Addressed` about the second. *Recommendation:* one field until a design holds a diagnosis that
-   was answered and later ruled out.
+1. **Whether a misconception is a diagnosis** (was question 5; left open by Amos, 2026-12-09). It
+   explains a shortfall, rests on evidence and has work built to answer it. ADR-0082 decisions 7
+   and 8 treat the two differently. *Recommendation:* decide it with the first design that holds a
+   misconception, and make the two decisions agree then.
 
-Settled on 2026-12-09 and no longer a question: whether a design issue says what sort of concern
-it is, so that a diagnosis written as one could be told apart. A diagnosis is not written as one.
+## Settled (Amos, 2026-12-09, each as recommended)
+
+1. **The link's name is `addressedBy`.** It matches the state `Addressed` and follows
+   `generatedBy`, which also names a record (`replacedBy`, in ADR-0071, is proposed and does the
+   same). `createdBy` and `attestedBy` name people; the risk is taken. `response` was the
+   alternative.
+2. **One field, `subject`, for what a diagnosis explains,** as a note, an issue and a metric have.
+   Two fields (the need, and the targets blocked) would let the need be required, and would refuse
+   a diagnosis made where no need was written.
+3. **Sorts of diagnosis and kinds of response are text** until the first record for the action-map
+   tool, whose method names both; then an optional term beside the text (ADR-0010).
+4. **No rule ties the link to the state.** A `RuledOut` diagnosis or a `Dismissed` issue with a
+   response is odd, and a linter can say so.
+5. **A diagnosis rests on evidence by a set, with one confidence,** as a design issue has, and not
+   by a link with a confidence for each pair as a need does (`NeedEvidenceLink`). The example names
+   a source for one diagnosis of five and a confidence for none.
+6. **"Held to be so" and "answered" are one field,** `status`, until a design holds a diagnosis
+   that was answered and later ruled out.
+
+Settled earlier that day: whether a design issue says what sort of concern it is, so that a
+diagnosis written as one could be told apart. A diagnosis is not written as one.
 
 ## Verification
 
@@ -356,7 +362,7 @@ similar purposes in the two approaches, that the approach from needs to objectiv
 diagnosis of the need, and that both approaches should have one. The seed bears this out: each of its two
 needs carries a diagnosis as a clause of `rationale`. So a need and a diagnosis are not two of a kind, the
 reason for the parent is gone, and Amos decided: no common parent; a class of its own, `Diagnosis`, for both
-approaches; the misconception left out of it for now (open question 5). The second check's eight records are
+approaches; the misconception left out of it for now (Open questions). The second check's eight records are
 three needs and five diagnoses of one of them, which is what decision 1 now says.
 
 **Limits.** One design, a teaching example written by the method's author. The published
@@ -390,7 +396,7 @@ already is (ADR-0017), and a class with a `Random` key, an enum and sets of refe
 **Neutral**
 
 - No existing record changes. The class and the field are additive.
-- `LearningNeed` keeps its name, its fields and its link to evidence.
+- `LearningNeed` keeps its fields and its link to evidence. Its name changes by ADR-0082 decision 11, not here.
 - `resolutionRationale` and constraint 11 are unchanged for a design issue.
 
 ## Related
@@ -408,5 +414,5 @@ already is (ADR-0017), and a class with a `Random` key, an enum and sets of refe
 - ADR-0086 — the design issue's name
 - `trial-encoding-round-four.md`, `trial-encoding-round-seven.md` — the action-map example, and
   the test beside the need
-- ADR-0082 decision 11 — a measured goal is a need, with no common parent and no kind; its open
-  question 7 asks whether `LearningNeed` becomes `Need`
+- ADR-0082 decision 11 — a measured goal is a need, with no common parent and no kind, and
+  `LearningNeed` is renamed `Need`
