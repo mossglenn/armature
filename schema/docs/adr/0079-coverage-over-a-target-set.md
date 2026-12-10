@@ -13,7 +13,7 @@
 > what, and how much of the design carries any link at all, so a number is never read for more than it
 > is. Coverage is still computed when asked and never stored. The routes change, which breaks the
 > tools that call them. Proposed on 7 December 2026, on the core Amos affirmed that day, and revised
-> that day and the next; five open questions. (ADR stands for Architecture Decision Record.)
+> that day and the next; two open questions since the review of 9 December. (ADR stands for Architecture Decision Record.)
 
 ## Status
 
@@ -57,6 +57,10 @@ On acceptance it would:
   a module's coverage: ADR-0003, ADR-0007, ADR-0019, ADR-0026, ADR-0054, ADR-0057, ADR-0060, ADR-0063
   and ADR-0064;
 - change `docs/api.md`.
+
+**Open questions reviewed (2026-12-09 to 10, Amos).** Questions 2, 5 and 6 are closed as recommended, the
+last with a note that a better answer is to be looked for. Question 4 is restated. A set is narrowed by
+`kindName` alone, since ADR-0082 no longer has a `kind`.
 
 ## Context
 
@@ -129,7 +133,7 @@ today's form does without a course.
 | `reached` | The targets the unit's artifacts point at, declared or not | What does this unit in fact address? |
 | a list of identifiers | Whatever the caller chooses | A question the hub has no name for |
 
-Any set may be narrowed to one class of target, and among generic targets to one `kind` or
+Any set may be narrowed to one class of target, and among generic targets to one
 `kindName` (ADR-0082). No kind is barred from being counted over, and none changes a default.
 
 ### 4. The relation
@@ -248,7 +252,7 @@ never stored, and a `Declaration` with a coverage field is an unknown key, 400.
 
 1. **The route.** Closed on 2026-12-08: the unit is in the path, and `each` answers for the units inside
    (decision 8).
-2. **Verdict words for `targeted`, `takenOnInside` and `anchored`.** *Recommendation:* counts only, until a client
+2. **Verdict words for `targeted`, `takenOnInside` and `anchored`.** *Closed on 2026-12-09 by Amos's decision, as recommended:* counts only, until a client
    shows which cuts it applies.
 3. **Sign-offs on a figure.** A link in `assesses` or `targets` is a field, not a record, so a
    figure cannot yet say how many of its links a person has affirmed. *Recommendation:* report
@@ -256,12 +260,19 @@ never stored, and a `Declaration` with a coverage field is an unknown key, 400.
    candidate O9.
 4. **`targeted` narrowed by activity type**, for "which targets have no practice activity".
    *Recommendation:* an optional filter when a second client asks (the alignment read's
-   `objectivesWithoutActivity` is the first).
-5. **The default set when a unit has taken on several kinds.** *Recommendation:* all of them,
-   with the response's summary broken out by class and, for generic targets, by kind
+   `objectivesWithoutActivity` is the first). Restated on 2026-12-10: two designs written out since
+   measure themselves by practice for each target (`trial-encoding-round-four.md`,
+   `trial-encoding-round-five.md`), so the case has arrived. But a filter on the activity's type is the
+   wrong shape: the type holds one value, and a simulation lab is a simulation by its medium and
+   practice by its function. The question is how an activity says it is practice. It is taken up with
+   the first record for the action-map tool, and stays additive.
+5. **The default set when a unit has taken on several kinds.** *Closed on 2026-12-09 by Amos's decision, as recommended:* all of them,
+   with the response's summary broken out by class and, for generic targets, by `kindName`
    (ADR-0082).
-6. **`anchored` for a unit placed in several units.** *Recommendation:* answer for every chain
+6. **`anchored` for a unit placed in several units.** *Closed on 2026-12-09 by Amos's decision, as recommended:* answer for every chain
    of units above it and name each, as ADR-0080 recommends for any read that looks upward.
+   Amos accepted this as messier than he wants: a better answer is to be looked for when the reads
+   are built or a design shows one.
 
 ## Verification
 

@@ -10,7 +10,7 @@
 > say instead that it declines the target or hands it elsewhere, with the reason. It replaces the
 > module-only record, which is a breaking change. Declaring is never required, and a reader can still
 > derive what a unit's activities and questions reach. Proposed on 7 December 2026, on the core Amos
-> affirmed that day, and revised that day and the next; four open questions. (ADR stands for
+> affirmed that day, and revised that day and the next; three open questions since the review of 9 December. (ADR stands for
 > Architecture Decision Record.)
 
 ## Status
@@ -53,6 +53,9 @@ It is built in one breaking release with ADR-0076, ADR-0079, ADR-0080, ADR-0082 
   carry notes: it is kept, since a reason given with the choice is the part worth keeping;
 - annotate the records whose lists and examples name the class or its enum: ADR-0003, ADR-0004,
   ADR-0008, ADR-0014, ADR-0016, ADR-0019, ADR-0024, ADR-0056 and ADR-0066.
+
+**Open questions reviewed (2026-12-09 to 10, Amos).** Question 4, the names, is closed as recommended.
+Questions 1 to 3 stay open, each waiting for the case it names.
 
 ## Context
 
@@ -297,7 +300,7 @@ Each takes a constraint number when it is built.
    *Recommendation:* not yet; no design written out so far has one, and the unit's performance
    task raises a different question (rubric criteria, which have no home).
 4. **The names `Declaration` and `unit`.** `LearningMetric.unit` already means a unit of
-   measurement, and designers use "unit" for one level of a course. *Recommendation:* keep both
+   measurement, and designers use "unit" for one level of a course. *Closed on 2026-12-09 by Amos's decision, as recommended:* keep both
    names: `Declaration` matches the word people already see, and `unit` is the plainest word for
    "whichever level this is" (ADR-0080 decision 9 keeps the two senses of "unit" apart).
    Alternatives: `TargetDeclaration`; `container`, the naming document's word for these classes.
