@@ -75,6 +75,24 @@ Decision 6's branch deletion is the owner's or a maintainer's, revokes the branc
 > merge runs for a request (`mergeBranches`). Decision 6: deleting a branch also closes its workspace
 > record and the open requests naming it.
 
+> **Note (2026-12-10, Amos):** a rule for decision 2's structured facts, from ADR-0085's direction of
+> this date. **A commit's data is about the change, never about the design:** why it was made, by
+> whom, through which tool, under which request, what a removal took and why. Anything a tool or a
+> person would ask about the design itself is a record in the graph, which the reads, the lists and
+> an export reach; facts held only in commits are reached by history alone, and no export carries
+> them. Tools may add facts of their own, as they add trailers today, under their own names and kept
+> as their claims; the hub's names are refused from clients.
+>
+> Where those facts go is to be checked when 12.1.0 is pinned (check BD, not yet written): whether a
+> document write or `POST /api/patch` then takes the commit's JSON `metadata`, which on 12.0.7 only
+> `apply` does (check V). The reason: a removal's entries (ADR-0085), one per record a person
+> removed with its reason and the finding that led to it, are structured, and so are the trailers
+> the hub writes now. Trailers in a message a person reads in every log are the fallback; JSON in the
+> message is not, since it makes the message unreadable and has to survive a workspace's replay. If
+> 12.1.0 takes metadata on a write, the hub's facts move there, under `armature`, as decision 2
+> intended; if not, they stay trailers, or a removal's entries are written through the transient
+> branch and `apply` the merge route already uses (check AF).
+
 ## Context
 
 The position paper's third principle (plan §1 P3) promises version control modeled on Git:

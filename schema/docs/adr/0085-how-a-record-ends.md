@@ -10,8 +10,10 @@
 > ended. The hub leaves ended records out of its reads and lists unless a tool asks for them, so a
 > tool that has never heard of the mark still sees the current design. Nothing is lost: an ended
 > record keeps its notes, its sign-offs and its identifier, and can be put back. Proposed on
-> 8 December 2026, as Amos settled it in conversation that day. In question since 10 December; two
-> open questions decide whether the mark stays. (ADR stands
+> 8 December 2026, as Amos settled it in conversation that day. In question since 10 December, when
+> Amos set a new direction, to be written in: a correction removes the record and what exists only
+> because of it, with the reason on the commit, and a decision keeps a state of its own class
+> (Status). (ADR stands
 > for Architecture Decision Record.)
 
 ## Status
@@ -35,6 +37,36 @@ chosen yet; what each needs of the store and of a workspace is to be found out f
 whether a record may name a record as it was at another commit, is the way Amos proposes, and question
 6 the condition he sets: a removal carries a design note saying why. Questions 2 to 4 were
 closed on 2026-12-09 and stand only if the mark does.
+
+**Direction (2026-12-10, Amos), after checks BB and BC and the reading of the workspace code.** The
+decision below is to be rewritten to it; until then it stands as drafted, and Proposed.
+
+- **Two kinds of ending differ.** A *correction* (a wrong placement, a unit moved, a duplicate) leaves
+  the design: the record is removed from the next commit, and history keeps it. A *decision* (a need
+  not pursued, a target declined, a question retired, a finding dismissed) is design rationale and
+  stays in the design, with a state of its own class, added where a client needs one (open question
+  1). The generic `Ended` serves neither well.
+- **A removal takes what exists only because of the record:** its parts, the sign-offs on it or its
+  parts, the notes and findings whose only subject it is, and the links that name it. No second
+  reason is asked for any of them: a sign-off on a removed record is no longer needed. A record that
+  names it among others is rewritten to drop it. If the parent of a removed unit needs a word about
+  it, that is a note on the parent, a record still in the design.
+- **Every removal goes through one process of the hub**, never a store's delete alone: the person
+  names the records and why; the hub plans, by a table per class, what is taken, rewritten or
+  refused; a dry run returns the plan; then it commits. The store's own references stay, and refuse a
+  plan the hub got wrong (BB1, BC2). The file store checks none (question 5), and a patch and a merge
+  strip an `Optional` or a `Set` reference without a conflict (BB4, BC1), so the plan is the hub's.
+- **The reason is on the removal commit**, the first commit without the record: one entry per record
+  the person named, with the reason and any finding that led to it, both readable at the commit's
+  parent, where the record still is. The merge route carries the entries into the merge commit,
+  since `main`'s history of the record shows the merge, not the branch's commit. Where the entries
+  live, the commit's metadata or the hub's trailers, waits on check BD (ADR-0025, note of this date).
+- **Question 5's pointer is not needed** for notes, sign-offs or reasons under this, since nothing is
+  left naming a removed record. It stays open for records of what happened to learners (a metric
+  about a question, a placement learners have answered), where the recommendation is to refuse the
+  removal and retire the record instead.
+- **A unit is placed by a record** (ADR-0080 decision 3, note of this date): taking a unit out of a
+  parent is the removal of its placement, a correction, and needs no `LinkState`.
 
 On acceptance it would:
 
@@ -277,6 +309,14 @@ with. `ended` joins `branch`, `ref`, `count` and `skip` as a word the list route
    nothing can be asked of. *Recommendation:* make it a rule of the engine if removal is chosen, and
    decide then whether an ending under the mark should ask for the same.
 
+   *Revised (2026-12-10, Amos).* The reason belongs to the change, so it is held on the removal
+   commit, not by a note in the design: the head needs no note about a record it no longer holds, and
+   the last commit holding the record cannot be written to. A removal is refused without a reason for
+   each record the person named, and may name the finding that led to it. The hub writes the
+   entries, refuses them from clients as it refuses its trailers, and carries them into a merge
+   commit (the Direction under Status). A note on a record that stays, such as the parent a unit was
+   taken out of, is the tool's to write.
+
 ## Verification
 
 Under the mark, none run. Ending a record is a replace, which the store, a merge, a push and an update
@@ -286,6 +326,14 @@ under Alternatives, read on 2026-12-08.
 For removal (open question 5), check BB was run on 2026-12-10 on 12.0.7 and on 12.1.0-rc7: BB1 to
 BB3 and BB7 to BB10 pass on both. BB4, BB5 and BB13 fail on both, BB11 and BB12 fail on 12.0.7 and
 pass on rc7, and BB6 is information. Question 5 says what each means here.
+
+Check BC, run the same day on both releases with the same results, takes BB13 by the kind of
+reference and both ways round. A record naming the removed unit, merged into a `main` that removed
+it, is refused for every kind (BC2, PASS). A removal merged into a `main` where such a record was
+written meanwhile is refused for a required reference, a sign-off's included, and strips an
+`Optional` or a `Set` reference without a conflict (BC1, FAIL). The merge route's own check is needed
+for those two kinds alone, and the store's refusals (`instance_not_cardinality_one`,
+`references_untyped_object`) are new codes for it to translate.
 
 **Tests the build would add:** a unit moved and a unit dropped, each read through content, coverage,
 the trace, a path and a list; a dropped unit put back where it was; a lesson in two units, one of them
