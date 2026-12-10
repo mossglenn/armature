@@ -224,6 +224,24 @@ with. `ended` joins `branch`, `ref`, `count` and `skip` as a word the list route
    (it refuses to delete a record another names, check AC1), and what the reads, an export and a
    workspace do with one. *Recommendation:* find those out, with a lettered platform check, before the
    choice between the mark and removal is made. This question decides it.
+
+   *Checked (2026-12-10, check BB, on 12.0.7 and 12.1.0-rc7; `docs/development-plan.md` §9).* The
+   store can hold such a pointer, and the store's part of a removal works, with three limits:
+   - The pointer has to be a string, or a `Foreign` field holding an identifier under another base. A
+     `Foreign` field holding the record's own identifier is not checked when written, but it stops the
+     record's deletion, and it stops a merge that carries the deletion (BB2, BB8).
+   - A record and everything naming it can be removed in one commit: by one `DELETE` once nothing
+     else names it (BB1), or by one patch that also rewrites what names it and adds the note (BB3).
+     But a patch's `Delete` silently takes the reference out of every record that names the deleted
+     one, so the hub would have to find and rewrite each of them itself. And the patch does not hold
+     the data version a write sends (BB4, BB6).
+   - A merge carries a removal (BB10). On 12.0.7 a removal against a concurrent edit, either way
+     round, loses the edit without a conflict; 12.1.0-rc7 reports it (BB11, BB12). On both, a merge
+     that removes a record also strips the reference from a record written meanwhile on the other
+     side, which the merge did not carry (BB13). A hub would have to find that case itself before
+     merging.
+
+   What a workspace's push, update and merge need in order to carry a removal is the next reading.
 6. **A removal says why** (added 2026-12-10, Amos). If a record is removed, that is, not carried into
    the next commit, the removal is refused without a design note giving the reason. The note's subject
    is the removed record, so it depends on question 5: it names the record as it last was. The message
@@ -233,9 +251,13 @@ with. `ended` joins `branch`, `ref`, `count` and `skip` as a word the list route
 
 ## Verification
 
-None run. Ending a record is a replace, which the store, a merge, a push and an update already
-carry. The statements about deletion rest on checks AC1 to AC3 and on the two modules named under
-Alternatives, read on 2026-12-08.
+Under the mark, none run. Ending a record is a replace, which the store, a merge, a push and an update
+already carry. The statements about deletion rest on checks AC1 to AC3 and on the two modules named
+under Alternatives, read on 2026-12-08.
+
+For removal (open question 5), check BB was run on 2026-12-10 on 12.0.7 and on 12.1.0-rc7: BB1 to
+BB3 and BB7 to BB10 pass on both. BB4, BB5 and BB13 fail on both, BB11 and BB12 fail on 12.0.7 and
+pass on rc7, and BB6 is information. Question 5 says what each means here.
 
 **Tests the build would add:** a unit moved and a unit dropped, each read through content, coverage,
 the trace, a path and a list; a dropped unit put back where it was; a lesson in two units, one of them

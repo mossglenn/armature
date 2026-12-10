@@ -1451,6 +1451,7 @@ pinned docs commit and release), so future checks can diff rather than re-read.
   230 rounds on each; 12.0.9 does not have the fix. A replace that changes nothing is answered 200
   without a commit, even beside one that lands; AO2 had counted those as lost updates and now writes
   a new value every time. The pin and the queue stay as they are until 12.1.0 is released.
+  12.1.0-rc7 (2026-12-10, the whole script) passes AO1 and AO2 as well.
 - *Verified (2026-10-08, check M):* the token is `branch:<commit-id>` on a branch read and
   `commit:<commit-id>` on a read at a commit, and the id is the log head. A write with a stale
   token is HTTP 400 `api:DataVersionMismatch` (not 409); a bare commit id as the token is HTTP
@@ -1672,7 +1673,8 @@ pinned docs commit and release), so future checks can diff rather than re-read.
   12.1.0-rc6 AY2, AY4 and AY6a pass, so the whole rename is one migration, and the merge from a
   branch not migrated is a 409; AY3 and AY5 still fail. *Corrected (2026-12-08, later):* this said
   that AO2 fails on that candidate and the store can still lose an update there. It cannot, as far
-  as was measured; the check was wrong. See check AO above.
+  as was measured; the check was wrong. See check AO above. 12.1.0-rc7 (2026-12-10) gives rc6's
+  verdicts: AY2, AY4 and AY6a pass, AY3 and AY5 fail.
 
 **Target alignment** (2026-12-09, ADR-0071's Verification, before its acceptance)
 - *Verified (2026-12-09, check AR, through the hub on the seed; `app/lib/api/intelligence.test.ts`,
@@ -1705,4 +1707,43 @@ pinned docs commit and release), so future checks can diff rather than re-read.
   with a `Default` too). *The sequence that works on 12.0.7 (BA3):* a migration that creates the new enum
   and an `Optional` field typed to it; a write copying each value into it; a migration that deletes the
   old field, renames the new one and deletes the old enum; a schema write making the field required.
-  BA1 is to be run again on 12.1.0, where AY2 passes.
+  BA1 is to be run again on 12.1.0, where AY2 passes. *Later release (2026-12-10):* on 12.1.0-rc7,
+  where AY2 passes, BA1 still fails, so the enum's rename is not yet one operation there.
+
+**Removal in place of an ending mark** (2026-12-10, ADR-0085's open questions 5 and 6, before the
+choice between the mark and removal)
+- *Read first:* the docs synced that day (`patch-endpoint.md`, the 12.0.7 release note, the `Foreign`
+  type in `schema-reference-guide.md`, the 12.1 changelog). Since 12.0.7 `POST /api/patch` takes
+  `Insert` and `Delete` beside field patches in one commit; a `Foreign` type has "no referential
+  integrity checking"; 12.1.0-rc4 made squash apply report a delete against an edit (#2665).
+- *Verified (2026-12-10, check BB, on a unit, a placement Hash-keyed over its ends, a note naming
+  records in a `Set` and a sign-off Hash-keyed over one):* a `DELETE` of several ids is checked in the
+  state it leaves and is one commit: the unit listed first with everything naming it goes, the unit
+  and its placement alone are refused while others name it (BB1). A required, an `Optional`, a `Set`
+  and a `Foreign` field holding the unit's own IRI each stop a `DELETE`; a `Foreign` field holding an
+  IRI under another base and a string do not (BB2). The whole removal, the note's `Set` rewritten by
+  `ForceValue`, three `Delete`s and an `Insert` of the note saying why, is one commit through
+  `/api/patch`, with the author and message given (BB3). A string pointer names the removed unit,
+  which is readable at the commit kept beside it; pointers to ids that never existed are taken; a
+  schema write adds pointer fields with records present (BB7). A branch that removed a unit and wrote
+  a pointer to it merges when the pointer is a string or a `Foreign` IRI under another base, and not
+  when it is a `Foreign` value equal to the removed id (`deleted_object_still_referenced`), which is
+  a reference to apply though unchecked on insert (BB8). The removed id's `/api/history` lists the
+  removal (with a `null` diff), and the diff across it says `Delete` for it (BB9). A removal merges
+  into an unchanged branch (BB10).
+- *Documented otherwise, on 12.0.7 and 12.1.0-rc7 alike:* a patch's `Delete` does not refuse a
+  referrer as `DELETE` does: it removes the edge from every record that names the deleted one, an
+  `Optional`, a `Set` and a required `Foreign` field included, leaving the last short of its schema,
+  and refuses only a required reference (BB4). The diff endpoint writes a `Set` change as `SwapList`,
+  which `/api/patch` answers 500, and a `SwapValue` of a whole `Set` conflicts, though the docs say a
+  patch is in the diff's form; `ForceValue` works (BB5). `/api/patch` does not hold
+  `TerminusDB-Data-Version` and answers with none (BB6, INFO). A removal merged into a branch where a
+  new record names the removed one commits, and the merge strips the edge from that record, which the
+  merged branch never touched (BB13).
+- *Fixed in 12.1.0-rc7, not in 12.0.7:* a removal merged into a branch that edited the record
+  meanwhile (BB11), and an edit merged into one that removed it (BB12), apply on 12.0.7 without a
+  conflict, the edit lost; on rc7 both are 409 `DeleteEditConflict` and the target is unchanged.
+- *What follows for the hub:* a removal's pointer is a string or a `Foreign` IRI under another base;
+  a removal through `/api/patch` lists and rewrites every referrer itself and checks the head inside
+  `Store.exclusive`; a merge carrying a removal has to find a new reference to the removed record
+  itself on either release, and a concurrent edit itself until 12.1.0 is pinned.
