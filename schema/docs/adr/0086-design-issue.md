@@ -49,8 +49,8 @@ the same, and the text is not a safe way to tell them apart. Amos added that the
 a design could be better named, and that "finding" may be too narrow for the evidence other design
 approaches need to hold.
 
-Where a cause goes is left open by ADR-0083, until a second design is encoded. The name of the record
-for problems in a design does not wait on it.
+Where a cause goes was left open by ADR-0083 that day, and settled later the same day: a class of its own,
+`Diagnosis`. The name of the record for problems in a design did not wait on it.
 
 ### Why "finding" is the wrong word here
 
@@ -106,8 +106,8 @@ reported in a trace's annotations.
   **design issue**, always with "design" on a page and in the guide, as "design note" is, so that it is
   never taken for an issue in a Git host (settled question 2). Its identifiers are `DesignIssue` and
   `IssueStatus`.
-- "Finding", for this record, becomes an avoided word pointing at "design issue". Whether the word is
-  later given to ADR-0083's design-evidence record is decided there.
+- "Finding", for this record, becomes an avoided word pointing at "design issue". ADR-0083 does not
+  take the word for its record, which is `Diagnosis` (decided 2026-12-09, later).
 - The Design Graph's chip reads "Design issue · Open" where it read "Finding · Open"
   (`app/lib/graph/derive.ts`); its column is "Notes and issues".
 

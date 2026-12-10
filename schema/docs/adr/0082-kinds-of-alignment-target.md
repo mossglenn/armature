@@ -11,7 +11,7 @@
 > list of kinds the schema knows. A kind gets a class of its own only when it gains a field no
 > other kind has, or when another record needs a reference that only it may fill. Topics and
 > actions are the first kinds the schema knows. Whether the knowledge component earns a class is
-> decided in the knowledge-components plan. Proposed, and revised on 8 December; six open questions.
+> decided in the knowledge-components plan. Proposed, and revised on 8 and 9 December; seven open questions.
 > (ADR stands for Architecture Decision Record.)
 
 ## Status
@@ -31,6 +31,10 @@ it adds takes the category ADR-0076 gives an alignment target (that record's ope
 **and by Amos's decisions that day.** A generic target has a state (ADR-0085). Decision 2 says that the
 hub does nothing by kind but filter. Verification counts the departures from the tested shape in full
 and says what would reopen decision 1.
+
+**Revised (2026-12-09), by Amos's decision that day** while ADR-0083 was revised: an action map's measured
+goal is a need, with no class or kind of its own (decision 11). Whether `LearningNeed` is renamed is open
+question 7. Decision 8 points at ADR-0083's `Diagnosis`.
 
 It is built in one breaking release with ADR-0076, ADR-0077, ADR-0079, ADR-0080 and ADR-0085 (ADR-0080
 decision 9), though what it adds is additive. On acceptance it would annotate ADR-0010, whose section
@@ -203,8 +207,10 @@ reference of its own, which decision 3 would then judge.
 A cause found by analysis (something in the work environment, a missing skill, a consequence
 nobody sees) has an identity, a source and a history, and work is built to answer it. But an
 activity built to answer a cause is still aimed at the action the cause blocks, and no unit
-takes a cause on. So it is not a target, whatever else it is. ADR-0083 proposes that it is a finding
-and gives a finding the link it lacked; the check that record asks for has not been run. ADR-0076
+takes a cause on. So it is not a target, whatever else it is. ADR-0083 proposed that it is a finding;
+its check failed on 2026-12-09, and that record now proposes a class of its own, `Diagnosis`, with a link
+to what was built in answer. Its open question 5 asks whether decision 7's misconception is one too, since
+the reason given here seems to reach it. ADR-0076
 decision 6 is reworded to say that identity is necessary and not sufficient.
 
 ### 9. Sets of targets are not typed by authority, and no set is a record yet
@@ -230,6 +236,25 @@ No record is added here (open question 5).
   People meet a target by its kind, so the class name is mostly for developers.
 - **The contract.** One class and one enum arrive in the release ADR-0080 decision 9 describes, in
   the same dated entry in `docs/client-changes.md` and the same revision.
+
+### 11. A measured goal is a need
+
+The need and the action map's goal are the two records that serve similar purposes in the two
+approaches: the gap a design starts from, with its evidence (ADR-0083, Context). Amos decided on
+2026-12-09 that they are one class, with no common parent and no kind.
+
+- **A goal that is measured and evidenced is a `LearningNeed`.** The method's own example was
+  written out as one and lost only a target value, a date and an owner
+  (`trial-encoding-round-four.md`). Those are optional fields, added with the first record for the
+  action-map tool.
+- **A goal that stands where an outcome stood is a target,** as the published case's was
+  (`trial-encoding-round-five.md`): a generic target whose kind is waiting (open question 2), or an
+  objective (open question 6). It is not a need.
+- **No kind on the need.** A kind earns a class by structure (decision 3), and a stored word that
+  changes nothing the hub does is not structure. A tool for action maps says "goal" from its own
+  knowledge of the method.
+
+Why the gap exists is neither a need nor a target. It is a `Diagnosis` (ADR-0083).
 
 ## Alternatives considered
 
@@ -280,6 +305,11 @@ No record is added here (open question 5).
    line: a statement of intended learning is a `LearningObjective`, whatever its tradition
    calls it, and the hub does not check. The kinds of objective stay with the objectives tool's
    records (ADR-0075 decisions 1 and 2).
+7. **Whether `LearningNeed` becomes `Need`.** The name supposes the diagnosis: that what is missing
+   is knowledge or skill, so that learning is the answer. A measured goal is the gap before that
+   judgment, and ADR-0083's `Diagnosis` is where the judgment goes. *Recommendation:* rename it, in
+   the release of ADR-0080 decision 9, where a rename costs least; `NeedEvidenceLink` and
+   `NeedPriority` already say "need" alone. Not decided.
 
 ## Verification
 
