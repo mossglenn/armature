@@ -5,13 +5,13 @@
 > other levels, skip some of these, or call them by other names, and three of the seven needed an
 > invented module or course before they could be saved. This record proposes one class in their
 > place, the *unit*: a named container of design work that holds other units, activities and
-> assessments, to any depth, under whatever name its design uses. A unit may also say which of the
-> four standard levels it is nearest to, so that a tool or an export can still find "the module".
+> assessments, to any depth, under whatever name its design uses. The schema names no levels: a
+> tool works from the unit it is given and the units inside it.
 > A unit is placed in another by a link, since designs reuse lessons and share courses. What a
 > unit takes on stays as ADR-0077 drafted it; with units nested freely, the scope of one level
 > can be read against the scope of the level above (ADR-0079, ADR-0081). This is a breaking change:
 > every tool that names a course, a module or a lesson has to change. Proposed on 7 December
-> 2026 at Amos's suggestion and revised the next day; seven open questions. It would replace
+> 2026 at Amos's suggestion and revised the next day and on 9 December; four open questions. It would replace
 > ADR-0078 and the classes `Course`, `Module` and `Lesson`. (ADR stands for Architecture Decision
 > Record.)
 
@@ -31,6 +31,11 @@ follows ADR-0084 and says that the core is one release, and decision 10 says wha
 other reads that took a module. `level` keeps its name, and the vocabulary's word for coverage
 changes instead.
 
+**Revised (2026-12-09), by Amos's decision that day** while the core's open questions were reviewed: the
+field `level` and its list of four are dropped (decision 2; open question 2). A unit carries only the
+name its design gives its sort, `levelName`. The paper test's second condition was scored on the dropped
+field and is kept as run (Verification).
+
 On acceptance it would:
 
 - replace ADR-0078 (Proposed; marked overtaken), whose `Program` becomes a unit;
@@ -45,6 +50,11 @@ On acceptance it would:
 - change the documentation of `Course`, `Module` and `Lesson` in `schema/schema.json`, which go.
 
 ADR-0077 and ADR-0079 are revised with it. ADR-0081 is drafted with it.
+
+**Open questions reviewed (2026-12-09 to 10, Amos).** Questions 1 to 5 are closed: an assessment is not a
+unit, `level` is dropped, odd shapes are the linter's, reads answer for every parent, and the class is
+`Unit`. Questions 6 and 7 stay open, and 8 and 9 were added: whether tools must tell sorts of unit apart,
+and whether a project agrees a list of level names.
 
 ## Context
 
@@ -101,7 +111,6 @@ later one design needs a fifth, three need fewer than four, and none of the name
   "@inherits": "ArmatureDocument",
   "@key": { "@type": "Random" },
   "@metadata": { "armature": { "category": "artifact" } },
-  "level": { "@type": "Optional", "@class": "UnitLevel" },
   "levelName": { "@type": "Optional", "@class": "xsd:string" },
   "state": { "@type": "Optional", "@class": "DesignState" }
 }
@@ -112,20 +121,26 @@ can say what it takes on (ADR-0077). Its inherited `label` is its own name ("HST
 "Curious conversations"). It replaces `Course`, `Module`, `Lesson` and the proposed `Program`.
 `state` says whether it is a draft, accepted or ended (ADR-0085).
 
-### 2. A unit says what its design calls it, and may say which standard level it is nearest
+### 2. A unit says what its design calls it, and the schema names no levels
 
-```json
-"UnitLevel": ["Program", "Course", "Module", "Lesson"]
-```
+`levelName` is the design's own word for this sort of unit: "course", "module", "clerkship",
+"micro-learning", "session", "period". Free text (ADR-0010), optional, and whatever the designer
+chooses.
 
-- `levelName` is the design's own word for this sort of unit: "clerkship", "micro-learning",
-  "session", "period". Free text (ADR-0010).
-- `level` is the nearest of the four levels the schema has named until now. It is optional. A
-  unit that fits none carries none, and nothing is refused for that.
+The schema holds no list of levels (Amos, 2026-12-09). The draft had an optional field, `level`, for
+the nearest of program, course, module and lesson, so that a tool could still find "the module".
+It is dropped, for three reasons.
 
-`level` exists for readers that are not the designer. A question-authoring tool asks for coverage
-of "the module"; an export to a delivery platform needs a course and its modules; a comparison of
-practice across institutions needs like set beside like. A designer sees `levelName`.
+- **There is no agreement on what the words mean.** A module in one institution is a unit, a week or
+  a course in another. The four were in the schema because they are the words its author uses.
+- **A designer should be able to name units in any way.** A list of four beside a free name asks for
+  a judgment, "which is this nearest to", that nothing can check and no design needs.
+- **No read needs it.** Coverage and content take a unit in the path and answer for it and the units
+  inside it (ADR-0079 decision 8; decision 10 here). A tool works from the unit it is given.
+
+So a tool can no longer ask for "the modules". It asks for a unit, or for the units placed in one.
+If tools come to need a way to tell sorts of unit apart, that is a separate problem with its own
+record (open question 8).
 
 ### 3. A unit is placed in another by a link
 
@@ -197,7 +212,7 @@ none here.
 
 | Today, or in ADR-0078 | Under this record |
 |---|---|
-| `Program`, `Course`, `Module`, `Lesson` | `Unit`, with `level` set to match |
+| `Program`, `Course`, `Module`, `Lesson` | `Unit`, with `levelName` holding the old class's word |
 | `Course.programs`, `Module.course`, `ModuleLessonLink` | `SubunitLink` |
 | `Module.sequence` | `SubunitLink.sequence` |
 | `ModuleActivityLink`, `LessonActivityLink` | `UnitActivityLink` |
@@ -249,7 +264,8 @@ what one unit takes on can be read against what the units above it take on (ADR-
 - **The word "program".** The vocabulary avoids it on pages, where it meant the desktop app. A unit's
   level is an allowed use, as ADR-0078 arranged.
 - **The vocabulary.** "Unit" enters `docs/naming-vocabulary.md` §12 in the pull request that
-  builds this record, and "module", "lesson" and "course" become values of `level` (ADR-0073).
+  builds this record. "Module", "lesson" and "course" stop being names the schema holds: a page shows
+  a unit's own `levelName` (ADR-0073).
 - **The contract.** A breaking change, made as ADR-0084 says: a dated entry in
   `docs/client-changes.md` headed **Breaking**, and a marked revision before which nothing is served.
 - **One release.** ADR-0076, ADR-0077, ADR-0079, this record, ADR-0082, ADR-0085 and ADR-0086 (added
@@ -266,7 +282,7 @@ what one unit takes on can be read against what the units above it take on (ADR-
 
   | Before | After |
   |---|---|
-  | `Course`, `Module`, `Lesson` | `Unit`, with `level` set to match |
+  | `Course`, `Module`, `Lesson` | `Unit`, with `levelName` holding the old class's word |
   | `ModuleLessonLink` (`module`, `lesson`) | `SubunitLink` (`unit`, `subunit`) |
   | `ModuleActivityLink` (`module`), `LessonActivityLink` (`lesson`) | `UnitActivityLink` (`unit`) |
   | `Assessment.module` | `Assessment.unit` |
@@ -299,8 +315,9 @@ The field names of the responses are settled in the build and listed in the clie
 - **An abstract `Unit` with the four as subclasses.** Role names stay in the schema and the links
   can be typed. A group inside a lesson still needs a new class, and every pair of levels that
   may nest needs its own link or a rule.
-- **A free name with no `level`.** Simplest, and it leaves every tool to guess which unit is the
-  module.
+- **An optional standard level beside the free name** (`level`, one of program, course, module and
+  lesson). The draft until 2026-12-09. It let a tool find "the module", by a mark that was optional,
+  approximate and unchecked, in words that institutions do not agree on (decision 2).
 - **A parent field on the unit.** A tree, where two designs already show a unit with two parents,
   and nowhere to put order or a local name.
 - **Unlimited depth with a fixed list of level names to choose from.** It trades the designer's
@@ -308,26 +325,49 @@ The field names of the responses are settled in the build and listed in the clie
 
 ## Open questions
 
-1. **Is an assessment a unit?** It is an ordered container, as ADR-0064 observed. *Recommendation:*
-   not here. Coverage counts questions placed in assessments, and that meaning should not move in
+1. **Is an assessment a unit?** It is an ordered container, as ADR-0064 observed. Closed on 2026-12-10
+   by Amos's decision: no. An assessment and a unit serve different roles. Making it one later would
+   be a breaking change, since a record cannot change class, and that is accepted. The recommendation
+   had been: not here. Coverage counts questions placed in assessments, and that meaning should not move in
    the same change.
-2. **The values of `level`.** *Recommendation:* the four, added to on evidence. A design that
-   needs "session" or "week" as a standard level has not been seen.
+2. **The values of `level`.** Closed on 2026-12-09 by Amos's decision, against the recommendation (the
+   four, added to on evidence): there are none, and the field is dropped (decision 2).
 3. **Should a read report odd shapes** (a course inside a lesson, a module with no course)?
-   *Recommendation:* yes, as observations in the linter, never as refusals. A unit inside itself is the
-   one exception (decision 3).
+   Closed on 2026-12-10 by Amos's decision, as overtaken. The recommendation was: yes, as observations
+   in the linter, never as refusals, a unit inside itself being the one exception (decision 3). With
+   `level` dropped the hub knows no course or lesson, so it can see neither example. It refuses a unit
+   inside itself and knows no other odd shape; anything further is a rule of the linter over a
+   project's own list of level names (open question 9).
 4. **Defaults when a unit has several parents.** A read that looks "upward" from a reused lesson
-   finds two courses. *Recommendation:* reads answer for all parents and name each; a caller may
+   finds two courses. *Closed on 2026-12-09 by Amos's decision, as recommended:* reads answer for all parents and name each; a caller may
    name one.
-5. **The name.** *Recommendation:* `Unit`. Alternatives: `Segment`, which collides with nothing
+   Amos accepted this as messier than he wants: a better answer is to be looked for when the reads
+   are built or a design shows one.
+5. **The name.** *Closed on 2026-12-09 by Amos's decision, as recommended:* `Unit`. Alternatives: `Segment`, which collides with nothing
    and means nothing to a designer; `Section`, which delivery platforms use for one level.
 6. **Fields that belong to one level** (credit hours on a course, duration on a lesson).
    *Recommendation:* wait for a design that needs one (ADR-0010); then decide between a field on
-   `Unit` and a subclass.
+   `Unit` and a subclass. Since 2026-12-09 the schema names no levels, so such a field would be an
+   optional field of `Unit` that most units leave empty. One case has been seen: the published action
+   map's lesson states a duration (`trial-encoding-round-five.md`).
 7. **What a placement says about membership** (required, elective). The curriculum map in the
    paper test marks 10 of its 13 rows with a letter it does not define. *Recommendation:* add an
    optional field to `SubunitLink` when a design states the meaning. ADR-0078 expected this of
    the day membership carried something.
+8. **Whether tools need to tell sorts of unit apart** (added 2026-12-09). An export to a delivery
+   platform wants a course and its modules; a comparison across institutions wants like beside like.
+   *Recommendation:* not here. It is a different problem from naming, and the terms are not agreed
+   on. Take it up when a tool shows what it must distinguish, and by what.
+9. **Whether a hub or a project agrees a list of level names** (added 2026-12-09, Amos), so that a
+   project that says "module" says it one way. `levelName` keeps its name for now. *Recommendation:*
+   not in the schema. A project's own list, held as the linter's policy, with a rule that reports a
+   `levelName` off the list; the same answer as for a generic target's `kindName` (ADR-0082 open
+   question 7). A list the hub enforces waits for a hub that asks for one. Amos's caution of the same
+   day belongs here: making a designer name everything costs thought, and costs tools what they can
+   work out, so a short list of names a tool offers, easily recognized, may be the simpler thing. The words a tool offers can come from
+   `@armature/vocabulary`, as a suggested list any project may replace (ADR-0073), so that tools offer
+   the same words spelled one way.
+   Amos confirmed the field stays dropped: the words for levels have no agreed meaning.
 
 ## Verification
 
@@ -386,7 +426,8 @@ node it has visited (ADR-0074), so a cycle that slipped in would not hang a read
   Protocol server and both demonstration narratives name modules. About thirty source files name
   each of the junction classes this record replaces.
 - The schema guarantees less. "A module has a course" was a type; it becomes a report.
-- `level` can be wrong or missing, and tools that depend on it inherit that.
+- No tool can ask for "the modules" of a store. Each works from a unit it is given, and the sorts of
+  unit can be told apart only by the free text of `levelName`.
 - Depth without limit invites designs no reader can follow. The hub says nothing about it.
 - It reverses two choices ADR-0064 made six weeks ago.
 - The modules of a course share one checked order, which they never had to (decision 5).

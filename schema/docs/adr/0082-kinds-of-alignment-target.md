@@ -7,12 +7,12 @@
 > kind as a field. Three more designs written out by hand tested the two, and Amos settled the
 > question on 7 December 2026. Where a target's authority comes from is recorded as findings and
 > measurements about it, never as its type. A target that is not an objective is a *generic
-> target*: one class, carrying the design's own word for its kind and, optionally, one of a short
-> list of kinds the schema knows. A kind gets a class of its own only when it gains a field no
+> target*: one class, carrying the design's own word for its kind. The schema keeps no list of
+> kinds. A kind gets a class of its own only when it gains a field no
 > other kind has, or when another record needs a reference that only it may fill. Topics and
-> actions are the first kinds the schema knows. Whether the knowledge component earns a class is
+> actions are the first kinds seen. Whether the knowledge component earns a class is
 > decided in the knowledge-components plan. A measured goal is a need, and `LearningNeed` is renamed
-> `Need`. Proposed, and revised on 8 and 9 December; six open questions.
+> `Need`. Proposed, and revised on 8 and 9 December; three open questions.
 > (ADR stands for Architecture Decision Record.)
 
 ## Status
@@ -35,14 +35,21 @@ and says what would reopen decision 1.
 
 **Revised (2026-12-09), by Amos's decision that day** while ADR-0083 was revised: an action map's measured
 goal is a need, with no class or kind of its own, and `LearningNeed` is renamed `Need` (decision 11).
-Decision 8 points at ADR-0083's `Diagnosis`. The rename is a breaking change, which the rest of this record
-is not.
+`generatedBy` moves to the parent, so an action names its goal as an objective names its need (open
+question 3; ADR-0076 decision 1). Decision 8 points at ADR-0083's `Diagnosis`. The rename is a breaking change, which the rest of this record
+is not. Later that day, while the core's open questions were reviewed, the field `kind` and its list
+`TargetKind` were dropped, as ADR-0080's `level` was: a generic target carries only `kindName` (decisions 2
+and 5; open questions 2 and 7). The class's name is settled (open question 1).
 
 It is built in one breaking release with ADR-0076, ADR-0077, ADR-0079, ADR-0080 and ADR-0085 (ADR-0080
 decision 9), though what it adds is additive. On acceptance it would annotate ADR-0010, whose section
 on knowledge components left them "not modeled until the use case is concrete": decision 6 says where
 that is decided, and that a class is one possible answer. It would also amend ADR-0001 and ADR-0009, where
 `LearningNeed` and its link to evidence are named: the class is `Need` (decision 11).
+
+**Open questions reviewed (2026-12-09 to 10, Amos).** Questions 1, 2, 3 and 6 are closed. Questions 4 and 5
+stay open, and 7 was added: whether a project agrees a list of kind names. The objective keeps its class
+(decision 3) and an action is not one (decision 5).
 
 ## Context
 
@@ -118,48 +125,57 @@ Ownership stays a class boundary. A target owned elsewhere is an `ExternalTarget
   "@inherits": "AlignmentTarget",
   "@key": { "@type": "Random" },
   "@metadata": { "armature": { "category": "artifact" } },
-  "kind": { "@type": "Optional", "@class": "TargetKind" },
   "kindName": { "@type": "Optional", "@class": "xsd:string" },
   "state": { "@type": "Optional", "@class": "DesignState" }
 }
-
-"TargetKind": ["Topic", "Action"]
 ```
 
 A generic target is an alignment target the design holds whose kind has no class of its own. Its
 inherited `label` and `description` carry what it says.
 
 - `kindName` is the design's own word for this sort of target: "topic", "essential question",
-  "behavior", "big idea". Free text (ADR-0010).
-- `kind` is the nearest kind the schema knows. It is optional. A target that fits none carries
-  none, and nothing is refused for that.
+  "behavior", "big idea". Free text (ADR-0010), optional, and whatever the designer chooses.
 - `state` says whether the target is a draft, accepted or ended (ADR-0085). A topic can so be held as a
   placeholder, as a draft objective is (ADR-0011), and dropped without being deleted.
 
-`kind` exists for readers that are not the designer, as a unit's `level` does (ADR-0080
-decision 2). A tool for action maps finds the actions whether a design calls them behaviors or
-tasks, and a coverage read can be narrowed to topics (ADR-0079 decision 3). A designer sees
-`kindName`. The hub filters by `kind` and groups by it, and does nothing else: no rule, default or
-figure depends on it. A rule that did would be a decision record of its own.
+The schema holds no list of kinds (Amos, 2026-12-09). The draft had an optional field, `kind`, for
+the nearest of a short list (`TargetKind`: topic, action), so that a tool could find the actions
+whether a design called them behaviors or tasks. It is dropped, as a unit's `level` was the same day
+and for the same reasons (ADR-0080 decision 2): the words are not agreed on, a designer should name
+kinds in any way, and a mark that is optional, approximate and unchecked is little to rely on. The
+hub filters by `kindName` and groups by it, and does nothing else: no rule, default or figure depends
+on it. Whether a hub or a project agrees a list of its own names is open question 7.
 
-| A target in a design | `kind` | `kindName` |
-|---|---|---|
-| A topic of a content-first course, such as pharmacokinetics | `Topic` | topic |
-| A behavior in an action map | `Action` | behavior |
-| An essential question of a unit | none | essential question |
+| A target in a design | `kindName` |
+|---|---|
+| A topic of a content-first course, such as pharmacokinetics | topic |
+| A behavior in an action map | behavior |
+| An essential question of a unit | essential question |
 
 ### 3. The learning objective keeps its class, and a kind earns one by structure
 
 `LearningObjective` stays a class (ADR-0076 decision 2). A kind moves from a value to a class
 when either of these holds:
 
-- it carries a field no other kind carries, as the objective carries `bloomsLevel` and
-  `generatedBy`; or
+- it carries a field no other kind carries, as the objective carries `bloomsLevel` (`generatedBy`,
+  named here until 2026-12-09, is now the parent's; ADR-0076 decision 1); or
 - another record needs a reference that only this kind may fill, which is the test ADR-0017 used for
   when a type is worth having.
 
 Being common, being computed over, or having a tool of its own is not the test. Each such move
 is a decision record of its own.
+
+**The objective's claim, weighed again on 2026-12-09.** With `generatedBy` moved to the parent, the
+objective's own structure is `bloomsLevel` and its list of four states, and no field any longer
+requires an objective (ADR-0076 decision 4). One class for every target a design holds was set
+beside this and not chosen (Amos). No design written out has been harmed by the objective having a
+class; the seed and four tools find objectives by it; and a class a designer recognizes at once
+costs less thought than a name to make up, even where it differs little in role. Amos added that
+"learning objective" and "action" have clear meanings across designers, as the words for levels do
+not, and that tools will need to tell an objective from a generic target for design intelligence, which
+the class lets them do. A record that
+holds classification as a scheme and a value (review candidate O2) would remove `bloomsLevel` and
+reopens this.
 
 ### 4. What a move to a class costs
 
@@ -170,17 +186,20 @@ That is free while no records of the kind are kept, and operator work afterward 
 rules follow:
 
 - A kind likely to earn a class is decided before designs of that kind are kept.
-- A kind that has a class is not a value of `TargetKind`.
+- A kind that has a class is not also held as a generic target under a `kindName`.
 
-### 5. Topics and actions are the first kinds the schema knows
+### 5. Topics and actions are the first kinds seen
 
-- **`Topic`:** what an activity, a reading or a question is about. This is the home ADR-0076
+- **A topic:** what an activity, a reading or a question is about. This is the home ADR-0076
   decision 5 left unnamed.
-- **`Action`:** something a person does on the job that can be observed. Both action maps hold
+- **An action:** something a person does on the job that can be observed. Both action maps hold
   them, one under the name "behavior", and the second tool is for action maps.
 
-Every other kind seen so far goes by `kindName` alone until a reader needs to find it across
-designs (open question 2).
+Both are generic targets, told from others by `kindName` alone, as every other kind seen so far is.
+The schema knows neither word (decision 2). An action is not a class at this point (Amos, 2026-12-10):
+the word has a clear meaning across designers, but an action has no field of its own in either action
+map written out. It is decided again with the first record for the action-map tool, before any action
+map is kept in a store (decision 4).
 
 ### 6. The knowledge component is decided in its own plan
 
@@ -194,7 +213,7 @@ Two documents give two answers to how a question points at a knowledge component
   that way. It needs no class.
 
 The plan's stage 3 chooses, with its stage 1 study as the evidence, before any design with
-knowledge components is kept (decision 4). `KnowledgeComponent` is not a value of `TargetKind`
+knowledge components is kept (decision 4). No design holds knowledge components as generic targets
 in the meantime. A note of this date on the plan lists what else it has to settle against the
 records drafted since it was written.
 
@@ -231,9 +250,9 @@ No record is added here (open question 5).
 
 ### 10. Reads, names and contract
 
-- **Reads.** No new read. The list route filters generic targets by `kind` and `kindName`. A
-  coverage read may be narrowed to one kind (ADR-0079 decision 3, revised) and breaks its
-  summary out by kind as well as by class (ADR-0079 open question 5).
+- **Reads.** No new read. The list route filters generic targets by `kindName`. A
+  coverage read may be narrowed to one `kindName` (ADR-0079 decision 3, revised) and breaks its
+  summary out by `kindName` as well as by class (ADR-0079 open question 5).
 - **The vocabulary.** "Generic target" and the kinds enter `docs/naming-vocabulary.md` §12 and
   `packages/vocabulary/vocabulary.json` in the pull request that builds this record (ADR-0073).
   People meet a target by its kind, so the class name is mostly for developers.
@@ -251,7 +270,7 @@ approaches: the gap a design starts from, with its evidence (ADR-0083, Context).
   (`trial-encoding-round-four.md`). Those are optional fields, added with the first record for the
   action-map tool.
 - **A goal that stands where an outcome stood is a target,** as the published case's was
-  (`trial-encoding-round-five.md`): a generic target whose kind is waiting (open question 2), or an
+  (`trial-encoding-round-five.md`): a generic target that its design calls a goal, or an
   objective (open question 6). It is not a need.
 - **No kind on the need.** A kind earns a class by structure (decision 3), and a stored word that
   changes nothing the hub does is not structure. A tool for action maps says "goal" from its own
@@ -289,30 +308,31 @@ training problems.
   could require one kind, and the schema would list the kinds. But each kind needs a decision
   record, none after the objective has a field of its own, and a designer could not add one,
   where the published action map's designer added four.
-- **A free name with no `kind`.** Simplest, and every tool guesses which targets are the topics.
+- **An optional kind from a short list beside the free name** (`kind`, `TargetKind`). The draft until
+  2026-12-09. It let a tool find the topics or the actions across designs, by a mark that was optional,
+  approximate and unchecked (decision 2).
 - **A fixed list with no free name.** It trades the designer's word for ours, the trade ADR-0080
   turned down for levels.
-- **`kind` and `kindName` on the parent,** so that an objective and an outside target carry them
+- **`kindName` on the parent,** so that an objective and an outside target carry it
   too. An objective's kind is its class, and what kind of thing an outside target points at is
   open question 4.
 
 ## Open questions
 
-1. **The class name.** *Recommendation:* `GenericTarget`. Alternatives: `DesignTarget`, which
+1. **The class name.** *Closed on 2026-12-09 by Amos's decision, as recommended:* `GenericTarget`. Alternatives: `DesignTarget`, which
    pairs with `ExternalTarget` but also describes an objective; `Target`, plain as `Unit` is,
    but one word from the parent's short form (ADR-0076 open question 3).
-2. **The values of `TargetKind`.** *Recommendation:* the two, added to when a reader needs to
-   find a kind across designs. Seen and waiting: essential question (the unit of 18 sessions) and
-   goal (the published action map). An enduring understanding is not waiting: by question 6's line
-   it is a `LearningObjective`.
+2. **The values of `TargetKind`.** Closed on 2026-12-09 by Amos's decision, against the recommendation
+   (topic and action, added to on evidence): there are none, and the field `kind` is dropped (decision 2).
 3. **Whether a generic target names the need that generated it,** as an objective does with
    `generatedBy` (ADR-0076 open question 5, moved here). The action-map example derives each of
    its five actions from a measured goal; the published case has no need behind its goal.
-   *Recommendation:* not in this record. Add it with the first record for the action-map tool,
-   whose method requires the link.
+   Closed on 2026-12-09 by Amos's decision, against the recommendation (wait for the action-map
+   tool): `generatedBy` moves to `AlignmentTarget`, so any target may name its need (ADR-0076
+   decision 1). Decision 11 made the link part of both approaches.
 4. **Whether an outside target says what kind of thing it is.** The tutor did not force it: each
    lesson took on only knowledge components, and `framework` told them from a book's sections.
-   *Recommendation:* not yet. Give `ExternalTarget` the same two fields the day a unit takes on
+   *Recommendation:* not yet. Give `ExternalTarget` the same field, `kindName`, the day a unit takes on
    outside targets of two kinds from one framework, or a bridge must find outside knowledge
    components.
 5. **A record for a set of the design's own targets.** *Recommendation:* none until the
@@ -320,10 +340,19 @@ training problems.
    no unit's scope.
 6. **Where an objective ends and a generic target begins.** An enduring understanding is a
    statement of intended learning. An essential question and a topic are not. A goal that
-   stands where an outcome stood could be either. *Recommendation:* ADR-0076 decision 3 is the
+   stands where an outcome stood could be either. *Closed on 2026-12-10 by Amos's decision, as recommended:* ADR-0076 decision 3 is the
    line: a statement of intended learning is a `LearningObjective`, whatever its tradition
    calls it, and the hub does not check. The kinds of objective stay with the objectives tool's
    records (ADR-0075 decisions 1 and 2).
+7. **Whether a hub or a project agrees a list of kind names** (added 2026-12-09), so that "behavior"
+   and "Behaviour" are one word within it and a tool can find a kind there. *Recommendation:* not in
+   the schema. A project's own list, held as the linter's policy, with a rule that reports a
+   `kindName` off the list; the same answer as for a unit's `levelName` (ADR-0080 open question 9). A
+   list the hub enforces waits for a hub that asks for one. Amos's caution of the same day belongs
+   here: making a designer name everything costs thought, and costs tools what they can work out, so
+   a short list of names a tool offers, easily recognized, may be the simpler thing. The words a tool offers can come from
+   `@armature/vocabulary`, as a suggested list any project may replace (ADR-0073), so that tools offer
+   the same words spelled one way.
 
 ## Verification
 
@@ -364,7 +393,7 @@ other records already hold.
   cannot be held beside asserted ones without the hub telling them apart. Stage 1 of the
   knowledge-components plan is where that would show.
 - *Decision 2,* the one class: a design in which two kinds held as generic targets must be handled
-  differently by the hub, in a way a check of `kind` in the invariants engine cannot express.
+  differently by the hub, which now has only the free text of `kindName` to tell them by.
 
 **Further tests.** No further paper round is planned for this record. The knowledge component
 is tested by stage 1 of the knowledge-components plan, on a store.
@@ -387,11 +416,10 @@ is what ADR-0076 already relies on for `LearningObjective`.
 
 **Negative**
 
-- The schema says less. Kinds held as generic targets are told apart by a field value, so
-  checks by kind are rules in the invariants engine, and the schema lists two kinds, not every
-  kind in use.
-- `kind` can be wrong or missing, and `kindName` can be spelled three ways. Tools that group by
-  either inherit that.
+- The schema says less. Kinds held as generic targets are told apart only by free text, and the
+  schema lists none of them.
+- `kindName` can be missing, or spelled three ways. A tool that groups by it inherits that, and no
+  tool can find "the actions" across designs that name them differently (open question 7).
 - Two classes can hold what a designer thinks of as one sort of thing (open question 6).
 - Moving a kind to a class later gives its records new identifiers (decision 4).
 - "Generic target" explains less than three named families did.

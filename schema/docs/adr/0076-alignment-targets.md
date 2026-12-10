@@ -12,7 +12,7 @@
 > the other kinds are typed was left to a later record, with the test that would decide it
 > stated here; ADR-0082 is that record. This is a breaking change: a tool may no longer assume that
 > what it finds in one of these fields is an objective. Proposed on 7 December 2026, on the core Amos
-> affirmed that day, and revised that day and the next; three open questions. (ADR stands for
+> affirmed that day, and revised that day and the next; one open question since the review of 9 December. (ADR stands for
 > Architecture Decision Record.)
 
 ## Status
@@ -58,6 +58,9 @@ On acceptance it would:
 - annotate the records that state the old types or the old inheritance: ADR-0003, ADR-0014, ADR-0017
   and ADR-0027 (the category of the new class, open question 1);
 - annotate ADR-0074, both of whose worked paths gain a class (decision 4).
+
+**Open questions reviewed (2026-12-09, Amos).** Questions 1 and 3 are closed as recommended and question 5
+is closed by moving `generatedBy` to this class (decision 1). Question 4 stays open, with a note.
 
 ## Context
 
@@ -133,12 +136,17 @@ Badges does the same. §Alternatives lists the names turned down.
 "AlignmentTarget": {
   "@type": "Class", "@abstract": [],
   "@inherits": "ArmatureDocument",
-  "@metadata": { "armature": { "category": "artifact" } }
+  "@metadata": { "armature": { "category": "artifact" } },
+  "generatedBy": { "@type": "Optional", "@class": "LearningNeed" }
 }
 ```
 
 An alignment target is anything a design points at to say what an artifact is for or about, and
-that a unit of design may declare it takes on (ADR-0077). It adds no field: `label`,
+that a unit of design may declare it takes on (ADR-0077). It adds one field, `generatedBy`, the need
+a target was derived from, moved up from the objective on 2026-12-09 (Amos; open question 5): an
+action in an action map is derived from its goal as an objective is from its need, and the goal is a
+need (ADR-0082 decision 11, which also renames the class `Need`). It is optional, and a target owned
+elsewhere will seldom carry it. `label`,
 `description`, `createdBy`, `externalRefs` and `attachments` come from `ArmatureDocument`. A
 target written in this design is a designed thing, so it keeps the `artifact` category (open
 question 1).
@@ -146,7 +154,8 @@ question 1).
 ### 2. `LearningObjective` is the first kind of alignment target
 
 `LearningObjective` inherits `AlignmentTarget` in place of `ArmatureDocument`. Its name, key and
-fields (`bloomsLevel`, `state`, `generatedBy`) do not change. It is the first kind because it is
+fields do not change, but `generatedBy` is now inherited (decision 1), which leaves `bloomsLevel` and
+`state` as its own. It is the first kind because it is
 the one the schema, the seed and every client already hold, not because the others depend on it.
 
 ### 3. The objective's definition softens
@@ -295,7 +304,7 @@ place of the single `bloomsLevel` (review candidates O2 and O3), with the object
 
 ## Open questions
 
-1. **The category of an alignment target.** *Recommendation:* `artifact` for every kind. A target
+1. **The category of an alignment target.** *Closed on 2026-12-09 by Amos's decision, as recommended:* `artifact` for every kind. A target
    written here is authored. An `ExternalTarget` is not, and takes the category for a different
    reason: it is a record a design cites, comments on and signs off, where `infrastructure` holds what
    no note or sign-off can be about (ADR-0071 decision 12). Alternative: a fifth category, `target`, so
@@ -303,7 +312,7 @@ place of the single `bloomsLevel` (review candidates O2 and O3), with the object
    one.
 2. **The field names on `PrerequisiteRecord`.** Closed on 2026-12-08 by Amos's decision: `objective`
    becomes `target` (decision 4).
-3. **The short form "target".** *Recommendation:* "alignment target" in documents and in the
+3. **The short form "target".** *Closed on 2026-12-09 by Amos's decision, as recommended:* "alignment target" in documents and in the
    vocabulary; the kind's own name on pages; "target" alone only beside "alignment" or
    "taken on". Two risks. One is drift toward meaning an aim: schools say "learning target" for an
    objective, and designers say "target audience". The other is the word's use for a branch: a merge
@@ -312,10 +321,14 @@ place of the single `bloomsLevel` (review candidates O2 and O3), with the object
 4. **Classification values and decision 6.** A Bloom's level is referred to from hundreds of
    records and revised by its publisher, so it passes the test as worded. *Recommendation:* a
    value of a classification scheme is not an alignment target under this record; whether schemes
-   become referenced sets is decided with the classification record (review candidate O2).
+   become referenced sets is decided with the classification record (review candidate O2). That
+   record gained weight on 2026-12-09: it would remove `bloomsLevel`, the one field of its own the
+   objective has left, and so reopens whether the objective keeps a class (ADR-0082 decision 3). It
+   is the next schema question after this release.
 5. **Whether `LearningObjective.generatedBy` widens** to any target. Moved on 2026-12-07 to
    ADR-0082 (open question 3), after both action maps were written out: one derives its actions
-   from a need, and the other has no need behind its goal.
+   from a need, and the other has no need behind its goal. Closed on 2026-12-09 by Amos's decision:
+   it does, as a field of the parent (decision 1).
 
 ## Verification
 
