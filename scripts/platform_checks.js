@@ -231,6 +231,29 @@
 //      rename in one migration with a Hash-keyed sign-off rekeyed around the move, whose new id is AI's
 //      formula over the new one (BA4)
 //
+// Removal in place of an ending mark (ADR-0085 open questions 5 and 6), added 2026-12-10, in the
+// migration database, after the vendored docs were synced that day (patch-endpoint.md, the 12.0.7
+// release note, schema-reference-guide.md's Foreign type, the 12.1 changelog):
+//   BB. A DELETE of several ids is checked in the state it leaves: a unit and its placement are
+//      refused while a note and a sign-off name the unit, and the unit listed first with everything
+//      naming it is one commit (BB1). A required, an Optional, a Set and a Foreign field holding the
+//      unit's own IRI each stop a DELETE; a Foreign field holding an IRI under another base and a
+//      string do not (BB2). The whole removal (the note's Set rewritten by ForceValue, three Deletes,
+//      the note saying why inserted) is one commit through POST /api/patch (BB3). But a patch's
+//      Delete removes the edge from every referrer it was not given, a required Foreign field
+//      included, refusing only a required reference: FAIL is 12.0.7's state (BB4). The diff
+//      endpoint writes a Set change as SwapList, which the patch endpoint answers 500, and a
+//      SwapValue of a whole Set conflicts (BB5). The patch endpoint does not hold
+//      TerminusDB-Data-Version (BB6, INFO). A string pointer names the removed unit, which is
+//      readable at the commit beside it; pointers to ids that never existed are taken; a schema
+//      write adds pointer fields with records present (BB7). A removal merges with a Foreign pointer
+//      under another base or a string pointer, and not with a Foreign value equal to the removed id,
+//      deleted_object_still_referenced (BB8). The removed id's history lists the removal, and the
+//      diff across it says Delete, what a workspace reads (BB9). A merge carries a removal into an
+//      unchanged main (BB10); a removal against an edit (BB11) and an edit against a removal (BB12)
+//      should conflict, which 12.1.0-rc4 fixed for squash apply (#2665), so FAIL is the pinned
+//      release's state; a removal against a new reference to the unit on main is refused (BB13)
+//
 // Usage: node scripts/platform_checks.js [--keep]
 // Env:   TERMINUS_URL, TERMINUS_USER, TERMINUS_PASS (defaults for local dev)
 
@@ -1756,6 +1779,212 @@ async function main() {
   const ba4Docs = await ayAll(), ba4Sign = `Sign/${aiHash([`${aiBase}Issue/f1`])}`;
   record("BA4", r.status === 200 && ayIds(ba4Docs) === ["Goal/g1", "Issue/f1", "Issue/f2", ba4Sign].sort().join(", ") && (await baValues("Issue", "issue")) === "Issue/f1 one, Issue/f2 two" ? "PASS" : "FAIL",
     `MoveClass of the class (no field typed to it) and MoveClassProperty of its text field in one migration, the sign-off's key set to Random and back: ${aySay(r)}; ids now ${ayIds(ba4Docs)}, the sign-off's AI's formula over Issue/f1 (${ba4Docs.some((d) => d["@id"] === ba4Sign)}); text ${await baValues("Issue", "issue")}`);
+
+  // BB: removal in place of an ending mark (ADR-0085 open questions 5 and 6). Unit is a design unit;
+  // Place a placement Hash-keyed over its two ends (ADR-0080's SubunitLink); Note names any record in a
+  // Set (DesignNote.subject), Opt one in an Optional field; Sign is a sign-off Hash-keyed over one
+  // (Attestation). Three kinds of pointer name a record as it was at a commit (question 5), each beside
+  // that commit in asOf: a field typed to a Foreign type (schema-reference-guide.md: "no referential
+  // integrity checking") holding the record's own IRI, the same holding an IRI under another base, and
+  // a string (Pinned, the note a removal carries, question 6).
+  const bbWasBase = "terminusdb:///pc/was/";
+  const bbClasses = [ayRoot, ayGoal("Unit"),
+    { "@type": "Class", "@id": "Place", "@inherits": "Root", "@key": ayHash("parent", "child"), parent: "Unit", child: "Unit" },
+    { "@type": "Class", "@id": "Note", "@inherits": "Root", "@key": ayRandom, text: "xsd:string", subject: aySet("Root") },
+    { "@type": "Class", "@id": "Opt", "@key": ayRandom, maybe: ayOpt("Root") },
+    { "@type": "Class", "@id": "Sign", "@key": ayHash("subject"), subject: "Root" },
+    { "@type": "Foreign", "@id": "Was" },
+    { "@type": "Class", "@id": "Pointer", "@key": ayRandom, was: "Was", asOf: "xsd:string" },
+    { "@type": "Class", "@id": "Pinned", "@inherits": "Root", "@key": ayRandom, text: "xsd:string", wasId: "xsd:string", asOf: "xsd:string" }];
+  const bbUnit = (n, label) => ({ "@type": "Unit", "@id": `Unit/${n}`, label });
+  const bbRecords = [bbUnit("u1", "course"), bbUnit("u2", "two"), bbUnit("u3", "three"),
+    { "@type": "Place", parent: "Unit/u1", child: "Unit/u2" }, { "@type": "Place", parent: "Unit/u1", child: "Unit/u3" },
+    { "@type": "Note", "@id": "Note/n1", text: "why two and three", subject: ["Unit/u2", "Unit/u3"] },
+    { "@type": "Sign", subject: "Unit/u2" }];
+  const bbPath = (branch = "main") => `admin/${MIGRATION_DB}/local/branch/${branch}`;
+  const bbLog = async (branch = "main") => (await api("GET", `/api/log/${bbPath(branch)}?count=100`)).json ?? [];
+  // A DELETE that succeeds answers 204 (AC2); every other write 200.
+  const bbMust = (res, what) => { if (res.status !== 200 && res.status !== 204) throw new Error(`${what}: ${res.status} ${short(res.json)}`); return res; };
+  const bbHas = async (id, ref = "branch/main") => (await ayGet(ref, id)).status !== 404;
+  const bbSay = (res) => {
+    if (res.status === 200 || res.status === 204) return String(res.status);
+    const said = [...(res.json?.["system:witnesses"] ?? []).map((w) => w["@type"]),
+      ...(res.json?.["api:witnesses"] ?? res.json?.["api:error"]?.["api:conflicts"] ?? []).map((w) => w["@op"] ?? w["@type"] ?? Object.keys(w).join("/"))];
+    return `${res.status} ${said.length ? said.join(",") : errType(res)}`;
+  };
+  const bbPatch = (patch, message, branch = "main", headers = {}) => api("POST", `/api/patch/${bbPath(branch)}`, { patch, author: "remover@example", message }, headers);
+  const bbDel = (id) => ({ "@op": "Delete", "@delete": { "@id": id } });
+  const bbDiff = async (from, to) => (await api("POST", `/api/diff/admin/${MIGRATION_DB}`, { before_data_version: from, after_data_version: to })).json;
+  const bbOps = (diff) => (Array.isArray(diff) ? diff : []).map((e) => `${e["@op"] ?? "Patch"} ${(e["@id"] ?? e["@delete"]?.["@id"] ?? e["@delete"] ?? e["@insert"]?.["@id"] ?? "").replace(aiBase, "").replace(/\/[0-9a-f]{64}$/, "/<hash>")}`).sort();
+  const bbNaming = async (ref = "branch/main") => {
+    const all = await ayAll(ref);
+    return { place: all.find((d) => d["@type"] === "Place" && d.child === "Unit/u2")?.["@id"], sign: all.find((d) => d["@type"] === "Sign" && d.subject === "Unit/u2")?.["@id"] };
+  };
+  // The removal by ordinary writes, as a hub's routes could make it today: the note rewritten, the unit
+  // and what must go with it deleted, and the note saying why, which names the unit by a string.
+  const bbRemoveOn = async (branch, asOf) => {
+    const { place, sign } = await bbNaming(`branch/${branch}`);
+    bbMust(await api("PUT", ay(`branch/${branch}`, commit("bb the note no longer names two")), { "@type": "Note", "@id": "Note/n1", text: "why two and three", subject: ["Unit/u3"] }), "bb note");
+    bbMust(await api("DELETE", ay(`branch/${branch}`, commit("bb remove two")), ["Unit/u2", place, sign]), "bb remove");
+    bbMust(await api("POST", ay(`branch/${branch}`, commit("bb why two went")), { "@type": "Pinned", "@id": "Pinned/p1", text: "two dropped: merged into three", wasId: "Unit/u2", asOf }), "bb pinned");
+  };
+
+  // BB1: a DELETE of several ids is checked as the state it leaves.
+  await ayFresh(bbClasses, bbRecords);
+  const bb1Names = await bbNaming(), bb1Commits = (await bbLog()).length;
+  const bb1Partial = await api("DELETE", ay("branch/main", commit("bb1 unit and placement")), ["Unit/u2", bb1Names.place]);
+  const bb1PartialLanded = (await bbLog()).length !== bb1Commits;
+  bbMust(await api("DELETE", ay("branch/main", commit("bb1 the note naming two")), ["Note/n1"]), "bb1 drop n1");
+  const bb1Before = (await bbLog()).length;
+  const bb1All = await api("DELETE", ay("branch/main", commit("bb1 unit first, then what names it")), ["Unit/u2", bb1Names.place, bb1Names.sign]);
+  const bb1Landed = (await bbLog()).length - bb1Before;
+  const bb1Gone = !(await bbHas("Unit/u2")) && !(await bbHas(bb1Names.place)) && !(await bbHas(bb1Names.sign));
+  record("BB1", bb1Partial.status !== 204 && !bb1PartialLanded && bb1All.status === 204 && bb1Landed === 1 && bb1Gone ? "PASS" : "FAIL",
+    `DELETE [unit, its placement] while a note and a sign-off name the unit: ${bbSay(bb1Partial)}, ${bb1PartialLanded ? "a commit landed" : "nothing written"}; with the note gone, DELETE [unit, placement, sign-off] in that order: ${bbSay(bb1All)}, ${bb1Landed} commit, all three ${bb1Gone ? "gone" : "NOT all gone"}`);
+
+  // BB2, BB4: one referrer of each kind naming Unit/u5, which is then deleted by DELETE (BB2) or by a patch (BB4).
+  const bbKinds = [
+    ["required", { "@type": "Sign", subject: "Unit/u5" }, (d) => d.subject],
+    ["Optional", { "@type": "Opt", "@id": "Opt/o", maybe: "Unit/u5" }, (d) => d.maybe],
+    ["Set", { "@type": "Note", "@id": "Note/n5", text: "t", subject: ["Unit/u5", "Unit/u1"] }, (d) => d.subject],
+    ["Foreign, own IRI", { "@type": "Pointer", "@id": "Pointer/p", was: "Unit/u5", asOf: "x" }, (d) => d.was],
+    ["Foreign, another base", { "@type": "Pointer", "@id": "Pointer/p", was: `${bbWasBase}Unit/u5`, asOf: "x" }, (d) => d.was],
+    ["string", { "@type": "Pinned", "@id": "Pinned/p", text: "t", wasId: "Unit/u5", asOf: "x" }, (d) => d.wasId]];
+  const bbKindRun = async (remove) => {
+    const out = [];
+    for (const [kind, doc, field] of bbKinds) {
+      await ayFresh(bbClasses, [bbUnit("u1", "one"), bbUnit("u5", "five"), doc]);
+      const res = await remove();
+      const referrer = (await ayAll()).find((d) => d["@type"] === doc["@type"]);
+      out.push({ kind, res, after: referrer ? field(referrer) : "(gone)", gone: !(await bbHas("Unit/u5")) });
+    }
+    return out;
+  };
+  const bb2 = await bbKindRun(() => api("DELETE", ay("branch/main", commit("bb2 delete five")), ["Unit/u5"]));
+  const bb2Allowed = bb2.filter((x) => x.res.status === 204).map((x) => x.kind).join(", ");
+  record("BB2", bb2Allowed === "Foreign, another base, string" ? "PASS" : "FAIL",
+    `DELETE of a unit one record names, by the kind of field naming it: ${bb2.map((x) => `${x.kind} ${bbSay(x.res)}`).join("; ")}`);
+
+  // BB3: the whole removal as one patch: the note's Set rewritten (ForceValue, as BB5 finds), the three
+  // records deleted, and the note saying why inserted.
+  let bbBase = await ayFresh(bbClasses, bbRecords);
+  const bb3Names = await bbNaming(), bb3Before = (await bbLog()).length;
+  const bb3 = await bbPatch([
+    { "@id": "Note/n1", subject: { "@op": "ForceValue", "@after": ["Unit/u3"] } },
+    bbDel(bb3Names.place), bbDel(bb3Names.sign), bbDel("Unit/u2"),
+    { "@op": "Insert", "@insert": { "@id": "Pinned/p1", "@type": "Pinned", text: "two dropped: merged into three", wasId: "Unit/u2", asOf: bbBase } }],
+  "Remove two: merged into three");
+  const bb3Head = (await bbLog("main"))[0];
+  const bb3Landed = (await bbLog()).length - bb3Before;
+  const bb3Ids = ayIds(await ayAll());
+  const bb3Note = (await ayGet("branch/main", "Note/n1")).json?.subject;
+  record("BB3", bb3.status === 200 && bb3Landed === 1 && bb3Ids === ["Note/n1", "Pinned/p1", "Unit/u1", "Unit/u3", ...(await ayAll()).filter((d) => d["@type"] === "Place" && d.child === "Unit/u3").map((d) => d["@id"])].sort().join(", ") && short(bb3Note) === '["Unit/u3"]' ? "PASS" : "FAIL",
+    `POST /api/patch with a ForceValue on the note's Set, three Deletes and an Insert: ${bbSay(bb3)}, ${bb3Landed} commit by ${bb3Head?.author}, message ${short(bb3Head?.message)}; ids now ${bb3Ids.replace(/[0-9a-f]{64}/g, "<hash>")}; the note's subject ${short(bb3Note)}`);
+
+  // BB9 reads the history and the diff of that commit; BB7 the pointer it wrote.
+  const bb9History = (await api("GET", `/api/history/${bbPath()}?id=${encodeURIComponent("Unit/u2")}&start=0&count=20&diff=true`)).json;
+  const bb9Ops = bbOps(await bbDiff(bbBase, bb3Head?.identifier));
+  const bb7Pinned = (await ayGet("branch/main", "Pinned/p1")).json;
+  const bb7At = (await ayGet(`commit/${bb7Pinned?.asOf}`, bb7Pinned?.wasId ?? "Unit/u2")).json;
+
+  // BB4: a patch's Delete does not refuse a referrer as DELETE does: it removes the reference from it.
+  const bb4 = await bbKindRun(() => bbPatch([bbDel("Unit/u5")], "bb4 delete five"));
+  const bb4Rewritten = bb4.filter((x) => x.res.status === 200 && x.kind !== "string" && x.kind !== "Foreign, another base");
+  record("BB4", bb4Rewritten.length === 0 ? "PASS" : "FAIL",
+    `a patch deleting a unit one record names, by the kind of field naming it (status; the referrer's field after): ${bb4.map((x) => `${x.kind} ${bbSay(x.res)}; ${short(x.after)}`).join(" | ")}. FAIL: the patch endpoint removes the edge from a referrer it was not given, a required Foreign field included, which leaves that record short of its schema`);
+
+  // BB5: the diff endpoint's form of a Set change, sent back as a patch. The docs say a patch is in the
+  // form the diff produces (patch-endpoint.md); BB3 uses ForceValue instead.
+  let bb5Base = await ayFresh(bbClasses, bbRecords);
+  ayMust(await api("POST", `/api/branch/${bbPath("draft")}`, { origin: bbPath() }), "bb5 draft");
+  await bbRemoveOn("draft", bb5Base);
+  const bb5Diff = await bbDiff(bb5Base, await ayHead("draft"));
+  const bb5NotePatch = (Array.isArray(bb5Diff) ? bb5Diff : []).find((e) => e["@id"] === "Note/n1" || e["@id"] === `${aiBase}Note/n1`);
+  const bb5Back = await bbPatch([bb5NotePatch], "bb5 the diff's Set patch");
+  const bb5Swap = await bbPatch([{ "@id": "Note/n1", subject: { "@op": "SwapValue", "@before": ["Unit/u2", "Unit/u3"], "@after": ["Unit/u3"] } }], "bb5 SwapValue on the Set");
+  const bb5Rest = (Array.isArray(bb5Diff) ? bb5Diff : []).filter((e) => e !== bb5NotePatch);
+  const bb5Others = await bbPatch([{ "@id": "Note/n1", subject: { "@op": "ForceValue", "@after": ["Unit/u3"] } }, ...bb5Rest], "bb5 the rest of the diff");
+  const bb5Same = JSON.stringify(await ayAll()) === JSON.stringify(await ayAll("branch/draft"));
+  record("BB5", bb5Back.status === 200 ? "PASS" : "FAIL",
+    `the draft's removal (four commits by PUT, DELETE, POST) read back as a diff: ${short(bbOps(bb5Diff))}; its Set change ${short(bb5NotePatch?.subject?.["@op"])} sent back as a patch: ${bbSay(bb5Back)}; a SwapValue of the whole Set: ${bbSay(bb5Swap)}; the diff's Deletes and Insert with a ForceValue for the Set: ${bbSay(bb5Others)}, main then ${bb5Same ? "equal to" : "DIFFERENT FROM"} the draft`);
+
+  // BB6: whether /api/patch holds TerminusDB-Data-Version, as the document API does (check M).
+  await ayFresh(bbClasses, [bbUnit("u1", "one"), bbUnit("u8", "eight"), bbUnit("u9", "nine")]);
+  const bb6Token = (await api("GET", ay("branch/main", "as_list=true"))).dataVersion;
+  ayMust(await api("PUT", ay("branch/main", commit("bb6 an unrelated write")), bbUnit("u1", "one, again")), "bb6 unrelated");
+  const bb6Stale = await bbPatch([bbDel("Unit/u9")], "bb6 stale", "main", { "TerminusDB-Data-Version": bb6Token });
+  const bb6Fresh = (await api("GET", ay("branch/main", "as_list=true"))).dataVersion;
+  const bb6Current = await bbPatch([bbDel("Unit/u8")], "bb6 current", "main", { "TerminusDB-Data-Version": bb6Fresh });
+  record("BB6", bb6Stale.status !== 200 ? "PASS" : "INFO",
+    `a patch sent with a data version read before another write: ${bbSay(bb6Stale)}${bb6Stale.status === 200 ? ", applied: the endpoint does not hold the token, so a hub using it checks the head itself inside Store.exclusive" : ""}; with the current one: ${bbSay(bb6Current)}, the response's data version ${short(bb6Current.dataVersion)}`);
+
+  // BB7: the string pointer BB3 wrote, a pointer to nothing, and a pointer field added with records present.
+  const bb7Never = await api("POST", ay("branch/main", commit("bb7 a pointer to nothing")), [
+    { "@type": "Pinned", "@id": "Pinned/p2", text: "never was", wasId: "Unit/never", asOf: "x" },
+    { "@type": "Pointer", "@id": "Pointer/p2", was: "Unit/never", asOf: "x" }]);
+  const bb7Schema = await ayWriteSchema(bbClasses.map((c) => (c["@id"] === "Note" ? { ...c, wasId: ayOpt("xsd:string"), was: ayOpt("Was") } : c)), "bb7 Note gains its pointer fields");
+  const bb7Use = await api("POST", ay("branch/main", commit("bb7 a note naming a unit as it was")), { "@type": "Note", "@id": "Note/n9", text: "why", subject: ["Unit/u1"], wasId: "Unit/u9", was: `${bbWasBase}Unit/u9` });
+  record("BB7", bb7Pinned?.wasId === "Unit/u2" && bb7At?.label === "two" && bb7Never.status === 200 && bb7Schema.status === 200 && bb7Use.status === 200 ? "PASS" : "FAIL",
+    `after BB3 the note saying why names ${short(bb7Pinned?.wasId)}, and that id read at its asOf is ${short(bb7At?.label)}; a string and a Foreign pointer to an id that never existed: ${bbSay(bb7Never)}; a schema write adding an Optional string and an Optional Foreign field to Note with records present: ${bbSay(bb7Schema)}, then a record using both: ${bbSay(bb7Use)}`);
+
+  // BB8: a removal merged with its pointer, by the kind of pointer.
+  const bbApply = (base, source, target = "main") => api("POST", `/api/apply/${bbPath(target)}`, { before_commit: base, after_commit: source, commit_info: { author: "merger@example", message: "bb merge" } });
+  const bb8 = [];
+  for (const [kind, pointer] of [["Foreign, own IRI", { "@type": "Pointer", "@id": "Pointer/p", was: "Unit/u5", asOf: "x" }],
+    ["Foreign, another base", { "@type": "Pointer", "@id": "Pointer/p", was: `${bbWasBase}Unit/u5`, asOf: "x" }],
+    ["string", { "@type": "Pinned", "@id": "Pinned/p", text: "t", wasId: "Unit/u5", asOf: "x" }]]) {
+    const base = await ayFresh(bbClasses, [bbUnit("u1", "one"), bbUnit("u5", "five")]);
+    ayMust(await api("POST", `/api/branch/${bbPath("draft")}`, { origin: bbPath() }), "bb8 draft");
+    bbMust(await api("DELETE", ay("branch/draft", commit("bb8 remove five")), ["Unit/u5"]), "bb8 remove");
+    bbMust(await api("POST", ay("branch/draft", commit("bb8 the pointer")), pointer), "bb8 pointer");
+    const res = await bbApply(base, await ayHead("draft"));
+    bb8.push({ kind, res, gone: !(await bbHas("Unit/u5")) });
+  }
+  record("BB8", bb8.filter((x) => x.res.status === 200 && x.gone).map((x) => x.kind).join(", ") === "Foreign, another base, string" ? "PASS" : "FAIL",
+    `a branch that removed a unit and wrote a pointer to it, merged into main: ${bb8.map((x) => `${x.kind} ${bbSay(x.res)}`).join("; ")} (a Foreign value equal to the removed id is a reference to apply, unchecked on insert as it is)`);
+
+  record("BB9", Array.isArray(bb9History) && bb9History[0]?.message === "Remove two: merged into three" && bb9Ops.includes("Delete Unit/u2") ? "PASS" : "FAIL",
+    `GET /api/history of the removed Unit/u2: ${Array.isArray(bb9History) ? `${bb9History.length} entries, newest ${short(bb9History[0]?.message)} with diff ${short(bb9History[0]?.diff)}` : short(bb9History)}; the diff across BB3's commit: ${short(bb9Ops)}`);
+
+  // BB10 to BB13: merges. A removal on drop; on main nothing (BB10), an edit to the unit (BB11), a new
+  // note naming it (BB13); and the reverse of BB11, an edit on a branch merged into a main that removed it (BB12).
+  const bbFreshDrop = async () => {
+    const base = await ayFresh(bbClasses, bbRecords);
+    ayMust(await api("POST", `/api/branch/${bbPath("drop")}`, { origin: bbPath() }), "bb drop");
+    await bbRemoveOn("drop", base);
+    return base;
+  };
+  let bbB = await bbFreshDrop();
+  const bb10 = await bbApply(bbB, await ayHead("drop"));
+  const bb10Same = JSON.stringify(await ayAll()) === JSON.stringify(await ayAll("branch/drop"));
+  record("BB10", bb10.status === 200 && bb10Same ? "PASS" : "FAIL", `a removal merged into an unchanged main: ${bbSay(bb10)}, main then ${bb10Same ? "equal to" : "DIFFERENT FROM"} the branch`);
+
+  bbB = await bbFreshDrop();
+  ayMust(await api("PUT", ay("branch/main", commit("bb11 two edited on main")), bbUnit("u2", "two, revised")), "bb11 edit");
+  const bb11Head = await ayHead();
+  const bb11 = await bbApply(bbB, await ayHead("drop"));
+  const bb11Unit = await ayGet("branch/main", "Unit/u2");
+  record("BB11", bb11.status !== 200 && (await ayHead()) === bb11Head ? "PASS" : "FAIL",
+    `a removal merged into a main that edited the unit meanwhile: ${bbSay(bb11)}; main's unit then ${bb11Unit.status === 404 ? "GONE, the edit lost without a conflict" : short(bb11Unit.json?.label)}${bb11.status === 200 ? " (12.1.0-rc4 detects delete-versus-edit in squash apply, #2665: FAIL is the pinned release's known state)" : ""}`);
+
+  bbB = await ayFresh(bbClasses, bbRecords);
+  ayMust(await api("POST", `/api/branch/${bbPath("edit")}`, { origin: bbPath() }), "bb12 edit branch");
+  ayMust(await api("PUT", ay("branch/edit", commit("bb12 two edited on a branch")), bbUnit("u2", "two, revised")), "bb12 edit");
+  await bbRemoveOn("main", bbB);
+  const bb12Head = await ayHead();
+  const bb12 = await bbApply(bbB, await ayHead("edit"));
+  const bb12Unit = await ayGet("branch/main", "Unit/u2");
+  record("BB12", bb12.status !== 200 && (await ayHead()) === bb12Head ? "PASS" : "FAIL",
+    `an edit merged into a main that removed the unit meanwhile: ${bbSay(bb12)}; main's unit then ${bb12Unit.status === 404 ? (bb12.status === 200 ? "still gone, the edit dropped without a conflict" : "still gone") : "BACK: " + short(bb12Unit.json)}${bb12.status === 200 ? " (#2665's case from the other side)" : ""}`);
+
+  bbB = await bbFreshDrop();
+  ayMust(await api("POST", ay("branch/main", commit("bb13 a new note naming two on main")), { "@type": "Note", "@id": "Note/n3", text: "two needs a second activity", subject: ["Unit/u2"] }), "bb13 note");
+  const bb13Head = await ayHead();
+  const bb13 = await bbApply(bbB, await ayHead("drop"));
+  const bb13Note = (await ayGet("branch/main", "Note/n3")).json?.subject;
+  const bb13Kept = Array.isArray(bb13Note) && bb13Note.includes("Unit/u2");
+  record("BB13", bb13.status !== 200 && (await ayHead()) === bb13Head ? "PASS" : "FAIL",
+    `a removal merged into a main where a new note names the unit: ${bbSay(bb13)}; the unit then ${(await bbHas("Unit/u2")) ? "there" : "gone"}, and main's note, which the branch never touched, names ${short(bb13Note)}${bb13.status === 200 && !bb13Kept ? ": apply removed the edge from it, as a patch's Delete does (BB4), so the merge edited a record it did not carry" : ""}`);
 
   console.log("\nSummary:");
   for (const x of results) console.log(`  ${x.verdict.padEnd(4)} ${x.id}`);
