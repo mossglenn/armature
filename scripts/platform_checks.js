@@ -253,6 +253,12 @@
 //      unchanged main (BB10); a removal against an edit (BB11) and an edit against a removal (BB12)
 //      should conflict, which 12.1.0-rc4 fixed for squash apply (#2665), so FAIL is the pinned
 //      release's state; a removal against a new reference to the unit on main is refused (BB13)
+//   BC. BB13 by the kind of reference and both ways round (ADR-0085, 2026-12-10, after Amos asked
+//      how a merge treats a required reference to a removed record): a required field under a
+//      Random key (a child naming its parent, ADR-0004), a required field inside a Hash key (a
+//      sign-off), an Optional and a Set. A removal merged into a main where a new record names the
+//      unit (BC1), and such a record merged into a main that removed it (BC2), should each be
+//      refused with main unchanged
 //
 // Usage: node scripts/platform_checks.js [--keep]
 // Env:   TERMINUS_URL, TERMINUS_USER, TERMINUS_PASS (defaults for local dev)
@@ -1985,6 +1991,51 @@ async function main() {
   const bb13Kept = Array.isArray(bb13Note) && bb13Note.includes("Unit/u2");
   record("BB13", bb13.status !== 200 && (await ayHead()) === bb13Head ? "PASS" : "FAIL",
     `a removal merged into a main where a new note names the unit: ${bbSay(bb13)}; the unit then ${(await bbHas("Unit/u2")) ? "there" : "gone"}, and main's note, which the branch never touched, names ${short(bb13Note)}${bb13.status === 200 && !bb13Kept ? ": apply removed the edge from it, as a patch's Delete does (BB4), so the merge edited a record it did not carry" : ""}`);
+
+  // BC: BB13 by the kind of reference, both ways round. Req names a unit in a required field under a
+  // Random key, as a child names its parent (ADR-0004: Assessment.module, Module.course); SignB in a
+  // required field inside its Hash key, as a sign-off names its subject (Attestation); Opt in an
+  // Optional field; Note in a Set. BC1: the removal is merged into a main where the new record was
+  // written meanwhile (BB13's direction). BC2: the new record, written on a branch, is merged into a
+  // main that removed the unit meanwhile. PASS is a refusal with main unchanged, every kind.
+  const bcClasses = [...bbClasses,
+    { "@type": "Class", "@id": "Req", "@key": ayRandom, subject: "Root" },
+    { "@type": "Class", "@id": "SignB", "@key": ayHash("subject", "who"), subject: "Root", who: "xsd:string" }];
+  const bcKinds = [
+    ["required (a child's parent)", { "@type": "Req", "@id": "Req/r", subject: "Unit/u2" }, (d) => d.subject],
+    ["required, in a Hash key (a sign-off)", { "@type": "SignB", subject: "Unit/u2", who: "late@example" }, (d) => d.subject],
+    ["Optional", { "@type": "Opt", "@id": "Opt/o", maybe: "Unit/u2" }, (d) => d.maybe],
+    ["Set", { "@type": "Note", "@id": "Note/n3", text: "two needs a second activity", subject: ["Unit/u2"] }, (d) => d.subject]];
+  const bcOutcome = async (res, head, type, field) => {
+    const referrer = (await ayAll()).find((d) => d["@type"] === type && (type !== "Note" || d["@id"] === "Note/n3"));
+    const unit = await bbHas("Unit/u2");
+    const value = referrer ? field(referrer) : undefined;
+    const names = Array.isArray(value) ? value.includes("Unit/u2") : value === "Unit/u2";
+    const what = res.status !== 200 ? ((await ayHead()) === head ? "main unchanged" : "MAIN MOVED")
+      : !referrer ? "the new record GONE" : !unit && names ? "DANGLING: the record names the removed unit" : !unit ? `the edge STRIPPED (${short(value)})` : "the unit BACK";
+    return { refused: res.status !== 200 && (await ayHead()) === head, said: `${bbSay(res)}, ${what}` };
+  };
+  const bc1 = [], bc2 = [];
+  for (const [kind, doc, field] of bcKinds) {
+    // BC1: removal on drop, the new record on main.
+    let base = await ayFresh(bcClasses, bbRecords);
+    ayMust(await api("POST", `/api/branch/${bbPath("drop")}`, { origin: bbPath() }), "bc1 drop");
+    await bbRemoveOn("drop", base);
+    bbMust(await api("POST", ay("branch/main", commit("bc1 a new record naming two on main")), doc), "bc1 new record");
+    let head = await ayHead();
+    bc1.push({ kind, ...(await bcOutcome(await bbApply(base, await ayHead("drop")), head, doc["@type"], field)) });
+    // BC2: the new record on a branch, the removal on main.
+    base = await ayFresh(bcClasses, bbRecords);
+    ayMust(await api("POST", `/api/branch/${bbPath("late")}`, { origin: bbPath() }), "bc2 late");
+    bbMust(await api("POST", ay("branch/late", commit("bc2 a new record naming two on a branch")), doc), "bc2 new record");
+    await bbRemoveOn("main", base);
+    head = await ayHead();
+    bc2.push({ kind, ...(await bcOutcome(await bbApply(base, await ayHead("late")), head, doc["@type"], field)) });
+  }
+  record("BC1", bc1.every((x) => x.refused) ? "PASS" : "FAIL",
+    `a removal merged into a main where a new record names the unit, by the kind of reference: ${bc1.map((x) => `${x.kind} ${x.said}`).join("; ")}`);
+  record("BC2", bc2.every((x) => x.refused) ? "PASS" : "FAIL",
+    `a new record naming the unit merged into a main that removed it, by the kind of reference: ${bc2.map((x) => `${x.kind} ${x.said}`).join("; ")}`);
 
   console.log("\nSummary:");
   for (const x of results) console.log(`  ${x.verdict.padEnd(4)} ${x.id}`);
