@@ -173,7 +173,7 @@ The rules, numbered as in `.claude/CLAUDE.md`:
 | 22 | A grant's holder suits its role: `Maintainer` and `Administrator` are persons, `Relay` is an agent; `relayedUsers` appears only on a `Relay` grant and names persons (ADR-0068 decision 2) | `grant_holder_kind`, `relayed_users_not_relay` |
 | 23 | A `CheckRequirement` lives on `main`, whatever branch it binds, judged by the branch a write is for as rule 21 is (ADR-0070 decision 5; since 2026-11-12) | 400 `requirements_live_on_main`, before anything is read |
 | 24 | A `CheckRequirement`'s `reporter` is an agent, the one whose runs count (ADR-0070 decision 5; since 2026-11-12) | `reporter_not_agent` |
-| 25, 26 | Held for ADR-0071 (external alignment), proposed | |
+| 25, 26 | Held for ADR-0071 (target alignment), accepted 2026-12-11, not built | |
 | 27 | A `Workspace` and a `MergeRequest` live on `main`, as rules 21 and 23 keep their classes there; both are written by the hub alone (ADR-0072 decisions 2 and 5; since 2026-11-20) | 400 `workspaces_live_on_main`, `merge_requests_live_on_main`, before anything is read |
 | 28 | At most one `Active` `Workspace` record names a branch; a `Closed` one keeps a name that may be used again | `workspace_exists` |
 | 29 | A workspace's `parent` names a branch no `Active` record names, and not its own branch: a workspace takes nothing but its own push | `parent_is_workspace` |

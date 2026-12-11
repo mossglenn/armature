@@ -21,6 +21,13 @@ plan describes are not built; the tool-managed path is (decision 7).
 
 **Annotated by ADR-0077** (2026-12-11, accepted, not yet built): `ModuleObjective`, among the pure junctions it names, becomes `Declaration`, still a junction with no external references or attachments of its own (ADR-0077 decision 1).
 
+**Annotated by ADR-0071** (2026-12-11, accepted, not yet built): the Open items that wait on "the curriculum mapper", a graded
+relation and more about the outside record, are answered on new records and not on `ExternalRef`:
+`TargetAlignment` carries the relation, and `ExternalTarget` the version, the dates and the fingerprint
+(ADR-0071 decisions 1, 4 and 12). Decision 2's last sentence, a graded alignment as an optional enum
+beside `identifier`, and the `relation` enum deferred under Alternatives are overtaken: an
+`ExternalRef` names the same thing elsewhere, and a claim of a relation is a `TargetAlignment`.
+
 ## Context
 
 The position paper's sixth principle (plan §1 P6) is that Armature references open standards by

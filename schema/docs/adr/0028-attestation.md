@@ -37,6 +37,13 @@ record a removal rewrote reads `Stale` by decision 7, and one on a part removed 
 stays still reads `FragmentRemoved`. A record's `state` (`DesignState`) is left out of the comparison
 (ADR-0085, Settled).
 
+**Annotated by ADR-0071** (2026-12-11, accepted, not yet built): a verdict on an alignment is an attestation whose subject is the
+`TargetAlignment`, so the alignment and not the objective is what was judged, and a second alignment of
+the same objective stales nothing (check AS3). Decision 7 applies to it with the alignment's `status`
+left out of the comparison, as `state` is above (ADR-0071 decision 7). For alignments this answers the
+Negative "Staleness at the subject only", through `judgedHash` (ADR-0071 decision 3), and leaves the
+Open item on a `regarding` on `Attestation` unneeded.
+
 ## Context
 
 CoQui, the first plugin, structures expert review of assessment items. Its review outcome per

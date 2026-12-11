@@ -26,6 +26,13 @@ its "point 5" is now resolved rather than open.
 examples change in the breaking release of ADR-0080 decision 9: `Declaration` is keyed over `unit` and `target`, `SubunitLink` over `unit` and
 `subunit`, and `UnitActivityLink` over `unit` and `activity`. ADR-0076 decision 8, ADR-0077 decision 8 and ADR-0080 decision 9 hold the rename tables, and are the key to the older names used here.
 
+**Amended by ADR-0071** (2026-12-11, accepted, not yet built): decisions 2 and 4 keep what a person can edit out of a key and
+give primary artifacts `Random` keys, with one exception. A key may hold a scalar that identifies the
+thing, was fixed outside the record and never changes: `ExternalTarget` is keyed by a Hash over its
+`framework` and `identifier`, so two people who cite one standard reach one record (ADR-0071 decision
+12). `Attestation`, `Grant` and `CheckRequirement` already had such keys, and only ADR-0028 argued its
+own; this note covers the other two.
+
 ## Context
 
 Armature uses two key strategies. Only one is declared in the schema, neither is documented, and one type follows neither correctly.

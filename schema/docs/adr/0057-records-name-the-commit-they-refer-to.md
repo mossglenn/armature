@@ -47,6 +47,10 @@ Hash-keyed subject's earlier identifier, so the hub computes it (ADR-0084, later
 **Annotated by ADR-0079** (2026-12-11, accepted, not yet built): "adequate when" is the coverage read by unit at the record's
 `asOf` (ADR-0079 decision 8).
 
+**Annotated by ADR-0083** (2026-12-11, accepted, not yet built): a design issue's `asOf` binds its `subject` and `regarding`,
+not `addressedBy`, which names responses usually made later and which must exist in the state the
+write leaves (ADR-0083 decision 5). A `Diagnosis` carries no `asOf`.
+
 ## Context
 
 A `LearningDataset` records that an `Assessment` was administered to a cohort, and a

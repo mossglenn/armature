@@ -74,6 +74,12 @@ last with a note that a better answer is to be looked for. Question 4 is restate
 placement that leaves the design is removed, so the read counts what the commit holds and leaves
 nothing out (decision 2).
 
+**Annotated by ADR-0071 and ADR-0081** (2026-12-11, accepted, not yet built): the condition above is met, so the `anchored`
+relation's ties and decision 5 stand, and they apply once the two are built; until then `anchored`
+finds shared targets only. Decision 4's "an alignment joins it to one a unit above has taken on" is
+followed one way: an `Active` alignment whose subject is the target and whose target is the one above
+(ADR-0081 decision 7).
+
 ## Context
 
 ### What coverage is today
