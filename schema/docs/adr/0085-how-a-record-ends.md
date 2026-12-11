@@ -1,20 +1,20 @@
-# ADR-0085: How a Record Ends: One Mark for Things and Links, Left Out of Reads Unless Asked For
+# ADR-0085: How a Record Ends: A Correction Is Removed, a Decision Keeps Its State
 
 > **In brief.** Designers move modules, drop lessons and change their minds about what a course
 > takes on. Armature's tools cannot delete a record; they change its status instead, so that notes
 > and sign-offs about it still point at something. But most kinds of record have no status to
-> change, so a tool can place an activity in a module and never take it out. The units proposed in
-> ADR-0080 would make this worse: a module's course, which is a field anyone can edit today,
-> becomes a link that nobody could end. This record proposes one answer. A thing (a unit, an
-> activity, an assessment, a topic) may say it is a draft, accepted or ended. A link may say it has
-> ended. The hub leaves ended records out of its reads and lists unless a tool asks for them, so a
-> tool that has never heard of the mark still sees the current design. Nothing is lost: an ended
-> record keeps its notes, its sign-offs and its identifier, and can be put back. Proposed on
-> 8 December 2026, as Amos settled it in conversation that day. In question since 10 December, when
-> Amos set a new direction, to be written in: a correction removes the record and what exists only
-> because of it, with the reason on the commit, and a decision keeps a state of its own class
-> (Status). (ADR stands
-> for Architecture Decision Record.)
+> change, so a tool can place an activity in a module and never take it out. This record separates
+> two kinds of ending. A *correction* (a wrong placement, a unit moved, a duplicate, a lesson a
+> revision drops) takes the record out of the design: it is removed from the next commit, and the
+> history keeps it, as a Git commit leaves out a file. A *decision* (a question retired, a design
+> issue dismissed, a target declined) is part of the design's rationale, so the record stays and
+> its own class says what became of it. A removal goes through one process of the hub. The person
+> names the records and says why. The hub plans what else goes with them (their links, the
+> sign-offs on them, the notes about them alone), what is rewritten to drop them, and what refuses
+> the removal. It shows the plan, then commits it, with the reasons on the commit. Records of what
+> happened to learners are never removed. Proposed on 8 December 2026 with a mark for ended
+> records; rewritten on 11 December to the direction Amos gave on 10 December. (ADR stands for
+> Architecture Decision Record.)
 
 ## Status
 
@@ -68,13 +68,33 @@ decision below is to be rewritten to it; until then it stands as drafted, and Pr
 - **A unit is placed by a record** (ADR-0080 decision 3, note of this date): taking a unit out of a
   parent is the removal of its placement, a correction, and needs no `LinkState`.
 
+**Rewritten (2026-12-11), to the direction above.** The title, the In brief, the Decision, the
+alternatives, the open questions, Verification and Consequences are new. The direction is kept as
+Amos gave it, and the paragraphs above it as they stood. The ending mark, the first decision, is
+summarized under Alternatives; its full text is in the history of this file. What questions 5 and 6
+found is moved, unchanged, to Context ("What the store and a workspace do with a removal") and to
+"Settled". The direction is Amos's. The rest was drafted by Claude for his review and is marked
+where it goes beyond the direction: the test that tells the two kinds of ending apart, the rule that
+sorts what names a removed record by the kind of reference, the request's shape, carrying writes in
+the same request, one store commit, and what a removal does to a subunit, an assessment and learner
+data. Three questions the rewrite raised (whether `Draft` and `Accepted` stay, a unit left placed
+nowhere, removing learner data) were settled by Amos the same day, each as recommended ("Settled").
+
+The first three paragraphs of this Status speak of the mark. Under the rewrite this record takes up
+the review's question 5 for every design class (decision 2), and it is built in the core release
+because most of the classes it sorts are that release's.
+
 On acceptance it would:
 
-- **amend ADR-0024** decision 5: the rule stands (a tool changes a status and deletes nothing), and
-  the classes of decision 1 gain the status it assumed;
-- **annotate ADR-0028** decision 7 (what a sign-off reports when its subject has ended, decision 6),
-  **ADR-0031** (an export carries ended records, decision 5), **ADR-0005** (which links an order
-  counts, decision 7) and **ADR-0074** (a path passes over ended records, decision 4).
+- **amend ADR-0024** decision 5: a decision is still a status change, and a correction is removed,
+  only through the hub's removal process (decision 5), at a person's request and with a reason; the
+  hub still never deletes on a plugin's behalf otherwise;
+- **annotate ADR-0025** (decision 2: a removal's entries are among a commit's facts; decision 5: a
+  merge checks what a removal left named, decision 7 here), **ADR-0028** decision 7 (a sign-off goes
+  with its subject, decision 3), **ADR-0031** (an export holds what its ref holds; a removal is read
+  in history, decision 10), **ADR-0062** (a correction is no longer operator work),
+  **ADR-0065** (a push and an update carry a removal, decision 8) and **ADR-0066** (the hub checks
+  that nothing names a record the branch does not hold, since the file store does not).
 
 ## Context
 
@@ -96,236 +116,396 @@ the module. Under ADR-0080 the placement is a record, `SubunitLink`, whose ident
 from its two ends. Moving the module then adds a second link and leaves the first, and nothing can
 end the first. The module would sit in both courses for good.
 
-### Moving is not deleting
+### Moving is not dropping, and dropping is not deciding
 
-| | What ends | The unit itself |
+| | What leaves the design | What stays |
 |---|---|---|
-| A module is moved to another course | Its placement in the first course | Current, in the second course |
-| A module is dropped from the design | The module | Ended |
+| A module is moved to another course | Its placement in the first course | The module, in the second course |
+| A revision drops a module | The module, with its placements, its declarations, and the notes and sign-offs about it alone | The lessons and activities it held, and every note that also names something else |
+| A question is retired | Nothing | The question, `Retired`, with every placement, note and sign-off |
 
-Ending the placement alone cannot drop a module: a unit placed nowhere is the top of a design of
-its own (ADR-0080 decision 3). So the unit needs a mark as well as the link.
+The first two are corrections and the third is a decision (decision 1).
+
+### What the store and a workspace do with a removal
+
+*Moved here unchanged from open question 5 on 2026-12-11. Checked (2026-12-10, check BB, on 12.0.7
+and 12.1.0-rc7; `docs/development-plan.md` §9).* The store can hold such a pointer, and the store's
+part of a removal works, with three limits:
+
+- The pointer has to be a string, or a `Foreign` field holding an identifier under another base. A
+  `Foreign` field holding the record's own identifier is not checked when written, but it stops the
+  record's deletion, and it stops a merge that carries the deletion (BB2, BB8).
+- A record and everything naming it can be removed in one commit: by one `DELETE` once nothing
+  else names it (BB1), or by one patch that also rewrites what names it and adds the note (BB3).
+  But a patch's `Delete` silently takes the reference out of every record that names the deleted
+  one, so the hub would have to find and rewrite each of them itself. And the patch does not hold
+  the data version a write sends (BB4, BB6).
+- A merge carries a removal (BB10). On 12.0.7 a removal against a concurrent edit, either way
+  round, loses the edit without a conflict; 12.1.0-rc7 reports it (BB11, BB12). On both, a merge
+  that removes a record also strips the reference from a record written meanwhile on the other
+  side, which the merge did not carry (BB13). A hub would have to find that case itself before
+  merging.
+
+*Read (2026-12-10): what the hub and a workspace need to carry a removal,* beyond the store:
+
+- **A removal the API takes.** A push replays each local commit as a batch write through the
+  remote's own `/api/v1`, and that write removes nothing; no route does (ADR-0024 decision 5). A
+  removal needs an operation of the API, with its revision and capability, before a push can carry
+  one; the refusal in `workspace/push.ts` follows from that.
+- **A rule that nothing names a removed record.** The file store a workspace hub keeps (ADR-0066)
+  checks only that a removed record exists, and the store's patch strips the references to it
+  rather than refusing (BB4). The hub would check the state a write leaves, on both stores, as
+  constraint 0 checks a reference's class. A file store's commit already holds written and removed
+  records together.
+- **Push** (`workspace/push.ts`, `workspace/split.ts`). The split rule groups records by what they
+  name after the commit. A removal would also travel with every record that named it before, after
+  their writes.
+- **Update from the parent** (`workspace/merged.ts`). A removal the remote's merge made would be
+  written here in the same commit as the documents it changed, through an operator method that
+  writes and removes at once; the check that recognizes an update left unfinished, and the one
+  that finds local commits overlapping it, would count removed records too.
+- **Every merge on the remote** (`routes/branches.ts`), a merge request's and an update's alike, is
+  checked on a transient branch by the whole-branch check, which does not see a stripped reference
+  unless the field is required (BB13). Before applying, the merge would compare the two sides'
+  changes since the base: a record removed on one side and changed on the other is a conflict
+  (needed until 12.1.0 is pinned), and so is a record changed on one side that names a record
+  removed on the other (needed on both).
+
+The event feed, the changes read, a record's history, the `document_moved` refusal, the clone and
+the export already take a removal. A pointer read at an older commit on a workspace hub goes
+through a snapshot or the remote, so offline it may be 404 `remote_needed`. One choice is left to
+the decision: a removal as one store commit, through the patch with BB4 and BB6 to manage, or as
+two, the records naming it rewritten and then a `DELETE` the store checks.
+
+Check BC took BB13 by the kind of reference: a merge refuses a removal against a new record that names
+the removed one in a required field, and strips the reference without a conflict when the field is
+`Optional` or a `Set` (BC1); a record naming a removed one, merged into the branch that removed it, is
+refused for every kind (BC2). Verification has the detail.
 
 ## Decision
 
-### 1. Things carry a state, and links may be marked ended
+### 1. A correction is removed, and a decision keeps a state of its own class
+
+Two kinds of ending differ (the direction):
+
+- **A correction** takes a record out of the design: a placement made by mistake, a unit moved, a
+  duplicate, a lesson a revision of the design drops. The record is removed from the next commit.
+  History keeps it, with the reason on the commit that removed it (decision 6).
+- **A decision** is part of the design's rationale: a question retired, a design issue dismissed, a
+  diagnosis ruled out, a target declined, a need not pursued. The record stays, and a state of its
+  own class says what became of it.
+
+*The test (Claude's wording):* would a person reading the current design need to know about the
+record? If so, it is a decision, and it stays. If what they need is only that the design changed, it
+is a correction, and the commit says why. A record that learners met is the one exception: it is
+never removed (decision 4).
+
+A class may end both ways. A question that should never have been written is removed; one that is
+no longer used is retired. Nothing stops a tool from removing what a person meant as a decision, or
+from retiring what was a mistake. The test is the tool's and the person's, as the line between
+`Declined` and an ended declaration was under the mark.
+
+### 2. How each class ends
+
+| Class | A decision, kept with its state | A correction, removed |
+|---|---|---|
+| `Unit` | None: `Draft` and `Accepted` say how settled it is, not how it ended (decision 9) | Yes |
+| `SubunitLink`, `UnitActivityLink`, `ActivityItemLink` | None: a placement is a correction | Yes |
+| `LearningActivity`, `Assessment` | None | Yes, but not an assessment learners took (decision 4) |
+| `AssessmentItem` | `Retired` | Yes, unless learners met it (decision 4) |
+| `ItemInstance` | `Retired` | Yes, unless learners met it (decision 4) |
+| `LearningObjective` | `Deprecated`, `Archived` | Yes |
+| `GenericTarget` | None yet (open question 1) | Yes |
+| `ExternalTarget` | None: its publisher ends the item | Yes, when it was cited by mistake |
+| `Declaration` | `Declined`, `Delegated` (ADR-0077 decision 3) | Yes: a declaration the unit no longer makes |
+| `TargetAlignment` (ADR-0071) | `Ended`, with `replacedBy` where retargeted | Yes, when it was written by mistake |
+| `PrerequisiteRecord`, `NeedEvidenceLink` | None | Yes |
+| `Need` | None yet: "not pursued" (open question 1) | Yes |
+| `DescriptiveEvidence` | None | Yes |
+| `DesignNote` | None | Yes |
+| `DesignIssue` (ADR-0086) | `Addressed`, `Dismissed` | Yes: a duplicate |
+| `Diagnosis` (ADR-0083) | `Addressed`, `RuledOut` | Yes: a duplicate |
+| `Attestation` | A new verdict replaces the old (ADR-0028) | Only by its attester, or with its subject (decision 3) |
+| `LearningDataset`, `LearningMetric` | None | A wrong import only (decision 4) |
+| `User`, `Grant`, `CheckRequirement`, `Workspace`, `MergeRequest` | Their own statuses and routes | No: refused (400 `not_removable`) |
+
+The decision states are the ones the schema has or the core release adds. A class that has none
+gains one when a client needs to record such a decision, not before (open question 1).
+
+`TargetAlignment.status` keeps `Ended`. There it is a decision, the design no longer claiming an
+alignment it once claimed, often with the alignment that replaced it. Ending one is a replace, as
+ADR-0071 decision 6 says, and its reads count `Active` as they did; it is not an ending mark the hub
+reads for every class.
+
+### 3. What a removal takes, rewrites and refuses
+
+For each record a person names, the hub looks at every design record that names it, in any field.
+*The sorting by the kind of reference is Claude's; the direction lists what is taken.*
+
+| A record that names the removed one | What the removal does to it |
+|---|---|
+| In its key: a link at either end (every placement and junction), or a sign-off whose subject it is | **Taken**, and in turn whatever names it |
+| As the only member of `subject`: a note, a design issue or a diagnosis about it alone | **Taken**, and in turn whatever names it |
+| As a learning metric derived from a removed dataset | **Taken** (decision 4) |
+| In a `Set` among others, or in an `Optional` field | **Rewritten** to drop it: removed from the set, the field left absent |
+| In a required field, outside its key | **Refused**, unless that record is also named for removal |
+| Records of what happened to learners (decision 4) | **Refused** |
+
+The parts of a question go with it, since they are inside the document (ADR-0022). A part removed
+from a question that stays is an edit to the question, as now, and a sign-off on that part reads
+`FragmentRemoved` (ADR-0028 decision 7).
+
+Applied to the fields of the core release (the list the build checks against `schema.json`):
+
+| Field | Kind | On removal of what it names |
+|---|---|---|
+| The ends of `SubunitLink`, `UnitActivityLink`, `ActivityItemLink`, `ItemInstance`, `Declaration`, `PrerequisiteRecord`, `NeedEvidenceLink`, `TargetAlignment` | Key | Taken |
+| `Attestation.subject` | Key | Taken |
+| `DesignNote.subject`, `DesignIssue.subject`, `Diagnosis.subject` | `Set`, at least one | Taken if it was the only member, rewritten otherwise |
+| `LearningActivity.targets`, `AssessmentItem.assesses` | `Set` | Rewritten |
+| `DesignIssue.evidence`, `Diagnosis.evidence`, `DesignIssue.addressedBy`, `Diagnosis.addressedBy` | `Set` | Rewritten |
+| `AlignmentTarget.generatedBy`, `DesignIssue.regarding`, `TargetAlignment.replacedBy` | `Optional` | Rewritten |
+| `Assessment.unit` | Required | Refused, unless the assessment is named too |
+| `LearningMetric.subject`, `LearningMetric.derivedFrom`, `LearningDataset.producedBy` | Learner data | Refused (decision 4); `derivedFrom` takes the metric when its dataset is removed |
+
+Three consequences, drafted by Claude and accepted by Amos on 2026-12-11 ("Settled"):
+
+- **A removed unit's subunits and activities stay.** Its placements go, so a lesson placed only in a
+  dropped module becomes the top of a design of its own (ADR-0080 decision 3). The plan lists each
+  unit and activity left placed nowhere, so the person can name it too.
+- **A removed unit's assessments refuse the removal** until they are named or moved: an assessment
+  has exactly one unit, and the direction takes links, sign-offs and notes with a record, not the
+  things it held.
+- **A rewritten record is changed,** so a sign-off on it reads `Stale` (ADR-0028 decision 7): an
+  activity that lost one of its targets is not the activity the expert signed off.
+
+A rewritten record keeps its author; the removal's author is the commit's. Nothing is asked for what
+is taken or rewritten beyond the named record's reason (the direction).
+
+### 4. Records of what happened to learners are not removed
+
+A removal is refused when it would take or rewrite what a learning metric or a learning dataset
+names: anything a metric is about (its `subject`), an assessment a dataset came from (`producedBy`),
+or a placement in such an assessment. The refusal names the records in the way. The record is
+retired instead, where its class has a state for it (the direction; question 5's pointer stays
+unneeded). The one exception is the learner data itself: a dataset removed as a wrong import takes
+the metrics derived from it (Amos, 2026-12-11).
+
+A placement in an assessment that produced a dataset is the case of "a placement learners have
+answered" the hub can see; whether learners answered that very placement is not in the graph.
+
+### 5. One process of the hub
+
+```
+POST /api/v1/removals?branch=<name>
+{
+  "message": "Take Module 3 out of the pilot course",
+  "remove": [
+    { "@id": "SubunitLink/…", "reason": "Moved to the advanced course", "issue": "DesignIssue/…" }
+  ],
+  "write": [ { "@type": "SubunitLink", "unit": "Unit/advanced", "subunit": "Unit/m3", "sequence": 4 } ],
+  "dryRun": true
+}
+```
+
+*The route and the field names are Claude's, settled in the build.*
+
+- **`remove`** lists the records the person names, each with a `reason` (required, 400
+  `reason_required`) and optionally the design issue that led to it. The issue must exist at the
+  branch's head; it may be among the records removed.
+- **The plan.** The hub reads the branch's head, applies decisions 3 and 4 until nothing more is
+  taken, and answers the plan: what is removed (named, and taken with which named record), what is
+  rewritten and how, and what refuses. A dry run returns it and commits nothing, as the merge route's
+  does (200 `{ dryRun: true, plan }`).
+- **`write`** carries documents written in the same commit, through the write pipeline (Zod, then
+  the invariants on the state the whole commit leaves). Moving a unit is then one request and one
+  commit: the old placement removed, with why, and the new one written, as ADR-0080 decision 3 asks.
+  *Claude's addition.*
+- **The commit.** With nothing refused, the hub commits the plan in one commit, inside
+  `Store.exclusive`, with `If-Match` held against the head it planned from (412 if it moved). On
+  TerminusDB that is one `POST /api/patch` (BB3): `Delete` for each removed record, `ForceValue` for
+  each rewritten field (BB5), `Insert` and field patches for `write`. Since the patch strips what the
+  plan missed (BB4) and does not hold the data version (BB6), the hub plans inside the queue and
+  checks the head itself. The store's own refusals then catch a required reference the plan got
+  wrong (BB1, BC2). *One commit, not two, is Claude's choice of the two the reading left:* the reason
+  belongs on the first commit without the record, and a workspace replays a commit at a time.
+- **Refused**: 422 `removal_refused`, with `problems` (ADR-0086): each `{ "@id", "reason":
+  "required_reference" | "learner_data" | "not_removable" | "not_attester", "namedBy"? }`, every
+  problem at once.
+- **Who may.** Whoever may write to the branch (ADR-0068 decision 4): on `main`, a maintainer of
+  it, as for every write there. An attestation is named directly only by its attester, as only the attester writes
+  one (constraint 15); it is taken with its subject by anyone who may remove the subject.
+- **Never a store's delete alone.** No other route removes a record, and the operator's tools keep
+  their place for repairs the rules prevent (ADR-0062).
+
+### 6. The reason is on the removal commit
+
+The removal commit carries one entry per named record: its identifier, its reason, the design issue
+if named, and the identifiers it took and rewrote. The record and the issue are readable at the
+commit's parent, where they still are. The hub writes the entries and refuses them from clients, as
+it refuses its trailers (`trailers.ts`).
+
+- **Where.** The commit's metadata under `armature`, if check BD finds that 12.1.0 takes it on a patch;
+  otherwise trailers in the message, `Armature-Removed: <id>` with the reason on the lines it governs
+  (ADR-0025's note of 2026-12-10).
+- **A merge carries them.** The merge route copies the entries of every removal commit the source
+  brings into the merge commit's, so `main`'s history of a record shows why at the merge.
+- **The history read shows them.** `GET /documents/:type/:id/history` already lists the removal
+  (BB9); it adds the entry that removed the record, or the entry of the named record that took it.
+- **A note on what stays** (the parent a unit was taken out of) is the tool's to write, in `write`.
+
+What a commit holds is about the change, and a person asking about the design asks the head
+(ADR-0025's note): no read but history needs the entries.
+
+### 7. A merge checks what a removal left named
+
+Before applying, the merge route compares the two sides' changes since their base (BB13, BC1):
+
+- **A record written on one side that names a record removed on the other**, in an `Optional` or a
+  `Set` field, is a conflict: the merge would strip the reference silently. A required reference the
+  store refuses itself (BC1, BC2), and the hub reports it the same way, translating
+  `instance_not_cardinality_one` and `references_untyped_object`.
+- **A record removed on one side and changed on the other** is a conflict, until 12.1.0 is pinned,
+  which reports it as `DeleteEditConflict` (BB11, BB12).
+
+Both are 409 `merge_conflict`, a new entry kind beside `InsertConflict` (named in the build), with the
+removed record, the record naming or changing it, and the side of each. They hold for every merge: a
+merge request's, a direct merge and a workspace's update from its parent. The dry run reports them.
+
+### 8. A workspace carries a removal
+
+As question 5's reading found:
+
+- **Push.** A local removal commit is replayed through the remote's removal route, with its named
+  records, reasons and writes. The remote plans again; a plan that differs from the local commit's
+  stops the push, as any refused replay does. The split rule sends a removal with every record that
+  named the removed one before. The refusal in `workspace/push.ts` goes.
+- **Update from the parent.** A removal the remote's merge made is written in the same commit as the
+  documents it changed, through an operator method that writes and removes at once, and the checks of
+  an unfinished update and of overlapping local commits count removed records. The refusal in
+  `workspace/merged.ts` goes.
+- **The file store.** It checks no reference (ADR-0066), so the hub checks, on both stores, that the
+  state a write or a removal leaves names no record the branch does not hold, as constraint 0 checks
+  a reference's class. Its number is given when it is built.
+
+### 9. `LinkState` goes; things keep `Draft` and `Accepted`
+
+No link has a state of this record's. A placement, a link between activity and question, and a
+declaration the unit no longer makes are removed (decision 2).
+
+A unit, an activity, an assessment and a generic target keep two values (Amos, 2026-12-11, as
+recommended; "Settled"):
 
 ```json
-"DesignState": ["Draft", "Accepted", "Ended"],
-"LinkState": ["InForce", "Ended"]
+"DesignState": ["Draft", "Accepted"]
 ```
 
 | Class | Field | Absent means |
 |---|---|---|
-| `Unit` (ADR-0080), `LearningActivity`, `Assessment`, `GenericTarget` (ADR-0082) | `state`: `Optional<DesignState>` | Current, and the design does not say whether it is settled |
-| `SubunitLink`, `UnitActivityLink` (ADR-0080), `Declaration` (ADR-0077) | `state`: `Optional<LinkState>` | In force |
+| `Unit` (ADR-0080), `LearningActivity`, `Assessment`, `GenericTarget` (ADR-0082) | `state`: `Optional<DesignState>` | The design does not say whether it is settled |
 
-- **`Draft`**: still being worked out.
-- **`Accepted`**: the people designing it consider it settled.
-- **`Ended`**: no longer part of the design.
+`Draft` and `Accepted` are recorded, and no rule and no figure depends on them; an absent state is
+never read as `Accepted`; a change of state does not make a sign-off stale (settled question 3).
 
-The classes that have a status keep it unchanged: `AssessmentItem`, `ItemInstance`,
-`LearningObjective` and `DesignFinding`. A `TargetAlignment` has a status of its own, whose last
-value is also `Ended` (ADR-0071 decision 6). An `ExternalTarget` has none, since its publisher
-decides when a standard ends.
+### 10. What the reads, the rules and an export see
 
-### 2. The hub acts on `Ended` alone
+- **The reads read the head.** A removed record is not in it, so nothing is filtered and no read or
+  list takes an `ended` parameter. A record with a decision state is returned as today, with its
+  state.
+- **The rules count what is there.** The order of a unit's contents (constraint 3 as ADR-0080
+  restates it) and the refusal of a unit inside itself see the links that exist. A removed
+  placement's position is free.
+- **An export holds what its ref holds.** A removed record is in an export of a ref before its
+  removal, and not after. The removal and its reason are reached through history, which no export
+  carries (ADR-0031's open item, history in exports).
+- **Putting a record back** is writing it again as it was at the removal commit's parent, with the
+  same identifier, so its history continues. A sign-off taken with it comes back only when its
+  attester writes it again (constraint 15). No route does this yet; a tool asking for one is the
+  trigger.
 
-`Draft` and `Accepted` are recorded. No rule and no figure depends on them, and a state speaks for
-its own record only: an accepted module may hold a draft lesson. A client may show them and filter
-by them.
+### 11. Contract
 
-Three things say that something is settled, and they are different claims:
-
-| Claim | Where it is recorded |
-|---|---|
-| It is part of the shared design | It is merged into `main` (ADR-0068) |
-| This person agreed, about this exact version | An `Attestation` (ADR-0028) |
-| The people designing it consider it settled | `Accepted` |
-
-An absent state is never read as `Accepted`. An imported course would otherwise look approved by
-someone. `Accepted` does not expire when the record is edited, as a sign-off does.
-
-### 3. What ending does, and does not do
-
-- **Moving** a unit is one commit with two changes: the old placement is marked ended and the new
-  one is added.
-- **Dropping** a unit marks the unit. Its placements are not touched. A link is passed over when it
-  has ended or when either of its ends has, so clearing the mark puts the unit back where it was.
-- **Nothing cascades.** A lesson used only in a module that has ended drops out of the course with
-  it, and one also placed elsewhere stays there. Its questions remain in the bank.
-- **A field that names an ended record is left as it is.** A question whose `assesses` names an
-  ended topic is not changed or refused. The reads treat the topic as not there, and the impact read
-  lists what still names it.
-- **Writing an ended link again without the mark puts it in force.** Its identifier comes from its
-  ends, so the write finds the same record, and a tool that places a lesson back in a module need not
-  know that it was there before.
-
-`Declined` on a declaration is not an ending. It says the unit considered the target and chose not
-to address it (ADR-0077 decision 3). An ended declaration is one the unit no longer makes.
-
-### 4. The hub leaves ended records out unless asked
-
-| Read | Ended records |
-|---|---|
-| Unit content, coverage, alignment, the trace, the path read | Left out |
-| The list route, for the classes of decision 1 and `TargetAlignment` | Left out, unless the request says `ended=include` or filters on the state itself |
-| One record by its identifier; its history; the impact read | Returned, with the mark |
-
-The default is the hub's because a tool reaches the graph only through it. If each tool had to
-remember the mark, one that forgot would show a moved module in both courses.
-
-The list route does not do this for a `Retired` question or an `Archived` objective, and that does
-not change here (open question 2).
-
-### 5. An export carries everything
-
-An export holds ended records with their marks, in every profile. Without them a note about an ended
-link would point at nothing, and the export would not reload. Whoever analyzes one has to read the
-mark, and the export's documentation says so.
-
-### 6. A note or a sign-off about an ended record says so
-
-A note, a finding or a sign-off about an ended record is kept as written. The reads that report one
-(the attestations read, and the trace when asked to include ended records) add that its subject has
-ended, beside the staleness they already report. This is what `FragmentRemoved` does for a part of a
-question (ADR-0028 decision 7).
-
-### 7. Rules count what is in force
-
-The order of a unit's contents (constraint 3 as ADR-0080 restates it) and the refusal of a unit that
-contains itself look only at links in force. A lesson may take the position of one that has ended.
-Putting a link back in force is a write like any other, so if its position has been taken since, it
-is refused until it is given another.
-
-### 8. Contract
-
-Optional fields and two enums, in the dated entry and the revision of the release they are built
-with. `ended` joins `branch`, `ref`, `count` and `skip` as a word the list route keeps for itself.
+In the breaking release (ADR-0080 decision 9; ADR-0084): the removal route under a capability of its
+own, `DesignState` and the `state` fields, the history read's entries,
+the merge's new conflict kind, and the new codes (`reason_required`, `removal_refused`,
+`not_removable`), in the release's dated entry in `docs/client-changes.md`.
 
 ## Alternatives considered
 
-- **A route that deletes links.** Readers would stay simple, and history would still hold the old
-  link. Turned down for three reasons. The store refuses to delete a record another record names
-  (check AC1), so a link someone had signed off could not be removed: a sign-off's subject is part of
-  its identifier and cannot be pointed elsewhere. A workspace refuses a deletion on its way out and
-  on its way in (`workspace/push.ts`, `workspace/merged.ts`), so one deletion on an instance would
-  stop other people's updates until that was rebuilt. And it reverses ADR-0024 decision 5, where this
-  record completes it.
-- **Removal, with notes and sign-offs pointing at the record as it was at a commit.** Coherent, and
-  close to how a Git commit leaves a file out. A note records no commit today, the store would no
-  longer check those references, and workspaces would need the same rebuilding.
+- **One mark for things and links, left out of reads unless asked for** (the decision of 2026-12-08).
+  A `DesignState` of `Draft`, `Accepted` and `Ended` on units, activities, assessments and generic
+  targets, a `LinkState` of `InForce` and `Ended` on placements and declarations, and every read and
+  list leaving out what had ended unless asked. Nothing would be removed, so no store or workspace
+  work was needed. Turned down on 2026-12-10 (Amos) as a messy compromise: every read has to apply the
+  mark, and one that forgets shows a moved module in both courses; a list would treat an ended unit
+  and a retired question differently; whoever reads an export has to apply it too; and `Ended`
+  served neither a correction, which needs no trace in the design, nor a decision, which needs its
+  own words.
+- **A route that deletes links,** with the store refusing what others name (check AC1). The reason it
+  was turned down on 2026-12-08, that a link someone signed off could not be removed, falls to the
+  direction: the sign-off goes with it. The plan, the reason and the merge check are what this record
+  adds to it.
+- **Removal, with notes and sign-offs pointing at the record as it was at a commit** (open question
+  5's way). The store can hold such a pointer (BB2, BB7, BB8). Not needed, since nothing is left
+  naming a removed record, and it would have given each kind of reference a second meaning.
+- **The reason as a design note about the removed record** (open question 6 as first written). The
+  head would hold a note about a record it no longer holds. Revised by Amos on 2026-12-10: the reason
+  belongs to the change.
+- **Two store commits,** the records naming it rewritten and then a `DELETE` the store checks (BB1).
+  The store would check the whole removal, but the first commit would carry the change without its
+  reason, and a workspace would replay two commits as one removal.
+- **Taking a removed unit's subunits and assessments with it.** A lesson used only there would go
+  without being named. Left out: a unit and an assessment are things in their own right, and the
+  direction takes only what exists because of the record ("Settled").
 - **Leaving it open.** Moving a module between courses would become operator work, which is less than
   the schema allows today.
-- **The objective's four states for everything** (`Draft`, `Active`, `Deprecated`, `Archived`).
-  `Active` is documented as "in use by one or more Modules", which the graph already says, and not as
-  "accepted".
-- **`Ended` alone, with no draft or accepted.** Smaller. A branch shows what is not merged yet and not
-  which parts of the merged design are still rough, so the two values were kept (Amos).
-- **Rules that act on `Draft` and `Accepted`,** as a placement may not be `Approved` while its
-  question is a draft (constraint 10). That rule guards what learners are given. No design written
-  out so far asks for one on a unit or a topic.
-- **One state on `DesignRecord`, for every class.** Uniform, and it would give questions, objectives
-  and findings a second way to end.
 
 ## Open questions
 
-1. **The classes still without a way to end:** needs, evidence, datasets, metrics, notes, and the
-   links `PrerequisiteRecord`, `NeedEvidenceLink` and `ActivityItemLink`. *Recommendation:* add the
-   field when a client needs it. It is an optional field, so waiting costs nothing. Held since
-   2026-12-10 with question 5: if records are removed and not marked, this question goes away. One
-   case has been seen since: a need the project chose not to pursue has nowhere to say so
-   (`trial-encoding-round-seven.md`).
-2. **Whether lists also leave out `Retired` questions and placements and `Archived` objectives.**
-   Closed on 2026-12-09 by Amos's decision: no. Each carries its state in a field of its own, so the
-   API returns them and a tool tells them apart. The recommendation was the same, for now: A retired question is still something a person looks up, and clients
-   read those lists. The cost is a list that behaves differently by class.
-3. **Whether a change of state makes a sign-off stale.** The attestations read compares the whole
-   record, so marking a unit `Accepted` would make an expert's sign-off on it read `Stale`.
-   *Closed on 2026-12-09 by Amos's decision, as recommended:* leave `state` out of the comparison for the classes of decision 1, since the
-   state is not what the expert judged, and report an ending by decision 6.
-4. **The names.** *Closed on 2026-12-09 by Amos's decision, as recommended:* `state`, as on the objective, with `DesignState` and `LinkState`.
-   `status` is the word on questions, placements, findings and alignments; the schema already uses
-   both.
-5. **Whether a record may name a record as it was at another commit** (added 2026-12-10, Amos). A
-   field would hold, in place of the record itself, a pointer to the commit where the named record
-   was last found. A note, a design issue or a sign-off about a removed unit would then still point
-   at something, and the unit could be left out of the next commit. Three records already carry
-   `asOf`, the commit at which their subject was judged (ADR-0057); a note does not. What is not known:
-   whether the store can hold such a reference without checking that its target exists at the head
-   (it refuses to delete a record another names, check AC1), and what the reads, an export and a
-   workspace do with one. *Recommendation:* find those out, with a lettered platform check, before the
-   choice between the mark and removal is made. This question decides it.
+1. **Decision states for classes without one:** a need not pursued (seen in
+   `trial-encoding-round-seven.md`), a generic target the design stops pursuing, evidence found
+   unreliable. *Recommendation:* add a state to a class when a client needs to record such a
+   decision, as the direction says; an optional field added later costs nothing. *Left open on
+   2026-12-11 by Amos's decision, until a client needs one.*
 
-   *Checked (2026-12-10, check BB, on 12.0.7 and 12.1.0-rc7; `docs/development-plan.md` §9).* The
-   store can hold such a pointer, and the store's part of a removal works, with three limits:
-   - The pointer has to be a string, or a `Foreign` field holding an identifier under another base. A
-     `Foreign` field holding the record's own identifier is not checked when written, but it stops the
-     record's deletion, and it stops a merge that carries the deletion (BB2, BB8).
-   - A record and everything naming it can be removed in one commit: by one `DELETE` once nothing
-     else names it (BB1), or by one patch that also rewrites what names it and adds the note (BB3).
-     But a patch's `Delete` silently takes the reference out of every record that names the deleted
-     one, so the hub would have to find and rewrite each of them itself. And the patch does not hold
-     the data version a write sends (BB4, BB6).
-   - A merge carries a removal (BB10). On 12.0.7 a removal against a concurrent edit, either way
-     round, loses the edit without a conflict; 12.1.0-rc7 reports it (BB11, BB12). On both, a merge
-     that removes a record also strips the reference from a record written meanwhile on the other
-     side, which the merge did not carry (BB13). A hub would have to find that case itself before
-     merging.
+## Settled
 
-   *Read (2026-12-10): what the hub and a workspace need to carry a removal,* beyond the store:
-   - **A removal the API takes.** A push replays each local commit as a batch write through the
-     remote's own `/api/v1`, and that write removes nothing; no route does (ADR-0024 decision 5). A
-     removal needs an operation of the API, with its revision and capability, before a push can carry
-     one; the refusal in `workspace/push.ts` follows from that.
-   - **A rule that nothing names a removed record.** The file store a workspace hub keeps (ADR-0066)
-     checks only that a removed record exists, and the store's patch strips the references to it
-     rather than refusing (BB4). The hub would check the state a write leaves, on both stores, as
-     constraint 0 checks a reference's class. A file store's commit already holds written and removed
-     records together.
-   - **Push** (`workspace/push.ts`, `workspace/split.ts`). The split rule groups records by what they
-     name after the commit. A removal would also travel with every record that named it before, after
-     their writes.
-   - **Update from the parent** (`workspace/merged.ts`). A removal the remote's merge made would be
-     written here in the same commit as the documents it changed, through an operator method that
-     writes and removes at once; the check that recognizes an update left unfinished, and the one
-     that finds local commits overlapping it, would count removed records too.
-   - **Every merge on the remote** (`routes/branches.ts`), a merge request's and an update's alike, is
-     checked on a transient branch by the whole-branch check, which does not see a stripped reference
-     unless the field is required (BB13). Before applying, the merge would compare the two sides'
-     changes since the base: a record removed on one side and changed on the other is a conflict
-     (needed until 12.1.0 is pinned), and so is a record changed on one side that names a record
-     removed on the other (needed on both).
-
-   The event feed, the changes read, a record's history, the `document_moved` refusal, the clone and
-   the export already take a removal. A pointer read at an older commit on a workspace hub goes
-   through a snapshot or the remote, so offline it may be 404 `remote_needed`. One choice is left to
-   the decision: a removal as one store commit, through the patch with BB4 and BB6 to manage, or as
-   two, the records naming it rewritten and then a `DELETE` the store checks.
-6. **A removal says why** (added 2026-12-10, Amos). If a record is removed, that is, not carried into
-   the next commit, the removal is refused without a design note giving the reason. The note's subject
-   is the removed record, so it depends on question 5: it names the record as it last was. The message
-   of the commit already holds a reason for every change (ADR-0025 decision 2), but as text that
-   nothing can be asked of. *Recommendation:* make it a rule of the engine if removal is chosen, and
-   decide then whether an ending under the mark should ask for the same.
-
-   *Revised (2026-12-10, Amos).* The reason belongs to the change, so it is held on the removal
-   commit, not by a note in the design: the head needs no note about a record it no longer holds, and
-   the last commit holding the record cannot be written to. A removal is refused without a reason for
-   each record the person named, and may name the finding that led to it. The hub writes the
-   entries, refuses them from clients as it refuses its trailers, and carries them into a merge
-   commit (the Direction under Status). A note on a record that stays, such as the parent a unit was
-   taken out of, is the tool's to write.
+- **Lists and retired records** (question 2 of 2026-12-08). *Closed on 2026-12-09 by Amos's decision:*
+  lists return `Retired` questions and placements and `Archived` objectives, each carrying its state.
+  Under removal no list leaves anything out, so the question does not arise.
+- **A change of state and a sign-off** (question 3). *Closed on 2026-12-09 by Amos's decision, as
+  recommended:* `state` is left out of the comparison for the classes that carry it, since the state
+  is not what the expert judged. It stands for `DesignState`.
+- **The names** (question 4). *Closed on 2026-12-09 by Amos's decision, as recommended:* `state`, as on
+  the objective, with `DesignState`. `LinkState` goes (decision 9).
+- **A record naming a record as it was at another commit** (question 5, added 2026-12-10). Checked by
+  BB and BC, read against the workspace code (Context), and not needed (the direction). It stays open
+  only for records of what happened to learners, where decision 4 refuses the removal instead.
+- **Whether `Draft` and `Accepted` stay without `Ended`** (raised by the rewrite). *Closed on
+  2026-12-11 by Amos's decision, as recommended:* both stay, on a unit, an activity, an assessment
+  and a generic target (decision 9). Amos kept both on 2026-12-08, against `Ended` alone, because a
+  branch shows what is not merged yet and not which parts of the merged design are still rough, and
+  that reason did not depend on `Ended`. ADR-0076 relies on `Draft`: it amends ADR-0011 so that a
+  placeholder prerequisite that is not an objective is a generic target in `Draft` (finding G1-24).
+  Turned down: `Draft` alone, since `Accepted` has no use a record names yet and is a third way to
+  say something is settled; and neither, with ADR-0011's placeholder left to open question 1.
+- **A unit left placed nowhere by a removal** (raised by the rewrite). *Closed on 2026-12-11 by
+  Amos's decision, as recommended:* it stays, the top of a design of its own, and the plan lists it,
+  so the person names it if it should go (decision 3). Turned down: taking it when the removed unit
+  was its only parent, which would remove a thing because its container went.
+- **Removing learner data itself** (raised by the rewrite). *Closed on 2026-12-11 by Amos's
+  decision, as recommended:* a dataset and a metric may be removed as corrections of a wrong import,
+  a dataset taking the metrics derived from it (decisions 2 to 4). The refusal protects the records
+  learner data name, not the learner data.
+- **A removal says why** (question 6, added 2026-12-10, revised the same day by Amos): the reason is
+  held on the removal commit, one entry per record named, with the design issue that led to it; the hub
+  writes the entries, refuses them from clients and carries them into a merge (decision 6).
 
 ## Verification
 
-Under the mark, none run. Ending a record is a replace, which the store, a merge, a push and an update
-already carry. The statements about deletion rest on checks AC1 to AC3 and on the two modules named
-under Alternatives, read on 2026-12-08.
-
-For removal (open question 5), check BB was run on 2026-12-10 on 12.0.7 and on 12.1.0-rc7: BB1 to
-BB3 and BB7 to BB10 pass on both. BB4, BB5 and BB13 fail on both, BB11 and BB12 fail on 12.0.7 and
-pass on rc7, and BB6 is information. Question 5 says what each means here.
+For removal (open question 5 of 2026-12-10), check BB was run on 2026-12-10 on 12.0.7 and on
+12.1.0-rc7: BB1 to BB3 and BB7 to BB10 pass on both. BB4, BB5 and BB13 fail on both, BB11 and BB12
+fail on 12.0.7 and pass on rc7, and BB6 is information. Context says what each means here.
 
 Check BC, run the same day on both releases with the same results, takes BB13 by the kind of
 reference and both ways round. A record naming the removed unit, merged into a `main` that removed
@@ -335,44 +515,58 @@ written meanwhile is refused for a required reference, a sign-off's included, an
 for those two kinds alone, and the store's refusals (`instance_not_cardinality_one`,
 `references_untyped_object`) are new codes for it to translate.
 
-**Tests the build would add:** a unit moved and a unit dropped, each read through content, coverage,
-the trace, a path and a list; a dropped unit put back where it was; a lesson in two units, one of them
-ended; an ended link's position reused, and then the link put back; a sign-off about an ended link; an
-export with ended records reloaded; a link ended on one branch and reordered on another, then merged;
-a link ended in a workspace and pushed.
+**Owed before the build:** check BD on 12.1.0 (whether a patch takes commit metadata; decision 6), and,
+on the release the build pins, a patch that deletes, rewrites with `ForceValue` and inserts in one
+commit with a Hash-keyed insert among them (BB3 had one insert, a note).
+
+**Tests the build would add:** each row of decision 3's field table, taken, rewritten and refused, on
+both stores; a unit moved in one request; a unit dropped, its lessons left and listed; a removal
+refused by an assessment and by learner data; a dry run that commits nothing; a removal against a
+head that moved (412); the entries on the commit, refused from a client, carried into a merge commit
+and shown by the history read; a merge refused each way decision 7 names, and its dry run; a removal
+pushed from a workspace and one brought in by an update; a record put back by writing it again; the
+operator's `check` passing after each.
 
 ## Consequences
 
 **Positive**
 
 - A design can be rearranged. Moving a module, dropping a lesson and withdrawing a declaration are
-  each an ordinary write.
-- Why something was once there stays findable, with its notes, without searching old commits.
-- A tool that ignores the mark still reads the current design.
-- Topics and units can be held as drafts, as objectives can.
+  each one request with a reason.
+- The head is the current design. No read, list, rule or export has to know about a mark, and a
+  tool that knows nothing of removal reads the design correctly.
+- Why something left is on the commit that removed it, with the design issue that led to it, and the
+  history read shows it.
+- A decision says what it is in its class's own words, and only where a client needs one.
 
 **Negative**
 
-- Every read in the hub has to apply the rule, and one that forgets shows what has ended.
-- Whoever reads an export has to apply it too.
-- A list behaves one way for an ended unit and another for a retired question (open question 2).
-- `Accepted` is a third way to say that something is settled, and it can disagree with the other two.
+- The hub does more: a plan over every reference, a check of the state a write leaves on the file
+  store, a merge that compares two sides' removals, and a push and an update that carry them.
+- Notes and sign-offs about a removed record are removed with it. They are in history, and a sign-off
+  comes back only when its attester writes it again.
+- An export does not show what was removed, or why. A study that needs it reads history.
+- Until 12.1.0 is pinned, the merge check also stands in for the store's own `DeleteEditConflict`.
+- A person can choose the wrong kind of ending, and nothing in the hub can tell.
 
 **Neutral**
 
-- No record in the seed changes: an absent state is current.
-- An ended record still counts toward the size of the store.
+- No record in the seed changes.
+- The store keeps every removed record in its history, as it keeps every change.
 
 ## Related
 
-- ADR-0005 — the order of a unit's contents; annotated on acceptance
+- ADR-0005, ADR-0080 — the order of a unit's contents, and placement by a record
 - ADR-0024 — tools change a status and delete nothing; amended on acceptance
-- ADR-0025, ADR-0062 — history, and what only an operator does
-- ADR-0028 — staleness, and a part that was removed
-- ADR-0031 — exports
-- ADR-0071 — an alignment's status
-- ADR-0074 — the path read
-- ADR-0076, ADR-0079 — alignment targets and coverage, built in the same release
-- ADR-0077, ADR-0080, ADR-0082 — the classes this record marks, with the two that exist
+- ADR-0025 — a commit's facts, the merge's check, history never rewritten; annotated on acceptance
+- ADR-0028 — sign-offs, staleness and a part that was removed; annotated on acceptance
+- ADR-0031 — exports; annotated on acceptance
+- ADR-0062 — what only an operator does; annotated on acceptance
+- ADR-0065, ADR-0066 — the workspace hub and its file store; annotated on acceptance
+- ADR-0068 — who may write to a branch
+- ADR-0071 — an alignment's status, which keeps `Ended`
+- ADR-0076, ADR-0077, ADR-0079, ADR-0082, ADR-0083, ADR-0086 — the classes of the core release and
+  their decision states, revised to this record next
 - ADR-0084 — how the release they are built in is made
 - `docs/armature-adr-review-2026-12-08.md` — question 5 and findings G2-16, G7-18, G1-24
+- `docs/development-plan.md` §9 — checks BB and BC
