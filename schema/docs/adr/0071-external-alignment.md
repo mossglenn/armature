@@ -83,6 +83,12 @@ implemented with `schema.json`, the generated types and the appendix in one comm
 > (one names them directly), and of checks AR and AS, which are not written. Decisions 1 to 13 keep their
 > numbers.
 
+> **Fourth revision (2026-12-11), to ADR-0085 as rewritten that day.** `Ended` stays: the design no
+> longer claiming an alignment is a decision, which ADR-0085 keeps as a state of the record's own class,
+> and an alignment written by mistake is removed instead (decision 6). Lists return an ended alignment
+> with its status, since ADR-0085 no longer leaves anything out of a list. Decision 12's case against
+> `Random` keys no longer rests on an outside target having no state.
+
 On acceptance it would amend **ADR-0016** (decisions 2 and 4) and **ADR-0024** (decisions 1, 2 and 6): a
 key may include a scalar that identifies the thing and does not change, and one artifact is keyed that
 way (decision 12). Three built classes already have such keys (`Attestation`, `Grant`,
@@ -308,7 +314,8 @@ objective it also assesses is aligned elsewhere.
 - **`Proposed`**: someone or something has suggested the alignment, a mapper or an agent, and the design
   does not claim it yet.
 - **`Active`**: the design claims it.
-- **`Ended`**: the design no longer claims it (ADR-0024: tools change status, they do not delete).
+- **`Ended`**: the design no longer claims it. That is a decision, which keeps its state (ADR-0085
+  decision 1); an alignment written by mistake is removed instead, with its reason on the commit.
 
 Whoever may write to the branch may move an alignment from one to another, and the hub does not check
 who does (Amos, 2026-12-08). An agent asked to enter the forty pairs a course map already states writes
@@ -317,8 +324,8 @@ an expert agrees is a separate claim, an `Attestation` (decision 7), and an alig
 with none.
 
 Reads that answer "what does this course claim" count `Active` only. The coverage read also says how
-many are `Proposed` (ADR-0079 decision 5). Lists leave out what has `Ended` unless asked (ADR-0085
-decision 4). The status carries no further hub behavior.
+many are `Proposed` (ADR-0079 decision 5). Lists return every alignment with its status, as they
+return a retired question (ADR-0085 decision 10). The status carries no further hub behavior.
 
 `replacedBy` records a retarget, ESCO's second migration choice: when an outside item is replaced
 or a mapper decides another item fits better, a new alignment is written and the old one is ended
@@ -434,8 +441,8 @@ exception to both, for the reason the rules exist. They keep what a person can e
 identity, and keep two authors' records apart. Here the identity was fixed by someone else before the
 record was written. Neither field is content: changing either makes it a different item. And two people
 who cite the same standard mean the same thing and must arrive at one record, or "which courses address
-this standard?" is answered in halves. With `Random` keys they would write two, and an outside target
-has no state with which to end the second (ADR-0085 decision 1).
+this standard?" is answered in halves. With `Random` keys they would write two, and the second could
+only be removed after every record citing it had been moved to the first (ADR-0085).
 
 **Why `framework` and not `system`.** `system` is a short list, and what it does not name is `Other`. Two
 frameworks that each have an item "2.1" would collide under `Other`, and adding a value to the list would

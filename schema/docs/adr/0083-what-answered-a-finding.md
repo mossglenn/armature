@@ -72,6 +72,11 @@ misconception is a diagnosis stays open, by the same decision.
 field is added to `DesignIssue`, and "design issue" in this record names that class. It is still
 `DesignFinding` in the schema until the breaking release is built, and this record follows that release.
 
+**Revised (2026-12-11), to ADR-0085 as rewritten that day.** A record that leaves the design is
+removed, not ended, so `addressedBy` cannot name a response that removed something. The removal names
+the design issue that led to it on its commit instead, and a record removed later leaves
+`addressedBy` with the rest of what named it (decision 4).
+
 It adds one class, one enumeration and one optional field on an existing class, and changes no existing
 record, so it is additive, and nothing waits on it. It is built after the breaking release of ADR-0080
 decision 9. On acceptance it would:
@@ -201,8 +206,11 @@ design issue (422 `invariant_violation`; its number is given when it is built).
 
 `addressedBy` is a field of `Diagnosis` and a new field of the design issue. It holds the records
 made or changed in response: an activity built to answer a diagnosis, the questions rewritten
-after a review, a declaration added, declined or ended. A record that has ended is still in the
-graph (ADR-0085), so it can be named. It is optional and may be empty. A design issue without it
+after a review, a declaration added or declined. A response that removed a record cannot be named
+here, since the record is gone: the removal names the design issue that led to it, on the commit
+that removed the record (ADR-0085 decision 6), and the issue may still be `Addressed`, with the
+removal described in `resolutionRationale`. A record named here and removed later is dropped from
+the set, and the removal commit lists it (ADR-0085 decision 3). It is optional and may be empty. A design issue without it
 reads as it does today.
 
 It is a set and not a relationship record, for the reason ADR-0020 gave for `evidence`: the
@@ -414,7 +422,7 @@ already is (ADR-0017), and a class with a `Random` key, an enum and sets of refe
 - ADR-0057 — `asOf` on design issues; annotated on acceptance
 - ADR-0076, ADR-0082 — alignment targets, why a diagnosis is not one, and the misconception
 - ADR-0077 — a target met without training is not delegated
-- ADR-0085 — a record that has ended can still be named
+- ADR-0085 — a removal names the design issue that led to it, and a removed record leaves `addressedBy`
 - ADR-0086 — the design issue's name
 - `trial-encoding-round-four.md`, `trial-encoding-round-seven.md` — the action-map example, and
   the test beside the need
