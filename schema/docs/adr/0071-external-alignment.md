@@ -15,12 +15,13 @@
 > targets, in any course, relate to a given standard. The framework itself is never copied into
 > the graph: by default only identifiers and fingerprints are stored, and statement text only
 > where the framework's license allows. Proposed on 12 November 2026, and revised twice on 7
-> December and once on 8 December 2026 while still proposed; nothing is built.
+> December, once on 8 December and twice on 11 December 2026 while still proposed; nothing is built.
 
 ## Status
 
-Proposed (2026-11-12, drafted from `docs/crosswalk-plan.md`); revised twice on 2026-12-07 and once
-on 2026-12-08 while still Proposed (the three revision notes below). Not accepted and not built.
+Proposed (2026-11-12, drafted from `docs/crosswalk-plan.md`); revised twice on 2026-12-07, once
+on 2026-12-08 and twice on 2026-12-11 while still Proposed (the five revision notes below). Not accepted
+and not built. The platform checks it rests on, AR and AS, were run on 2026-12-09 and pass (Verification).
 
 It takes up candidate ADR-0042 (`docs/research/adr-candidates.md`, "Local structure and external
 alignment as separate classes") at a new number, and departs from it in one respect. Adopted: structure
@@ -28,8 +29,9 @@ within a design has classes of its own (`PrerequisiteRecord`, and the placements
 mappings carry a graded strength. Departed from: a claim that one held target serves or matches another
 is the same class as a claim about an outside one (decision 13). The reason is under Alternatives.
 
-It depends on ADR-0076, whose class types its fields, and so is accepted and built after the breaking
-release that carries it (ADR-0080 decision 9), together with ADR-0081. It is additive. It changes the
+It depends on ADR-0076, whose class types its fields. ADR-0076 was accepted on 2026-12-11 with the rest
+of the breaking release, which is not built. This record is to be accepted with ADR-0081, the second of ADR-0080
+decision 9's three steps, and built after that release. It is additive. It changes the
 schema, adding two classes and two enums, so on acceptance it is
 implemented with `schema.json`, the generated types and the appendix in one commit (CLAUDE.md,
 "After schema changes"), after the platform checks under Verification have run.
@@ -89,6 +91,14 @@ implemented with `schema.json`, the generated types and the appendix in one comm
 > with its status, since ADR-0085 no longer leaves anything out of a list. Decision 12's case against
 > `Random` keys no longer rests on an outside target having no state.
 
+> **Fifth revision (2026-12-11, later), after the core release was accepted.** A readiness review read
+> it against the accepted ADR-0076 to 0086. Decision 6's heading no longer says an alignment never
+> vanishes; decision 5 and the trace say that a prerequisite may name an outside target, since ADR-0076
+> widened its ends; decision 12 says which differences between two copies of an outside target still
+> stop a merge; decision 8 says how the slices take the two classes; decision 9 gains the vocabulary;
+> and the list of notes on acceptance is corrected (ADR-0010's section, ADR-0027's half already written,
+> ADR-0028's two items answered, ADR-0030's deferred enum overtaken).
+
 On acceptance it would amend **ADR-0016** (decisions 2 and 4) and **ADR-0024** (decisions 1, 2 and 6): a
 key may include a scalar that identifies the thing and does not change, and one artifact is keyed that
 way (decision 12). Three built classes already have such keys (`Attestation`, `Grant`,
@@ -98,18 +108,25 @@ It would annotate, with dated notes:
 
 - **ADR-0025** decision 5: a merge sets aside one more field when both sides made the same record
   (decision 12).
-- **ADR-0031**: two more classes for the slices (decision 8).
-- **ADR-0010**: its section on integration with outside standards leaves them to the API; a design's
-  claim about a standard is design data, and has a record here.
+- **ADR-0031**: two more classes, which `full` takes through `DesignRecord` and which the build adds
+  to the `outcomes-loop` slice (decision 8).
+- **ADR-0010**: its section "xAPI, LTI, and QTI integration points" leaves interoperability with
+  outside standards to the API; a design's claim about an item of a standards framework is design data,
+  and has a record here.
 - **ADR-0030**, whose Open section waits on "the curriculum mapper" for a graded relation and for
   more about the external record (framework version, change date, retrieval date, statement
   snapshot): both are answered here, on a new record rather than on `ExternalRef` (decision 4).
-  Decision 2's meaning of an `ExternalRef` is sharpened by decision 4's rule.
-- **ADR-0028**, whose decision 7 (staleness is a read) applies unchanged to the new type; the
-  dated note records that the alignment, not the objective, is the judged subject for an alignment
-  verdict (decision 7).
-- **ADR-0027**: one more `relationship` class, and `ExternalTarget` in the category ADR-0076 gives
-  alignment targets.
+  Decision 2's last sentence, a graded alignment as an optional enum beside `identifier`, and the
+  `relation` enum its Alternatives and Open section defer, are overtaken: a graded claim is a
+  `TargetAlignment`.
+- **ADR-0028**, whose decision 7 (staleness is a read) applies to the new type with its `status`
+  left out of the comparison, as ADR-0085 leaves out `state`; the dated note records that, and that
+  the alignment, not the objective, is the judged subject for an alignment verdict (decision 7), and
+  answers two of its items: the Negative that a verdict on an alignment is not
+  stale when the objective's wording changes, and the Open item on a `regarding` on `Attestation`,
+  which an alignment of its own makes unneeded.
+- **ADR-0027**: one more `relationship` class, `TargetAlignment`. ADR-0076's note there already puts
+  `ExternalTarget` in `artifact`.
 
 ## Context
 
@@ -181,7 +198,7 @@ workflow, rolling evidence up by strand) stays in the plugin (decision 10).
 `TargetAlignment` inherits `DesignRecord` directly, like `Attestation`, with
 `@metadata.armature.category: "relationship"` (ADR-0027). It carries no `label`, `description` or
 `createdBy` of its own; its author is the commit's (ADR-0025, ADR-0032). Being a `DesignRecord`, it
-can be the subject of a note, a finding or an attestation with no further schema.
+can be the subject of a design note, a design issue or a sign-off with no further schema.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -250,16 +267,16 @@ two rules.
 - **The gloss** is the mapper's own words and is theirs to store. It is not a substitute for the
   fingerprint, since it does not change when the publisher's wording does.
 
-The fingerprint is kept in two places with two meanings. The outside target holds the item's
-wording as last retrieved, and refreshing it after the framework changes is one write, however
-many records point at the item. Each alignment holds `judgedHash`, the fingerprint its claim was
+The fingerprint is kept in two places with two meanings. The outside target holds the outside
+item's wording as last retrieved, and refreshing it after the framework changes is one write, however
+many records point at it. Each alignment holds `judgedHash`, the fingerprint its claim was
 made against. An alignment whose `judgedHash` differs from its target's `statementHash` was
 judged against wording that has since moved: any reader can tell from the two fields, and the
 list of such alignments is the mapper's work after a framework changes. Reviewing one and
 updating its `judgedHash` is a change to the alignment, so every attestation on it reads `Stale`
-(decision 7): exactly the alignments whose wording moved go back to review, and no others. An
-item, an activity or a declaration that names an outside target directly carries no fingerprint
-of its own (§Open).
+(decision 7): exactly the alignments whose wording moved go back to review, and no others. A
+question, an activity, a declaration or a prerequisite that names an outside target directly carries
+no fingerprint of its own (§Open).
 
 ### 4. `ExternalRef` names the same thing; `TargetAlignment` claims a relation to a different thing
 
@@ -292,9 +309,9 @@ refuses one (decision 14). A unit of design is not a subject either: it declares
 (ADR-0077).
 
 An artifact needs no alignment record to reach an outside target. Because an outside target is
-an alignment target (decision 12), an item's `assesses`, an activity's `targets` and a unit's
-declaration (ADR-0077) may name it directly, as plain references with no relation or rationale
-of their own. Two of the first four designs written out by hand cite outside frameworks, and they do it
+an alignment target (decision 12), an item's `assesses`, an activity's `targets`, a unit's
+declaration (ADR-0077) and either end of a prerequisite (ADR-0076 decision 4) may name it directly, as
+plain references with no relation or rationale of their own. Two of the first four designs written out by hand cite outside frameworks, and they do it
 in the two ways this record holds. A grade 8 unit lists four state standards among its goals, which are
 declarations that name them. A clerkship's table relates its objectives to professional activities by
 number, which are alignments.
@@ -305,7 +322,7 @@ the design, and the two can disagree. The coverage read reports the two paths ap
 decision 5), and a linter rule can flag an item that assesses a standard directly while the
 objective it also assesses is aligned elsewhere.
 
-### 6. An alignment is proposed, claimed or ended, and never vanishes
+### 6. An alignment is proposed, claimed or ended, and removed only when written by mistake
 
 ```json
 "AlignmentStatus": ["Proposed", "Active", "Ended"]
@@ -334,13 +351,18 @@ pointing at it. **Constraint 26:** a `replacedBy` names an alignment of the same
 (422 `replaced_not_ended`). The three choices themselves (refresh the fingerprint, retarget,
 end) are the plugin's workflow; each is an ordinary write with an author and a reason.
 
-### 7. Verdicts on an alignment use `Attestation` unchanged
+### 7. Verdicts on an alignment use `Attestation`, and its status is not judged
 
 An SME's verdict on an alignment is an `Attestation` whose `subject` is the `TargetAlignment`.
 Since the record is the claim, a claimless endorsement (ADR-0028 decision 2) is enough; a tool may
 add a `claimRef` when the verdict is about one aspect, such as the relation. Staleness is ADR-0028
-decision 7's read with no change: the judged state is the alignment's, so adding another alignment
-to the same subject stales nothing (check AS3).
+decision 7's read: the judged state is the alignment's, so adding another alignment to the same
+subject stales nothing (check AS3).
+
+**`status` is left out of the comparison** (Amos, 2026-12-11), as ADR-0085 leaves out a record's
+`state`, since the status is not what the expert judged. An expert may affirm a `Proposed`
+alignment, and the affirmation stays `Current` when the alignment is made `Active` or later
+`Ended`. Every other field counts, `judgedHash` among them.
 
 **A change to the subject or to the outside target does not by itself stale a verdict on their
 alignment**, because both are references from the alignment, not parts of it. A change in the
@@ -365,12 +387,14 @@ it; one that must not store a framework's statements writes claims in terms of t
   `TargetAlignment?target=`, and "everything this store cites from this framework" is
   `ExternalTarget?framework=`.
 - **Trace.** The trace route accepts a `TargetAlignment` or an `ExternalTarget` as a starting
-  record. From an alignment it walks to the subject, then as it already does from an objective,
-  with each alignment's attestations as context (ADR-0028 decision 7). From an outside target it
-  walks to the alignments, items, activities and declarations that name it.
-- **Export.** Both classes are included wherever the records that point at them are in
-  `slices.json`; the export needs no plugin code to be read (ADR-0031). The text policy means an
-  export carries statement text only where the writing tool stored it.
+  record. From an alignment it walks to the subject, then as it does from any alignment target
+  (ADR-0076, ADR-0080 decision 10), with each alignment's attestations as context (ADR-0028
+  decision 7). From an outside target it walks to the alignments, questions, activities, declarations
+  and prerequisites that name it.
+- **Export.** A slice is a list of classes (ADR-0031 decision 2): `full` takes both through
+  `DesignRecord`, and the build adds them to `outcomes-loop`; the export needs no plugin code to be
+  read (ADR-0031). The text policy means an export carries statement text only where the writing
+  tool stored it.
 - **No new intelligence read.** Rolling alignments up by a framework's hierarchy needs the
   hierarchy, which the hub does not hold (decision 10). The path read, built since this record was first
   drafted (ADR-0074), walks from a standard to the targets, questions and units that reach it. A
@@ -383,6 +407,11 @@ A dated entry in `docs/client-changes.md` and a revision in `REVISIONS`: two new
 meet in exports, traces and attestation subjects, and the seed change of decision 4. No new
 capability: the generic document routes, the trace route and the attestation read already carry
 their capabilities (ADR-0059).
+
+The vocabulary (ADR-0073): "target alignment", "external alignment" and "outside target" enter
+`docs/naming-vocabulary.md` in the pull request that builds this record. Its entry "alignment" now
+means which questions assess which objectives, the alignment read's sense; the build reconciles the
+two, so that "alignment" on a page is never left to mean both.
 
 ### 10. The hub knows nothing about outside frameworks
 
@@ -455,7 +484,11 @@ publisher reissues at a new address has new items, and alignments move to them b
 so nearly every such pair would conflict over a date. The merge sets `retrievedAt` aside when it
 compares two copies of an outside target, as it does `createdBy` and `asOf`, and keeps the target
 branch's copy. A difference in the fingerprint or the text is still a conflict, since the two read
-different wording (Amos, 2026-12-08; what the second person should be told is in §Open).
+different wording (Amos, 2026-12-08; what the second person should be told is in §Open), and so is a
+difference in any other field, among them `gloss`, `frameworkVersion` and `sourceChangedAt`. Two
+copies that carry an `ExternalRef` or an `Attachment` stop the merge even when alike, since the store
+draws their nested ids (ADR-0025 decision 5, note of 2026-12-01); a tool writing outside targets
+therefore leaves both off them.
 
 **Its category** is `artifact`, as for every alignment target (ADR-0076 open question 1), though nobody
 here authored its statement. ADR-0030 made `ExternalRef` and `Attachment` `infrastructure` because they
@@ -484,7 +517,9 @@ needed and what nesting says without one. For such an alignment:
   whether the target's wording moved since the claim was made is a read over that history.
 - `status`, `confidence`, `rationale`, `replacedBy` and attestation (decisions 6 and 7) apply
   unchanged.
-- The subject is the finer of the two where they differ in grain.
+- The subject is the finer of the two where they differ in grain. The reads that use such a link
+  follow it from the subject to the target only (ADR-0081 decision 7), so one written the other way
+  round anchors nothing; the engine does not refuse it, and a linter can flag it.
 - Nothing chains (decision 2), and nothing requires the two targets' units to be nested.
 - The copyright rule of decision 3 does not arise: both statements are the design's own.
 
@@ -643,24 +678,28 @@ head, in canonical form with every `@id` dropped) to the store's reads. What eac
 ## Related
 
 - ADR-0002, ADR-0003, ADR-0004 — references and junctions; an alignment is a junction between targets
-- ADR-0010 — `rationale` and `gloss` as text
+- ADR-0010 — `rationale` and `gloss` as text; annotated on acceptance
 - ADR-0016 — keys; amended on acceptance
 - ADR-0021 — the alignment read takes no filter by person
-- ADR-0024 — identifiers, replace, status instead of delete; amended on acceptance
-- ADR-0025 — merges, and a record both sides made
-- ADR-0027 — a `relationship` class
+- ADR-0024 — identifiers and replace (its "status instead of delete" amended by ADR-0085); amended on
+  acceptance
+- ADR-0025 — merges, and a record both sides made; annotated on acceptance
+- ADR-0027 — a `relationship` class; annotated on acceptance
 - ADR-0028 — the verdicts on an alignment; annotated on acceptance
 - ADR-0030 — `ExternalRef` and `Attachment`; its open items answered here; annotated on acceptance
-- ADR-0031 — export slices and profiles
+- ADR-0031 — export slices and profiles; annotated on acceptance
 - ADR-0057 — `asOf`, which lets a client compare the subject at a verdict's commit
 - ADR-0066 — the file-backed store's Hash ids (check AS1)
 - ADR-0070 — a required check over alignments is a plugin's verdict, not hub logic
+- ADR-0073 — the vocabulary the new terms enter
 - ADR-0074 — the path read
 - ADR-0076 — alignment targets, the parent of `ExternalTarget` and the class of `subject`
 - ADR-0077, ADR-0079 — declarations and coverage, which may name an outside target
 - ADR-0080 — units, and the release this record follows
 - ADR-0081, ADR-0082 — links between held targets, and the kinds of target
+- ADR-0084 — how a breaking change is made; this record is additive
 - ADR-0085 — how a record ends
+- ADR-0086 — the design issue, which may name an alignment
 - Candidate ADR-0042 — adopted here but for one departure (Status); candidates 0040, 0043, 0044
 - `docs/crosswalk-plan.md` — the client and its build order
 - `docs/research/learning-data-standards-precedents.md` — the precedents

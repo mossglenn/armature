@@ -77,16 +77,35 @@ removed, not ended, so `addressedBy` cannot name a response that removed somethi
 the design issue that led to it on its commit instead, and a record removed later leaves
 `addressedBy` with the rest of what named it (decision 4).
 
+**Revised (2026-12-11, later), after the core release was accepted.** A readiness review read it against
+the accepted ADR-0082, 0084, 0085 and 0086. It now says `Need`, the class's name once the release is
+built, as the note of 2026-12-10 did for the design issue; decision 4 follows ADR-0085 for an issue or a
+diagnosis about a removed record alone, and ADR-0084 for a client that does not know the new field; and
+the list of what acceptance changes adds ADR-0086.
+
+**Decided the same day (Amos), as recommended after that review.** The condition of acceptance set on
+2026-12-08 is met: the check asked whether a reason in the workplace and a flaw in the design can be told
+apart, it failed with both written as one record, and a diagnosis now has a class of its own, which tells
+them apart by type (Verification). A removal made in answer to a diagnosis is described in the
+diagnosis's `resolutionRationale`, since ADR-0085's removal entry names a design issue only (decision 4).
+And ADR-0020's "if a third case appears, revisit" is answered: no parent over the design issue and the
+diagnosis (Alternatives).
+
 It adds one class, one enumeration and one optional field on an existing class, and changes no existing
-record, so it is additive, and nothing waits on it. It is built after the breaking release of ADR-0080
+class or field, so it is additive, and nothing waits on it. It is built after the breaking release of ADR-0080
 decision 9. On acceptance it would:
 
 - amend ADR-0020: a field, `addressedBy`, is added to the design issue. Its subject and the meaning of
-  `Addressed` stay as ADR-0020 has them, since a diagnosis is no longer written as one;
-- annotate ADR-0057 and constraint 13: `asOf` binds a design issue's subject and not its response
-  (decision 5);
-- reword `LearningNeed`'s documentation in the schema: `rationale` says why the evidence shows the gap, and
-  a diagnosis of the gap, where one is made, is a `Diagnosis`. No accepted record is changed by that.
+  `Addressed` stay as ADR-0020 has them, since a diagnosis is no longer written as one. Its decision 3's
+  "if a third case appears, revisit" is answered: the diagnosis is that case, and there is no shared
+  parent (Alternatives);
+- annotate ADR-0057: `asOf` binds a design issue's subject and not its response (decision 5).
+  Constraint 13's text changes when built;
+- reword `Need`'s documentation in the schema, on top of the text ADR-0082 decision 11 gives it:
+  `rationale` says why the evidence shows the gap, and a diagnosis of the gap, where one is made, is a
+  `Diagnosis`. No accepted record is changed by that;
+- annotate ADR-0086, whose Context still names "ADR-0083's wider design-evidence record, if it is
+  chosen": it was not, and a diagnosis is a class of its own.
 
 ## Context
 
@@ -170,7 +189,7 @@ diagnosis.
   `DescriptiveEvidence` or a `LearningMetric`, and how sure the analyst is (settled question 5).
 - It belongs to no approach. A design from needs to objectives writes one where it now writes a
   clause of `rationale`; an action map writes one for each answer to its third step.
-- It shares no parent with `LearningNeed` but `ArmatureDocument`. One explains the other.
+- It shares no parent with `Need` but `ArmatureDocument`. One explains the other.
 - It is not a design issue and not an alignment target (ADR-0082 decision 8). It carries no
   `asOf`: it is a judgment about the world, not about the design as it stood at a commit.
 
@@ -182,6 +201,8 @@ five. So the need is the surest subject, and a target is added when it is known.
 
 The engine checks that each is a design record (constraint 0) and nothing narrower. A diagnosis
 of a gap seen in a unit's results, with no need written, may name the unit (settled question 2).
+A diagnosis whose only subject is removed is removed with it, and one with other subjects loses that
+one (ADR-0085 decision 3).
 
 ### 3. Its states
 
@@ -208,9 +229,13 @@ design issue (422 `invariant_violation`; its number is given when it is built).
 made or changed in response: an activity built to answer a diagnosis, the questions rewritten
 after a review, a declaration added or declined. A response that removed a record cannot be named
 here, since the record is gone: the removal names the design issue that led to it, on the commit
-that removed the record (ADR-0085 decision 6), and the issue may still be `Addressed`, with the
-removal described in `resolutionRationale`. A record named here and removed later is dropped from
-the set, and the removal commit lists it (ADR-0085 decision 3). It is optional and may be empty. A design issue without it
+that removed the record (ADR-0085 decision 6). An issue that also names another subject stays, and
+may be `Addressed`, with the removal described in `resolutionRationale`; an issue about the removed
+record alone is removed with it (ADR-0085 decision 3), and its trace is the entry on the removal
+commit. A diagnosis answered by a removal records it in `resolutionRationale`, since a removal's entry
+names a design issue and nothing else (ADR-0085 decision 5; Amos, 2026-12-11). If a design shows the
+case, the entry is widened when ADR-0085 is built. A record named here and removed later is dropped
+from the set (ADR-0085 decision 3), and the removal commit lists it (decision 6). It is optional and may be empty. A design issue without it
 reads as it does today.
 
 It is a set and not a relationship record, for the reason ADR-0020 gave for `evidence`: the
@@ -221,8 +246,8 @@ it is about (ADR-0020). A tool that may write them can record what answered one 
 to the records that did. That is a tool's restraint and not a permission the hub enforces:
 authorization is by branch (ADR-0068).
 
-A client that does not know the field and replaces a design issue drops it, as with any optional
-field added to a class (ADR-0024; ADR-0084 says how a client states what it knows).
+A client that does not know the field and replaces a design issue keeps it if the request names an
+earlier revision, and drops it if it names the current one or none (ADR-0084 decision 3).
 
 ### 5. What the link does not hold, and what does not bind it
 
@@ -252,11 +277,13 @@ misconception, so neither record is changed for it (Amos, 2026-12-09; Open quest
 - **Reads.** No new read. What answered a diagnosis or a design issue is the field. Which of them
   a record answered is the list route filtered on `addressedBy`. A need's diagnoses are the list
   route filtered on `subject`.
-- **The contract.** An additive change: a dated entry in `docs/client-changes.md` and a
-  revision in `REVISIONS`.
+- **The contract.** An additive change: a dated entry in `docs/client-changes.md`, a
+  revision in `REVISIONS`, and `DesignIssue.addressedBy` in the record beside it of the fields each
+  revision added (ADR-0084 decision 3).
 - **The vocabulary.** "Diagnosis" enters `docs/naming-vocabulary.md` in the pull request that
-  builds this record (ADR-0073). "Finding" is not given to it and stays an avoided word pointing
-  at "design issue" (ADR-0086 decision 3).
+  builds this record (ADR-0073), checked against "Diagnostics", the desktop program's page, which
+  sits beside it. "Finding" is not given to it; it becomes an avoided word pointing at "design
+  issue" when the release is built (ADR-0086 decision 3).
 
 ## Alternatives considered
 
@@ -269,6 +296,12 @@ misconception, so neither record is changed for it (Amos, 2026-12-09; Open quest
 - **One record for a need and a diagnosis, with a kind,** and **a common parent over the two.**
   Both were weighed in the second check, and the parent was chosen and withdrawn in one day. A
   diagnosis explains a need; the two differ in role, not in kind.
+- **A common parent over the design issue and the diagnosis,** the revisit ADR-0020 decision 3 asked
+  for "if a third case appears". Their fields are nearly alike: subject, evidence, confidence, a state,
+  a reason and `addressedBy`. Turned down (Amos, 2026-12-11), for the reason the parent over the need
+  was: one is about the design and the other about the world, which is what the first check showed
+  must not read alike, and no read yet asks over both. Their two lists of states also differ. A read
+  that needs both is the case for reopening it.
 - **Leaving it in the need's `rationale`,** as the seed does. Nothing can be asked of it, it has
   no state, and a need diagnosed as not a matter of learning has nowhere to say so.
 - **A relationship record between a diagnosis or an issue and each response,** carrying the kind
@@ -281,7 +314,9 @@ misconception, so neither record is changed for it (Amos, 2026-12-09; Open quest
 - **The message of the commit that made the change** (ADR-0025 decision 2), which is where a design's
   reasons already go. It needs no schema, and a tool can write an identifier there. It is
   text, so nothing can be asked of it but a search through history; it cannot be corrected later; and it
-  covers everything in the commit, where an issue may be answered by one record of ten.
+  covers everything in the commit, where an issue may be answered by one record of ten. For a removal it
+  is the chosen place, one entry per removed record and not text over the whole commit (ADR-0085
+  decision 6), since a removed record cannot be named here.
 
 ## Open questions
 
@@ -319,6 +354,11 @@ question that could not be phrased can be: the activity built to answer a cause 
 that cause's finding. The gain in that design is small. Its six responses that are not training
 have no records to point at, so they stay in text.
 
+**The condition of acceptance, met (Amos, 2026-12-11).** The check below asked whether a reason in the
+workplace can be told from a flaw in the design when both are findings. It failed, and the design changed
+so that they are not: a diagnosis is a class of its own, which any client lists apart from design
+issues. No further check is owed for acceptance.
+
 **The check, run on 2026-12-09: failed (Amos).** The example's five causes were written through the API
 into a scratch store as findings, among six ordinary findings about the same design (a missing practice
 activity, a scenario ending that contradicts policy, a rubric, customer details in transcripts, an activity's
@@ -326,7 +366,8 @@ type, a doubtful baseline), all by one author, with no category word in any labe
 minted. They were opened in the viewer's Design Graph, whose "Notes and findings" column lists them alike.
 Amos judged it a failure: a cause in the workplace and a flaw in the design are two very different artifacts,
 the graph treats them the same, and the finding's text is not a safe way to tell them apart. Amos added two
-points that reach past open question 2: the record for problems found in a design could be better named than
+points that reach past open question 2 (the numbering of that day; the question, a category on the finding,
+was settled the same day): the record for problems found in a design could be better named than
 "finding", and "finding" may be too narrow for the kind of design evidence other design approaches need.
 The encoding paraphrases a copyrighted example and is not kept in the repository.
 
@@ -407,8 +448,8 @@ already is (ADR-0017), and a class with a `Random` key, an enum and sets of refe
 
 **Neutral**
 
-- No existing record changes. The class and the field are additive.
-- `LearningNeed` keeps its fields and its link to evidence. Its name changes by ADR-0082 decision 11, not here.
+- No existing class or field changes. The class and the field are additive.
+- `Need` keeps its fields and its link to evidence. Its name changes by ADR-0082 decision 11, not here.
 - `resolutionRationale` and constraint 11 are unchanged for a design issue.
 
 ## Related
