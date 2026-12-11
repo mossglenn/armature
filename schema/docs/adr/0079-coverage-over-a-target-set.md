@@ -44,7 +44,7 @@ is answered as that, with no change of set, and targets declined or handed elsew
 have a list of their own (decision 7). The unit moves into the path (decision 8), which closes open
 question 1.
 
-It is built in one breaking release with ADR-0076, ADR-0077, ADR-0080, ADR-0082 and ADR-0085 (ADR-0080
+It is built in one breaking release with ADR-0076, ADR-0077, ADR-0080, ADR-0082, ADR-0085 and ADR-0086 (ADR-0080
 decision 9). What it says of alignments (the `anchored` relation's ties, and decision 5) arrives with
 ADR-0071 and ADR-0081, which follow. Until then `anchored` finds shared targets only.
 
@@ -274,7 +274,7 @@ never stored, and a `Declaration` with a coverage field is an unknown key, 400.
    with the response's summary broken out by class and, for generic targets, by `kindName`
    (ADR-0082).
 6. **`anchored` for a unit placed in several units.** *Closed on 2026-12-09 by Amos's decision, as recommended:* answer for every chain
-   of units above it and name each, as ADR-0080 recommends for any read that looks upward.
+   of units above it and name each, as ADR-0080 decided for any read that looks upward (its open question 4).
    Amos accepted this as messier than he wants: a better answer is to be looked for when the reads
    are built or a design shows one.
 

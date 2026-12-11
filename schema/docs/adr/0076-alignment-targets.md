@@ -33,7 +33,7 @@ Five records depend on it: ADR-0077 (declarations at every unit), ADR-0079 (cove
 set), ADR-0082 (the kinds of target), ADR-0071 as revised (outside targets as records) and ADR-0081
 (links between a design's own targets). Two stand beside it: the note of 2026-12-07 on ADR-0060 (an
 activity may target nothing) and ADR-0080 (one unit of design, which overtook ADR-0078). It is built
-in one breaking release with ADR-0077, ADR-0079, ADR-0080, ADR-0082 and ADR-0085 (ADR-0080
+in one breaking release with ADR-0077, ADR-0079, ADR-0080, ADR-0082, ADR-0085 and ADR-0086 (ADR-0080
 decision 9).
 
 **Revised (2026-12-07, with ADR-0082 and ADR-0083).** The question decision 7 left open is
@@ -57,7 +57,10 @@ On acceptance it would:
 - amend ADR-0013, whose minimum on `LearningActivity.targets` goes by the note on ADR-0060;
 - annotate the records that state the old types or the old inheritance: ADR-0003, ADR-0014, ADR-0017
   and ADR-0027 (the category of the new class, open question 1);
-- annotate ADR-0074, both of whose worked paths gain a class (decision 4).
+- annotate ADR-0074, whose first worked path gains a class and a renamed field, and whose second now
+  reaches any target's need (decision 4);
+- annotate ADR-0004 and ADR-0009 (decision 7), whose `LearningObjective.generatedBy` becomes a field
+  of `AlignmentTarget` (decision 1).
 
 **Open questions reviewed (2026-12-09, Amos).** Questions 1 and 3 are closed as recommended and question 5
 is closed by moving `generatedBy` to this class (decision 1). Question 4 stays open, with a note.
@@ -137,7 +140,7 @@ Badges does the same. §Alternatives lists the names turned down.
   "@type": "Class", "@abstract": [],
   "@inherits": "ArmatureDocument",
   "@metadata": { "armature": { "category": "artifact" } },
-  "generatedBy": { "@type": "Optional", "@class": "LearningNeed" }
+  "generatedBy": { "@type": "Optional", "@class": "Need" }
 }
 ```
 
@@ -184,14 +187,16 @@ The first draft kept the name until a second kind had a prerequisite written. Wi
 change made in one release (ADR-0080 decision 9), waiting would mean a second one.
 
 **Paths over a widened field.** The path read checks each step against the class the walk is at, and a
-repetition must end at the class it starts from (ADR-0074). After `>prerequisite` or `>assesses` the
-walk is now at `AlignmentTarget`, so both of that record's worked paths are refused as written. Its
-grammar already has the answer, a step that names the class to continue from:
+repetition must end at the class it starts from (ADR-0074). After `>prerequisite` the walk is now at
+`AlignmentTarget`, and the field is renamed, so that record's first worked path is refused as written.
+Its grammar already has the answer, a step that names the class to continue from. The second path is
+accepted as written, since `generatedBy` is now on `AlignmentTarget` (decision 1), and it now reaches
+the need behind any target:
 
 | Path | Written as |
 |---|---|
 | Every objective's prerequisites, which Lint's three prerequisite rules use | `(<PrerequisiteRecord.target >prerequisite:LearningObjective){1,10}` |
-| From a question to the evidence behind it | `>assesses:LearningObjective >generatedBy <NeedEvidenceLink.need >evidence` |
+| From a question to the evidence behind it | `>assesses >generatedBy <NeedEvidenceLink.need >evidence`, unchanged |
 
 The hub needs no change for either. The first follows objectives only: a chain that passes through a
 topic stops there.
@@ -207,7 +212,8 @@ content-first course they are the only thing an activity can be said to serve.
 
 This record decides that the home exists and what it is a home for. The class was left to the
 record that settles decision 7, because the same choice types every kind after the objective:
-a topic is a generic target of kind `Topic` (ADR-0082 decisions 2 and 5).
+a topic is a generic target whose `kindName` is the design's word for it, such as "topic" (ADR-0082
+decisions 2 and 5).
 
 ### 6. What earns a kind its place
 
@@ -300,7 +306,7 @@ place of the single `bloomsLevel` (review candidates O2 and O3), with the object
   people already say anchor items, anchor papers and anchor standards, and
   `docs/ledger-plan.md` uses the word for the record a decision attaches to. "Referent": neutral,
   but one letter from "reference", beside "external reference". "Focus" is the viewer's Focus
-  page; "concern" is how a finding is defined.
+  page; "concern" is how a design issue is defined (ADR-0086).
 
 ## Open questions
 
@@ -371,6 +377,8 @@ behavior gets a lettered check first.
 ## Related
 
 - ADR-0003, ADR-0014 — records that state the old types; annotated on acceptance
+- ADR-0004, ADR-0009 — `generatedBy` as a back-reference and as the objective's field; annotated on
+  acceptance
 - ADR-0010 — structure after evidence; why decision 7 waits
 - ADR-0011, ADR-0013, ADR-0060 — the rules about objectives this record and its note change
 - ADR-0017, ADR-0027 — abstract roots and categories
@@ -381,8 +389,8 @@ behavior gets a lettered check first.
 - ADR-0075 — the record this one would supersede
 - ADR-0080, ADR-0081 — units of design, and links between a design's own targets
 - ADR-0082, ADR-0083 — the record that settles decision 7, and why a diagnosed cause is a
-  finding and not a target
-- ADR-0084, ADR-0085 — how a breaking change is made, and how a target ends
+  `Diagnosis` and not a target
+- ADR-0084, ADR-0085 — how a breaking change is made, and how a target is removed
 - Candidate ADR-0050; review candidates O2, O3 and O8
 - `docs/research/learning-objectives-literature.md` — the review
 - `docs/knowledge-components-plan.md`, `docs/research/tutor-fixtures/` — the next kind's evidence

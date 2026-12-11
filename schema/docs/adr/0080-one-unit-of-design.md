@@ -11,7 +11,8 @@
 > unit takes on stays as ADR-0077 drafted it; with units nested freely, the scope of one level
 > can be read against the scope of the level above (ADR-0079, ADR-0081). This is a breaking change:
 > every tool that names a course, a module or a lesson has to change. Proposed on 7 December
-> 2026 at Amos's suggestion and revised the next day and on 9 December; four open questions. It would replace
+> 2026 at Amos's suggestion and revised the next day, on 9 and 10 December, and on 11 December to ADR-0085 as rewritten; five open
+> questions. It would replace
 > ADR-0078 and the classes `Course`, `Module` and `Lesson`. (ADR stands for Architecture Decision
 > Record.)
 
@@ -62,7 +63,8 @@ Decision 10's content read no longer lists `level`, dropped on 2026-12-09.
 **Open questions reviewed (2026-12-09 to 10, Amos).** Questions 1 to 5 are closed: an assessment is not a
 unit, `level` is dropped, odd shapes are the linter's, reads answer for every parent, and the class is
 `Unit`. Questions 6 and 7 stay open, and 8 and 9 were added: whether tools must tell sorts of unit apart,
-and whether a project agrees a list of level names.
+and whether a project agrees a list of level names. Question 10 (whether reuse shares or copies a
+unit) was added on 2026-12-10 (decision 3, note).
 
 ## Context
 
@@ -260,13 +262,13 @@ Constraints 1 and 2 are ADR-0076's to state. The rest name nothing that changes.
 
 No unit needs a parent, a child or a level. The hub does not check that a module sits under a
 course or that levels descend in order. A design with one unit and three activities is complete.
-What today's schema enforced (a module has a course, an assessment has a module) becomes, at
-most, something a read reports.
+What today's schema enforced of units (a module has a course) becomes, at most, something a read
+reports. An assessment still names its unit (decision 4).
 
 ### 8. What a unit can do
 
 It can be the `unit` of a declaration (ADR-0077) and of a coverage read (ADR-0079), and the
-subject of a design note, a finding or a sign-off, like any design record. Because units nest,
+subject of a design note, a design issue or a sign-off, like any design record. Because units nest,
 what one unit takes on can be read against what the units above it take on (ADR-0081).
 
 ### 9. The name, the vocabulary and the contract
@@ -280,11 +282,11 @@ what one unit takes on can be read against what the units above it take on (ADR-
   (decision 10).
 - **The word "level".** The vocabulary holds "level" for how well one objective is covered
   (`coverage-level`; `docs/naming-vocabulary.md` §12). Amos decided on 2026-12-08 that the unit keeps
-  the word, which is the natural one for a curriculum, and that the coverage term changes to
+  the word, in `levelName`, which is the natural one for a curriculum, and that the coverage term changes to
   **degree of coverage**. The viewer does not show the old term, so the change is to the entry, its
   table row and the avoided word that points at it ("verdict").
 - **The word "program".** The vocabulary avoids it on pages, where it meant the desktop app. A unit's
-  level is an allowed use, as ADR-0078 arranged.
+  `levelName` is an allowed use, as ADR-0078 arranged.
 - **The vocabulary.** "Unit" enters `docs/naming-vocabulary.md` §12 in the pull request that
   builds this record. "Module", "lesson" and "course" stop being names the schema holds: a page shows
   a unit's own `levelName` (ADR-0073).
@@ -324,7 +326,7 @@ Coverage has a record (ADR-0079). The rest change as little as the unit allows:
 | Read | Today | Under this record |
 |---|---|---|
 | Module content | `GET /intelligence/module-content/:moduleId`, two levels, entries of kind `activity` or `lesson` | `GET /intelligence/content/:unitId`, to any depth, entries of kind `activity` or `unit`, each unit with its `levelName` and `placedAs` |
-| Alignment | `?module=`, or every objective | `?scope=<unitId>`, which takes in the units inside it, or every objective. It compares Bloom's levels, so it stays a read over objectives; `itemsWithoutObjective` becomes `itemsWithoutTarget` (ADR-0076) |
+| Alignment | `?module=`, or every objective | `?scope=<unitId>`, which takes in the units inside it, or every objective. It compares Bloom's levels, so it stays a read over objectives; `itemsWithoutObjective` becomes `itemsWithoutTarget`, since an item may assess any alignment target (ADR-0076 decision 4) |
 | Trace | Starts at a module among others, and gives each record its modules as context | Starts at a unit, and gives each record the units it sits in, up to the top |
 | Item statistics, impact, attestations, the path read | No module in the request | Unchanged, apart from the names of classes |
 
@@ -474,7 +476,7 @@ node it has visited (ADR-0074), so a cycle that slipped in would not hang a read
   acceptance
 - ADR-0061 — formative uses of questions inside activities; unchanged
 - ADR-0073 — the vocabulary
-- ADR-0074 — the path read, which names the replaced classes
+- ADR-0074 — the path read, whose examples speak of modules (annotated by ADR-0076)
 - ADR-0076, ADR-0082 — alignment targets and their kinds, built in the same release
 - ADR-0077, ADR-0079 — declarations and coverage, revised with this record
 - ADR-0078 — the program; overtaken
