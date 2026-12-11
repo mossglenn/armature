@@ -796,6 +796,18 @@ describe('the merge gate (ADR-0070 decisions 6 and 7)', () => {
     expect((await merge(TARGET, source.name)).status).toBe(200);
   });
 
+  it('an override the merge does not use spares nothing: with the target moved, a passing check named in overrides is still 409 bring_in_first', async () => {
+    // ADR-0089 item 5, decided 2026-12-11: only a used override spares step 1, as ADR-0070's note (d) says.
+    const source = await work(TARGET);
+    await report(source.name, source.head, 'pass');
+    expect((await on('PUT', `/documents/LearningNeed/gate-unused-${stamp}?branch=${TARGET}`, { message: 'Meanwhile', document: { label: 'Ahead', rationale: 'r' } })).status).toBe(200);
+    const overrides = [{ check: LINT, reason: 'In case it fails' }];
+    const refused = await merge(TARGET, source.name, { overrides });
+    expect(refused.status).toBe(409);
+    expect(refused.body.error).toBe('bring_in_first');
+    expect((await merge(TARGET, source.name, { overrides, dryRun: true })).body).toMatchObject({ bringInFirst: true });
+  });
+
   it('a merge from main is not gated: it is how a branch brings main in', async () => {
     const merged = await merge(TARGET, 'main');
     expect(merged.status).toBe(200);
