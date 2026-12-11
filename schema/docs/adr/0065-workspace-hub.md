@@ -128,6 +128,11 @@ remote's merge made in the same commit as what it changed; and the refusals of a
 > `request_required` (ADR-0072 decisions 3 and 5; `docs/api.md`). Decision 4's warning has a note of its
 > own beneath it.
 
+**Amended by ADR-0068** (2026-10-30; noted 2026-12-11, Amos's choice of that day after the review of 2026-12-08, G3-06 and G6-14): decision 2's ownership by convention becomes a rule
+the remote enforces (ADR-0068 decision 3), which changes a rule here, as ADR-0068's Status and index
+row have said since 2026-10-30. Decision 7's refusal of agent writes, which the note of 2026-10-29
+gives to ADR-0068, went to ADR-0067 decision 10.
+
 ## Context
 
 Every client today is a client of one hub, over the network. Quiver, the local-first item manager

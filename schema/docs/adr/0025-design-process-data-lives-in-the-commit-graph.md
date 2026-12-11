@@ -50,6 +50,11 @@ branch's owner or a maintainer; only a maintainer of `main` merges into it (ADR-
 Decision 6's branch deletion is the owner's or a maintainer's, revokes the branch's grants
 (ADR-0068), and is refused on a workspace hub with 400 `remote_only` (ADR-0065 decision 3).
 
+**Amended by ADR-0068** (2026-10-30; noted 2026-12-11, Amos's choice of that day after the review of 2026-12-08, G3-06 and G6-14): the paragraph above names it an annotation, but it changes
+decisions 4 to 6: creating a branch commits an `Owner` grant on `main`, only a maintainer merges into
+`main`, and a branch is deleted by its owner or a maintainer, its grants revoked (ADR-0068 decisions 3
+and 4). ADR-0065 and ADR-0067 still annotate this record.
+
 > **Note (2026-11-01):** built: creating a branch writes the creator's `Owner` grant on `main` as a commit of its own, so `POST /branches` needs an identity; who may write, merge and delete is checked (ADR-0068 decisions 3 and 4, Status note of 2026-11-01); the hub's first trailer, `Armature-On-Behalf-Of`, is written and refused from clients (ADR-0067 decisions 3 and 6).
 
 > **Note (2026-11-12):** ADR-0070 is accepted, not yet built. Decision 2's reserved trailers gain

@@ -29,6 +29,10 @@ none, but under the `oidc` resolver it verifies the signed token a person's iden
 issued (ADR-0067 decision 1), and an AI agent writing for a person is recorded as acting on their
 behalf (decision 3).
 
+**Amended by ADR-0068** (2026-10-30; noted 2026-12-11, Amos's choice of that day after the review of 2026-12-08, G3-06 and G6-14): the paragraph above names it an annotation, but it changes
+the boundary model here: the hub gains a fourth responsibility, authorization, decided from `Grant`
+documents on `main` (ADR-0068 decision 1). ADR-0067 still annotates this record.
+
 > **Note (2026-11-01):** the fourth responsibility is built: the hub authorizes from `Grant` documents on `main` (ADR-0068, Status note of 2026-11-01), and `User`'s schema documentation is corrected.
 
 **Note (2026-12-11), from the review of 2026-12-08 (G1-14):** the `oidc` resolver, "named but not
