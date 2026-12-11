@@ -4,7 +4,7 @@ import { blocks, parseOverrides, type CheckVerdict } from '../checks';
 import { storeFor } from '../config';
 import { ApiError } from '../errors';
 import { BRANCH_NAME, readEnvelope, setEtag } from '../http';
-import { principalOf, registry, resolveUser, type ResolvedUser } from '../identity';
+import { principalOf, registry, REGISTRY_BRANCH, resolveUser, type ResolvedUser } from '../identity';
 import { isRecord, isUnknownRef, StoreError, type Store } from '../store';
 import { MERGE_REQUEST_TRAILER, trailerValue } from '../trailers';
 import { activeWorkspace, decided, mergeRequestsAt, mintId, writeRecords, type MergeRequestDocument } from '../workspaces';
@@ -88,7 +88,10 @@ mergeRequests.post('/', async (c) => {
     throw new ApiError(409, 'target_is_workspace', `${target} is a workspace, which takes nothing but its own push; a request's target is a branch (ADR-0072 decision 5)`, { target });
   }
   // In the source's queue, so two openings of the same pair are told apart: the second finds the first.
-  const opened = await storeFor(c, { branch: source }).exclusive(async () => {
+  // From `main`, not: the record is written on `main` through its own queue, which is not reentrant, so
+  // holding it here would wait on itself and stop every later write to `main` (ADR-0087 item 4, decided
+  // 2026-12-11). Two openings at once from `main` are still told apart, by constraint 31 in that queue.
+  const opening = async () => {
     const open = (await mergeRequestsAt(main)).requests.find((r) => r.status === 'Open' && r.source === source && r.target === target);
     if (open) {
       throw new ApiError(409, 'request_open', `${open['@id']} already asks for ${source} to be merged into ${target}; merge or close it, or read it for what a merge would meet`, { request: open['@id'], source, target });
@@ -104,7 +107,8 @@ mergeRequests.post('/', async (c) => {
     } as MergeRequestDocument;
     const { commit } = await writeRecords(main, who, [request], `Merge request opened by ${who.user.externalId}: ${source} into ${target}`);
     return { request, commit };
-  });
+  };
+  const opened = source === REGISTRY_BRANCH ? await opening() : await storeFor(c, { branch: source }).exclusive(opening);
   setEtag(c, opened.commit);
   return c.json(opened.request, 201);
 });

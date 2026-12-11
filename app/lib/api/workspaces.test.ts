@@ -541,6 +541,16 @@ describe('merge requests (decision 5)', () => {
     expect((await open(theirs, 'main', on)).body).toMatchObject({ error: 'forbidden', permission: 'open_request' });
   });
 
+  it('a maintainer of main may open a request from main, and main\'s writes go on after it', async () => {
+    // ADR-0087 item 4, decided 2026-12-11: opening one held main's write queue and then asked for it again.
+    const { branch } = await work();
+    const opened = await open('main', branch);
+    expect(opened.status).toBe(201);
+    expect((await open('main', branch)).body).toMatchObject({ error: 'request_open', source: 'main', target: branch });
+    const closed = await json(await on('POST', `/merge-requests/${idOf(opened.body)}/close`));
+    expect(closed.status).toBe(200);
+  });
+
   it('merged by whoever may merge into the target: the commit carries the trailer, the record becomes Merged with it, and it is not decided twice', async () => {
     const ws = await workspace(reviewer, THERE, 'main', 'theirs');
     const written = await json(await as('demo-reviewer@example.edu', THERE)('PUT', `/documents/LearningNeed/${ws}?branch=${ws}`, need('From the reviewer')));
