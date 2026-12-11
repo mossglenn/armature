@@ -227,7 +227,7 @@ from retiring what was a mistake. The test is the tool's and the person's, as th
 | `Diagnosis` (ADR-0083) | `Addressed`, `RuledOut` | Yes: a duplicate |
 | `Attestation` | A new verdict replaces the old (ADR-0028) | Only by its attester, or with its subject (decision 3) |
 | `LearningDataset`, `LearningMetric` | None | A wrong import only (decision 4) |
-| `User`, `Grant`, `CheckRequirement`, `Workspace`, `MergeRequest` | Their own statuses and routes | No: refused (400 `not_removable`) |
+| `User`, `Grant`, `CheckRequirement`, `Workspace`, `MergeRequest` | Their own statuses and routes | No: refused (422 `removal_refused`, reason `not_removable`) |
 
 The decision states are the ones the schema has or the core release adds. A class that has none
 gains one when a client needs to record such a decision, not before (open question 1).
@@ -255,7 +255,8 @@ The parts of a question go with it, since they are inside the document (ADR-0022
 from a question that stays is an edit to the question, as now, and a sign-off on that part reads
 `FragmentRemoved` (ADR-0028 decision 7).
 
-Applied to the fields of the core release (the list the build checks against `schema.json`):
+Applied to the fields of the core release, and of ADR-0083 when it follows (`Diagnosis`, `addressedBy`;
+the list the build checks against `schema.json`):
 
 | Field | Kind | On removal of what it names |
 |---|---|---|
@@ -266,7 +267,8 @@ Applied to the fields of the core release (the list the build checks against `sc
 | `DesignIssue.evidence`, `Diagnosis.evidence`, `DesignIssue.addressedBy`, `Diagnosis.addressedBy` | `Set` | Rewritten |
 | `AlignmentTarget.generatedBy`, `DesignIssue.regarding`, `TargetAlignment.replacedBy` | `Optional` | Rewritten |
 | `Assessment.unit` | Required | Refused, unless the assessment is named too |
-| `LearningMetric.subject`, `LearningMetric.derivedFrom`, `LearningDataset.producedBy` | Learner data | Refused (decision 4); `derivedFrom` takes the metric when its dataset is removed |
+| `LearningMetric.subject`, `LearningDataset.producedBy` | Learner data | Refused (decision 4) |
+| `LearningMetric.derivedFrom` | `Optional`, learner data | Taken: a metric goes with its dataset (decision 4) |
 
 Three consequences, drafted by Claude and accepted by Amos on 2026-12-11 ("Settled"):
 
@@ -427,8 +429,8 @@ never read as `Accepted`; a change of state does not make a sign-off stale (sett
 
 In the breaking release (ADR-0080 decision 9; ADR-0084): the removal route under a capability of its
 own, `DesignState` and the `state` fields, the history read's entries,
-the merge's new conflict kind, and the new codes (`reason_required`, `removal_refused`,
-`not_removable`), in the release's dated entry in `docs/client-changes.md`.
+the merge's new conflict kind, and the new codes (`reason_required`, and `removal_refused` with its reasons `required_reference`,
+`learner_data`, `not_removable` and `not_attester`), in the release's dated entry in `docs/client-changes.md`.
 
 ## Alternatives considered
 
@@ -479,8 +481,8 @@ the merge's new conflict kind, and the new codes (`reason_required`, `removal_re
 - **The names** (question 4). *Closed on 2026-12-09 by Amos's decision, as recommended:* `state`, as on
   the objective, with `DesignState`. `LinkState` goes (decision 9).
 - **A record naming a record as it was at another commit** (question 5, added 2026-12-10). Checked by
-  BB and BC, read against the workspace code (Context), and not needed (the direction). It stays open
-  only for records of what happened to learners, where decision 4 refuses the removal instead.
+  BB and BC, read against the workspace code (Context), and not needed (the direction). It is not needed
+  for records of what happened to learners either: decision 4 refuses their removal instead.
 - **Whether `Draft` and `Accepted` stay without `Ended`** (raised by the rewrite). *Closed on
   2026-12-11 by Amos's decision, as recommended:* both stay, on a unit, an activity, an assessment
   and a generic target (decision 9). Amos kept both on 2026-12-08, against `Ended` alone, because a
@@ -503,7 +505,7 @@ the merge's new conflict kind, and the new codes (`reason_required`, `removal_re
 
 ## Verification
 
-For removal (open question 5 of 2026-12-10), check BB was run on 2026-12-10 on 12.0.7 and on
+For removal (question 5 of 2026-12-10, now under Settled), check BB was run on 2026-12-10 on 12.0.7 and on
 12.1.0-rc7: BB1 to BB3 and BB7 to BB10 pass on both. BB4, BB5 and BB13 fail on both, BB11 and BB12
 fail on 12.0.7 and pass on rc7, and BB6 is information. Context says what each means here.
 
@@ -565,8 +567,10 @@ operator's `check` passing after each.
 - ADR-0065, ADR-0066 — the workspace hub and its file store; annotated on acceptance
 - ADR-0068 — who may write to a branch
 - ADR-0071 — an alignment's status, which keeps `Ended`
-- ADR-0076, ADR-0077, ADR-0079, ADR-0082, ADR-0083, ADR-0086 — the classes of the core release and
-  their decision states, revised to this record next
+- ADR-0076, ADR-0077, ADR-0079, ADR-0082 — the core release's classes and their decision states,
+  revised to this record on 2026-12-11
+- ADR-0083 — `Diagnosis` and `addressedBy`, revised to this record the same day
+- ADR-0086 — `DesignIssue` and `problems`
 - ADR-0084 — how the release they are built in is made
 - `docs/armature-adr-review-2026-12-08.md` — question 5 and findings G2-16, G7-18, G1-24
 - `docs/development-plan.md` §9 — checks BB and BC

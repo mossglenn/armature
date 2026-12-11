@@ -41,7 +41,7 @@ taken out until a second design shows the need (decision 7, open question 1). "D
 on" are told apart (decision 4). A declaration can end (ADR-0085). The rules the engine enforces are
 listed once (decision 9), decision 8 follows ADR-0084, and the list below is completed.
 
-It is built in one breaking release with ADR-0076, ADR-0079, ADR-0080, ADR-0082 and ADR-0085
+It is built in one breaking release with ADR-0076, ADR-0079, ADR-0080, ADR-0082, ADR-0085 and ADR-0086
 (ADR-0080 decision 9). On acceptance it would:
 
 - supersede ADR-0007, whose class goes. Its decision of 2026-10-18, that any client writes declarations
@@ -52,7 +52,7 @@ It is built in one breaking release with ADR-0076, ADR-0079, ADR-0080, ADR-0082 
 - settle the question ADR-0017 deferred, whether `roleRationale` is redundant once a declaration can
   carry notes: it is kept, since a reason given with the choice is the part worth keeping;
 - annotate the records whose lists and examples name the class or its enum: ADR-0003, ADR-0004,
-  ADR-0008, ADR-0014, ADR-0016, ADR-0019, ADR-0024, ADR-0056 and ADR-0066.
+  ADR-0008, ADR-0012, ADR-0014, ADR-0016, ADR-0019, ADR-0024, ADR-0030, ADR-0056 and ADR-0066.
 
 **Open questions reviewed (2026-12-09 to 10, Amos).** Question 4, the names, is closed as recommended.
 Questions 1 to 3 stay open, each waiting for the case it names.
@@ -158,11 +158,11 @@ went is said in `rationale` until a client needs to follow it.
 The test between `Delegated` and `TakenOn` is whether the target is still this design's to meet, and
 not whether it is met by training. A fact left to a reference the workplace already keeps is
 delegated. An action the design means to bring about with a job aid it makes is taken on, and what was
-made for it can be named as the response to a finding about why it is not yet met, where that
-response is a record in the graph (ADR-0083).
+made for it can be named as the response to a diagnosis of why it is not yet met (`addressedBy`),
+where that response is a record in the graph (ADR-0083).
 
 A `Declined` or `Delegated` declaration carries a `rationale`; the engine refuses one without, as
-it refuses a dismissed finding without a resolution (constraint 11). Recording that something was
+it refuses a dismissed design issue without a resolution (constraint 11). Recording that something was
 left out is a claim that a decision was made, and the reason is the part worth keeping. A design
 that only fails to mention a target records nothing about it.
 
@@ -346,7 +346,7 @@ referenced document exists, not its class (check L); the engine checks that `uni
 
 - ADR-0003, ADR-0004, ADR-0024 — relationship records, their keys and replace
 - ADR-0007 — `ModuleObjective`, superseded on acceptance
-- ADR-0008, ADR-0014, ADR-0016, ADR-0019, ADR-0066 — records that name the class or its enum; annotated
+- ADR-0008, ADR-0012, ADR-0014, ADR-0016, ADR-0019, ADR-0030, ADR-0066 — records that name the class or its enum; annotated
   on acceptance
 - ADR-0009, ADR-0017 — the reason beside the role; amended, and its question settled
 - ADR-0010 — why the source, and where a target is assessed, wait
@@ -354,6 +354,6 @@ referenced document exists, not its class (check L); the engine checks that `uni
 - ADR-0029, ADR-0056, ADR-0079 — coverage, which reads declarations
 - ADR-0071 (revised), ADR-0076 — drafted with this record
 - ADR-0080, ADR-0081 — units and target links; this record revised with them
-- ADR-0082, ADR-0083 — kinds of target, and what answered a finding
+- ADR-0082, ADR-0083 — kinds of target, and diagnoses and what answered one or a design issue
 - ADR-0073 — the vocabulary
 - ADR-0084, ADR-0085 — how a breaking change is made, and how a declaration is removed

@@ -12,7 +12,7 @@
 > other kind has, or when another record needs a reference that only it may fill. Topics and
 > actions are the first kinds seen. Whether the knowledge component earns a class is
 > decided in the knowledge-components plan. A measured goal is a need, and `LearningNeed` is renamed
-> `Need`. Proposed, and revised on 8 and 9 December; three open questions.
+> `Need`, a breaking change. Proposed, and revised on 8 and 9 December; three open questions.
 > (ADR stands for Architecture Decision Record.)
 
 ## Status
@@ -24,7 +24,7 @@ it. The documents cited here by file name alone are the dated snapshots in
 `docs/research/alignment-targets/`.
 
 It settles decision 7 of ADR-0076 and names the home that record's decision 5 left unnamed. It
-is drafted with ADR-0083 (a diagnosed cause is a finding). ADR-0076, ADR-0077, ADR-0079 and
+is drafted with ADR-0083 (a diagnosed cause is a `Diagnosis`). ADR-0076, ADR-0077, ADR-0079 and
 ADR-0071, all Proposed, are revised to point at it. The class
 it adds takes the category ADR-0076 gives an alignment target (that record's open question 1).
 
@@ -41,8 +41,8 @@ is not. Later that day, while the core's open questions were reviewed, the field
 `TargetKind` were dropped, as ADR-0080's `level` was: a generic target carries only `kindName` (decisions 2
 and 5; open questions 2 and 7). The class's name is settled (open question 1).
 
-It is built in one breaking release with ADR-0076, ADR-0077, ADR-0079, ADR-0080 and ADR-0085 (ADR-0080
-decision 9), though what it adds is additive. On acceptance it would annotate ADR-0010, whose section
+It is built in one breaking release with ADR-0076, ADR-0077, ADR-0079, ADR-0080, ADR-0085 and ADR-0086
+(ADR-0080 decision 9), though what it adds is additive. On acceptance it would annotate ADR-0010, whose section
 on knowledge components left them "not modeled until the use case is concrete": decision 6 says where
 that is decided, and that a class is one possible answer. It would also amend ADR-0001 and ADR-0009, where
 `LearningNeed` and its link to evidence are named: the class is `Need` (decision 11).
@@ -117,7 +117,7 @@ What a design holds is the decision to hold it. A skill model fitted from learne
 design when a person adopts it (`docs/knowledge-components-plan.md`, §1), and from then on it is
 a target of the design like any other. What is known about its standing is a separate fact, and
 it changes: asserted, then fitted, then perhaps refuted. That fact is carried by records about
-the target: a `DesignFinding` with its evidence, a `LearningMetric` whose `subject` is the
+the target: a `DesignIssue` (ADR-0086) with its evidence, a `LearningMetric` whose `subject` is the
 target (ADR-0058), an `Attestation` (ADR-0028).
 
 Ownership stays a class boundary. A target owned elsewhere is an `ExternalTarget` (ADR-0071).
@@ -263,8 +263,12 @@ No record is added here (open question 5).
 - **The vocabulary.** "Generic target" and the kinds enter `docs/naming-vocabulary.md` §12 and
   `packages/vocabulary/vocabulary.json` in the pull request that builds this record (ADR-0073).
   People meet a target by its kind, so the class name is mostly for developers.
-- **The contract.** One class and one enum arrive in the release ADR-0080 decision 9 describes, in
-  the same dated entry in `docs/client-changes.md` and the same revision.
+- **The contract.** One class, `GenericTarget`, arrives, and `LearningNeed` is renamed `Need`, in the
+  release ADR-0080 decision 9 describes, in the same dated entry in `docs/client-changes.md` and the
+  same revision. What a client must change: read and write `Need` where it used `LearningNeed`.
+- **The rename table.** One entry: `LearningNeed` becomes `Need`.
+- **The migration route.** None is built; each database is recreated and seeded again (ADR-0080
+  decision 9).
 
 ### 11. A measured goal is a need, and the class is `Need`
 
@@ -292,7 +296,7 @@ training problems.
 
 - The class is `Need`. Its key, category, parent and fields are unchanged. `NeedEvidenceLink`,
   `NeedPriority` and the field `NeedEvidenceLink.need` already say "need" alone and keep their
-  names, as does `LearningObjective.generatedBy`.
+  names, as does `generatedBy`, now on `AlignmentTarget` (ADR-0076 decision 1).
 - Its documentation says a gap between how people perform and how they should, grounded in
   evidence, and no longer "learner performance".
 - It is a breaking change, made in the release of ADR-0080 decision 9, where the schema loads into
@@ -307,7 +311,7 @@ training problems.
   authority is the part no design supported. The basis field, its field form, had no value for
   an asserted skill. The tutor paid for its class form in wrappers, or in a set filed under one
   of two true descriptions. Its best case, the action-map example, fits the schema as well
-  without it, because a need, a target and a finding are already separate classes.
+  without it, because a need, a target and a diagnosis are separate classes (ADR-0083).
 - **One type with kind and basis fields for every target a design holds,** the objective
   included. The objective has fields, a seed and every client, and ADR-0076 decision 2 keeps
   its class. The basis field is dropped for the reason above.
@@ -439,6 +443,7 @@ is what ADR-0076 already relies on for `LearningObjective`.
 
 ## Related
 
+- ADR-0001, ADR-0009 — where `LearningNeed` and its link to evidence are named; amended (decision 11)
 - ADR-0010 — a term beside free text first, structure when use shows it; annotated on acceptance
 - ADR-0011 — a placeholder for a prerequisite not yet written
 - ADR-0017 — when a type is worth having
@@ -449,7 +454,7 @@ is what ADR-0076 already relies on for `LearningObjective`.
 - ADR-0076 — the parent type; this record settles its decision 7
 - ADR-0077, ADR-0079 — declarations and coverage, revised to point here
 - ADR-0080, ADR-0081 — units at every level, and what relates two levels of targets
-- ADR-0083 — a diagnosed cause as a finding
+- ADR-0083 — a diagnosed cause as a `Diagnosis`, and what answered one
 - ADR-0085 — a target's state, and how one is removed
 - `docs/knowledge-components-plan.md` — where the knowledge component is decided
 - `trial-encoding-round-three.md`, `-round-four.md`, `-round-five.md` — the three rounds
