@@ -1759,4 +1759,4 @@ choice between the mark and removal)
   `Store.exclusive`; a merge carrying a removal has to find a new reference to the removed record
   itself on either release, and a concurrent edit itself until 12.1.0 is pinned. What the API, a
   workspace's push and update, and the merge route need beyond the store is read in ADR-0085's
-  question 5 (2026-12-10).
+  question 5 (2026-12-10), moved unchanged to its Context on 2026-12-11.

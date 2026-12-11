@@ -62,6 +62,10 @@ On acceptance it would:
 last with a note that a better answer is to be looked for. Question 4 is restated. A set is narrowed by
 `kindName` alone, since ADR-0082 no longer has a `kind`.
 
+**Revised (2026-12-11), to ADR-0085 as rewritten that day.** Nothing ends any more: a unit or a
+placement that leaves the design is removed, so the read counts what the commit holds and leaves
+nothing out (decision 2).
+
 ## Context
 
 ### What coverage is today
@@ -110,8 +114,8 @@ assessments.
 ### 2. The unit
 
 Any `Unit` (ADR-0080). The unit bounds what is counted: the activities and assessments placed in
-it and in the units placed inside it, to any depth. Units and links that have ended are left out
-(ADR-0085).
+it and in the units placed inside it, to any depth. A unit or a placement removed from the design is
+not in the commit, so nothing is left out (ADR-0085).
 
 **Each unit inside, separately.** With `each`, the response holds one result for the unit and one for
 every unit inside it, at any level, that has taken something on, each counted over its own content and
@@ -315,5 +319,5 @@ coverage, alignment and module-content reads already load at a commit.
 - ADR-0062, ADR-0074 — no raw query; the path read
 - ADR-0071 (revised), ADR-0076, ADR-0077 — drafted with this record
 - ADR-0080, ADR-0081, ADR-0082 — units, target links and kinds; this record revised with them
-- ADR-0084, ADR-0085 — how a breaking change is made, and what has ended
+- ADR-0084, ADR-0085 — how a breaking change is made, and how a record is removed
 - `docs/research/learning-objectives-literature.md` — requirement R17 and candidate O9
