@@ -96,6 +96,8 @@ Accepted, it (each a dated note of 2026-12-11 on the record named, unless marked
 - **amends ADR-0024** decision 5: a decision is still a status change, and a correction is removed,
   only through the hub's removal process (decision 5), at a person's request and with a reason; the
   hub still never deletes on a plugin's behalf otherwise;
+- **annotates ADR-0002**: its consequence that a deletion does not cascade, and that the API offers
+  no deletion, give way to the removal process (decisions 3 and 5);
 - **annotates ADR-0025** (decision 2: a removal's entries are among a commit's facts; decision 5: a
   merge checks what a removal left named, decision 7 here), **ADR-0028** decision 7 (a sign-off goes
   with its subject, decision 3), **ADR-0031** (an export holds what its ref holds; a removal is read

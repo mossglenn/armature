@@ -17,6 +17,11 @@ Accepted
 **Amended by ADR-0082** (2026-12-11, accepted, not yet built): in the breaking release of ADR-0080 decision 9, `LearningNeed` is renamed `Need` (ADR-0082 decision 11).
 Its key, its fields and its link to evidence are unchanged. This record keeps the old name.
 
+**Annotated by ADR-0058** (2026-10-18; noted 2026-12-11 after the review of 2026-12-08, G1-27): a
+`LearningMetric` may name the design record it measures in `subject`, so a question's difficulty in
+one administration is a metric about the question (ADR-0058 decision 1). Evidence is no longer only
+about what learners need; the abstract type and its two subtypes are unchanged.
+
 ## Context
 The schema needs to model two distinct kinds of learning evidence: quantitative metrics (e.g., assessment scores, pass rates) and qualitative findings (e.g., interview observations, document reviews). Both share common metadata — label, description, collection date, and source — and both serve the same role in the needs analysis graph: they inform LearningNeeds and can be linked via NeedEvidenceLink.
 

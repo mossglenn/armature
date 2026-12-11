@@ -6,7 +6,10 @@
 > Each named record gets a `createdBy` pointer to a `User`. It still holds; ADR-0032 later built the
 > identity lookup and tightened two details: every write through Armature's application programming
 > interface (API) must now identify its author, and a `User` is created automatically only when the
-> login supplies a display name. (ADR stands for Architecture Decision Record.)
+> login supplies a display name. Since November 2026 Armature itself also decides what each person
+> may do, and can check the signed token a person's own sign-in service issues, still issuing no
+> credential of its own (ADR-0068, ADR-0067; noted 2026-12-11). (ADR stands for Architecture
+> Decision Record.)
 
 ## Status
 Accepted
@@ -27,6 +30,17 @@ issued (ADR-0067 decision 1), and an AI agent writing for a person is recorded a
 behalf (decision 3).
 
 > **Note (2026-11-01):** the fourth responsibility is built: the hub authorizes from `Grant` documents on `main` (ADR-0068, Status note of 2026-11-01), and `User`'s schema documentation is corrected.
+
+**Note (2026-12-11), from the review of 2026-12-08 (G1-14):** the `oidc` resolver, "named but not
+built" in the note on ADR-0032 above, was built on 2026-11-05 (ADR-0067, Status note of that day;
+`app/lib/api/oidc.ts`). Three of its rules bear on this record. `User` has an optional `issuer`, and a
+person registered under `oidc` is resolved by `(issuer, sub)`, with `externalId` the bare `sub`. A
+first encounter registers a person only when `ARMATURE_OIDC_ADMIT` admits the token, and is refused
+with 403 `not_registered` otherwise (both ADR-0067 decision 1, later change of 2026-10-30). A service's
+token resolves to the agent `User` whose `externalId` is `agent:` followed by its client id (decision
+4). The first consequence, that `User` documents travel with the graph on export, holds as written for
+a `full` export; the other profiles replace people, and under `oidc` the default is `pseudonymous`
+(ADR-0031, Status note of 2026-12-11).
 
 ## Context
 With ArmatureDocument established as the abstract base for all primary artifact types (ADR-0014), the path to authorship is clear: add a `createdBy` field to `ArmatureDocument` referencing a `User` type. The design question is where the lines are between three distinct systems: the external auth system (identity), TerminusDB (database access control), and Armature (design process participation).

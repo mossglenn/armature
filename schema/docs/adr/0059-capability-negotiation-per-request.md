@@ -7,7 +7,9 @@
 > answers each request on its own, refusing with a list of what it does support when it cannot
 > honor one. A tool that wants to ask first can call one discovery route. The design is taken from
 > the Model Context Protocol's 2026 revision, which solved the same problem for the same kind of
-> connection. (ADR stands for Architecture Decision Record.)
+> connection. Accepted and built on 21 October 2026, it still holds, except that since 8 December
+> 2026 a change that breaks older tools is a dated revision marked as breaking, not a new address,
+> by a later decision not yet built (Status). (ADR stands for Architecture Decision Record.)
 
 ## Status
 
@@ -51,6 +53,16 @@ without a token so a client can read how to sign in. Each is a dated contract re
 > that every revision is served each carry a note. ADR-0084 decision 3 also uses the revision
 > a request names to decide which fields a replace keeps. The candidate's projections are not
 > built, and there is no cadence.
+
+> **Note (2026-12-11), from the review of 2026-12-08 (G4-04, G4-18, G4-14):** what the annotation by
+> ADR-0065, ADR-0067 and ADR-0068 and the note of 2026-11-12 call not yet built is built:
+> `armature/workspace` and `armature/authorization` on 2026-11-01, discovery's `identity` entry on
+> 2026-11-05 and `armature/checks` on 2026-11-13 (`app/lib/api/version.ts`; `docs/client-changes.md`).
+> The annotation says "three capabilities" and names those two. Under `oidc` (ADR-0067 decision 1,
+> built 2026-11-05) every request but discovery and the health probes needs a token, reads included
+> (`docs/api.md`), so decision 3's "reads ... need no identity" no longer holds there; the line it draws, a newer revision served on a read and
+> refused on a write, is unchanged. No OpenAPI document has been generated, which the Alternatives
+> thought worth doing in Phase 7.
 
 ## Context
 

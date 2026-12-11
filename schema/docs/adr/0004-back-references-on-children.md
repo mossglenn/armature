@@ -5,7 +5,9 @@
 > instead of keeping an ever-growing list on the parent. It still holds for every parent-child
 > relationship between documents. The example it first gave for answer options was removed when
 > options became part of the question itself (ADR-0022; ADR stands for Architecture Decision
-> Record).
+> Record). A change accepted on 11 December 2026 and not yet built makes one exception: a module
+> will be placed in a course, or any unit in a larger one, by a separate link record, since one unit
+> may sit in several (ADR-0080).
 
 ## Status
 Accepted

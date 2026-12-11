@@ -8,6 +8,9 @@
 > Decisions 1 to 3 still hold, with the thresholds now adjustable on each request; decisions 4 to 7,
 > which stored the verdict in the database and recalculated it on every change, were reversed the same
 > day by ADR-0056 (an Architecture Decision Record, or ADR), which calculates coverage only when asked.
+> Since 11 December 2026 two later ADRs, accepted and not yet built, make coverage one read over any
+> unit of design, a set of targets and a kind of relation: decision 1's count becomes one setting of
+> that read, and decisions 2 and 3 its defaults (ADR-0077 and ADR-0079).
 
 ## Status
 
@@ -92,6 +95,12 @@ For `coverageStatus`, an item is eligible when its placement's `status` is `Appr
 item's own `status` is `Approved`. Constraint 10 (ADR-0018 decision 4) makes the second condition
 redundant for data written through the API; it is stated so that data written outside the
 pipeline, such as the seed, is judged by the same rule.
+
+> **Note (2026-12-11), from the review of 2026-12-08 (G2-14):** the second condition is not
+> redundant, here or in §Related. Constraint 10 refuses an `Approved` placement only while its item
+> is `Draft` or `InReview`; a `Retired` item under an `Approved` placement is allowed (ADR-0018, note
+> of 2026-12-01). The item's own `Approved` is what leaves such an item out of the first figure, and
+> `app/lib/api/intelligence/coverage.ts` checks it.
 
 For `projectedCoverageStatus`, an item is eligible when neither its placement nor the item is
 `Retired`.

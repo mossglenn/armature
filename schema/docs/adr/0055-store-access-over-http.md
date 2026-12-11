@@ -6,7 +6,9 @@
 > with the web-standard `fetch` function, rather than through TerminusDB's JavaScript client library,
 > mainly because that library cannot record the real author of a change and carries request settings
 > over from one call to the next. It still holds and is implemented; the JavaScript client is now used
-> only by the scripts in `scripts/`.
+> only by the scripts in `scripts/`. Since November 2026 this holds for a hub on a server only: a hub
+> on a person's own computer keeps its data in a folder of files, reached through the same module's
+> interface (Status, note of 2026-12-11).
 
 ## Status
 
@@ -48,6 +50,13 @@ plan's step 1 (`docs/workspace-hub-plan.md` §14), a refactor with no behavior c
 > `exists`, `id_prefix`, `id_mismatch`, `other`) mapped inside the adapter from TerminusDB's error
 > `@type`, which the error keeps for logs, so nothing outside the adapter reads TerminusDB's error
 > names. Decision 1 otherwise stands until ADR-0066 is accepted.
+
+> **Note (2026-12-11), from the review of 2026-12-08 (G4-04, G4-19):** the annotation by ADR-0065
+> above says "not yet built" and calls ADR-0066 Proposed. ADR-0066 was accepted on 2026-11-02 and
+> amends decision 1 (the later change under it). Both are built: the workspace hub's cycle on
+> 2026-11-01, and from 2026-11-02 its file-backed store, `app/lib/api/filestore/`, the one store a
+> workspace hub uses (ADR-0066 decision 4). `TerminusStore` in `store.ts` is still the only module
+> that talks to TerminusDB.
 
 ## Context
 

@@ -6,7 +6,10 @@
 > someone can edit; and every other record declares a random identifier explicitly. Those rules
 > still hold. Its fix for answer options became unnecessary when options stopped being separate
 > records (ADR-0022), and its open question about who assigns identifiers was settled by ADR-0024: a
-> client may choose the identifier when it first writes a record. (ADR stands for Architecture
+> client may choose the identifier when it first writes a record. A change accepted on
+> 11 December 2026 and not yet built allows one exception to the random identifier: a record for an
+> item of an outside standard is identified by that standard's own fixed identifier, so two people
+> who cite it reach one record (ADR-0071; noted 2026-12-11). (ADR stands for Architecture
 > Decision Record.)
 
 ## Status
@@ -32,6 +35,10 @@ thing, was fixed outside the record and never changes: `ExternalTarget` is keyed
 `framework` and `identifier`, so two people who cite one standard reach one record (ADR-0071 decision
 12). `Attestation`, `Grant` and `CheckRequirement` already had such keys, and only ADR-0028 argued its
 own; this note covers the other two.
+
+**Annotated by ADR-0064** (2026-10-22; noted 2026-12-11 after the review of 2026-12-08, G1-08): in the
+Context's table, `ActivityGroupMember` is `LessonActivityLink`, keyed over `lesson` and `activity`, and
+`ModuleActivityGroupLink` is `ModuleLessonLink`, keyed over `module` and `lesson`.
 
 ## Context
 

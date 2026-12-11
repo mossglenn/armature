@@ -26,6 +26,12 @@ now the general rule for any record about a part: the record in its reference fi
 sibling `fragmentId`. ADR-0028 applies it to `Attestation`, `DesignNote` and `DesignFinding`. The
 notes below that call ADR-0028 planned and unwritten predate it.
 
+**Annotated by ADR-0030** (2026-10-20; noted 2026-12-11 after the review of 2026-12-08, G2-05, the
+note ADR-0030 says it made): a part may carry attachments, an option that is a picture for example,
+and is still addressed by its `fragmentId`. An attachment or an external reference has no
+`fragmentId` and is not a part, so a comment or verdict on a picture names the part that carries it;
+a changed attachment is a change to that part (ADR-0030 decisions 4 and 5).
+
 ## Context
 
 ADR-0022 embeds an `AssessmentItem`'s stem and options directly on the item, removing their document identity. CoQui still needs a stable, unique-within-the-item handle for each part, so that a comment or attestation can say "this is about option B" rather than "this is about the item" — and it needs that handle to exist during authoring, before the item has ever been sent to Armature for the first time.

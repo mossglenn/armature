@@ -12,6 +12,8 @@
 > reasoning, and a check in CI fails when it and the file disagree. A tool that updates its Armature
 > dependency gets the current words, with no one copying anything. Accepted on 18 November 2026,
 > its five open questions decided as recommended; nothing is built.
+> As of 11 December 2026 it is built (since 19 November 2026) and still holds, and Armature's own
+> pages are checked against the package.
 
 ## Status
 
@@ -96,6 +98,15 @@ When the package is built, `docs/naming-vocabulary.md` gains a banner saying the
 the package's, and that the document is the reasoning behind them (decision 5); until then its
 status line names this record. No ADR is annotated: the
 vocabulary is not a capability under ADR-0059, since no hub serves it (§Alternatives).
+
+> **Note (2026-12-11), from the review of 2026-12-08 (G5-03):** four statements are out of date. The
+> first paragraph of this Status says it is not built; the notes of 2026-11-19 record the build. The
+> paragraph above says `docs/naming-vocabulary.md` gains a banner when the package is built; it has one,
+> saying the names in force are the package's since 2026-11-19. The note of 2026-11-19 leaves the one
+> line in Quiver's and CoQui's `CLAUDE.md`; both carry it. And the names that waited on ADR-0072
+> (decision 2's example of `until`, decision 8's note) lost their `until` when it was built on
+> 2026-11-20 (ADR-0072, its note of that day), the day decision 2's example identifier
+> `POST /workspace/:name/deliver` was withdrawn.
 
 ## Context
 

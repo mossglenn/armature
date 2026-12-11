@@ -19,6 +19,16 @@ nests an activity's items) and ADR-0029 (the population coverage counts is uncha
 **Annotated by ADR-0080** (2026-12-11, accepted, not yet built): `ActivityItemLink` is unchanged; the modules and lessons this
 record names become units. ADR-0076 decision 8, ADR-0077 decision 8 and ADR-0080 decision 9 hold the rename tables, and are the key to the older names used here.
 
+**Annotated by ADR-0064** (2026-10-22; noted 2026-12-11 after the review of 2026-12-08, G4-03): the
+member link named in Context, `ActivityGroupMember`, is `LessonActivityLink`, and the group of
+decision 3's "group-level" sequence and of the note of 2026-10-22 under Consequences is a `Lesson`
+(ADR-0064 decisions 1 and 2). Constraint 17 is unchanged.
+
+> **Note (2026-12-11), from the review of 2026-12-08 (G4-03):** decision 5's ordered module-content
+> view, "unbuilt", was built on 2026-10-22 as `GET /api/v1/intelligence/module-content/:moduleId`,
+> and it nests each activity's formative items in their `ActivityItemLink` order, as decided here
+> (`docs/api.md`; ADR-0005, note of 2026-10-22).
+
 ## Context
 
 An item reaches a module only as a placement (`ItemInstance`) in an `Assessment`, which belongs to a

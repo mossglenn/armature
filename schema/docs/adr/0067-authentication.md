@@ -10,6 +10,9 @@
 > someone's own computer also refuses web pages the person has not allowed. Accepted on
 > 2026-10-30; of its ten decisions only the last part, the refusal of unexpected host names and
 > web pages, is built.
+> As of 11 December 2026 it is built, the desktop program's own sign-in last (7 November 2026), and
+> it still holds with the details its dated notes add, except that a person cannot yet allow a web
+> site to use the hub on their own computer, which stays closed to every web site.
 
 ## Status
 
@@ -106,6 +109,26 @@ request gets the fresh-VM rehearsal CLAUDE.md requires of a change to how an ins
 > requirement only when its reporter is the agent the requirement names (ADR-0070 decision 4), so
 > decision 10 is not engaged. Decision 6's hub-written trailers gain `Armature-Check` and
 > `Armature-Check-Override`, refused from clients (ADR-0070 decision 7).
+
+> **Note (2026-12-11), from the review of 2026-12-08 (G6-06, G6-08, G6-32):** the note of 2026-11-05
+> says what remains of this record is the desktop program's own sign-in, and decision 2's note that the
+> program does not exist yet. The sign-in, the code flow with PKCE and the keychain, was built in the
+> program on 2026-11-07 (`app/lib/desktop/signIn.ts`; ADR-0069, decision 4's note of that day),
+> rehearsed against Keycloak on 2026-11-08 and released in `desktop-v0.1.0` on 2026-11-11; the notes
+> of 2026-11-15 and 2026-11-16 under Verification are fixes to it. What is left unbuilt is decision 7's
+> list of allowed web origins edited on a workspace hub: the program starts its hub with the list
+> empty (`app/lib/desktop/core.ts`).
+> Decision 6's promise that `docs/api.md` and `docs/research-path.md` will say which trailers the hub
+> vouches for and which are claims is kept: both now do (`docs/api.md`, the write envelopes;
+> `docs/research-path.md`, "What counts as a decision").
+
+**Annotated by ADR-0072** (2026-11-20; noted 2026-12-11 after the review of 2026-12-08, G6-33):
+decision 6's hub-written trailers gain a fifth, `Armature-Merge-Request: <id>`, written on a merge made
+through a merge request and refused from clients with the others (ADR-0072 decision 5; `trailers.ts`).
+
+**Annotates ADR-0028** (noted there 2026-12-11 after the review of 2026-12-08, G3-23): decision 4's plugin acting for
+reviewers is, under `oidc`, a relay (decision 5). Its amendment of ADR-0032 also reaches that
+record's decisions 2, 3 and 8, noted there the same day (G3-05).
 
 ## Context
 

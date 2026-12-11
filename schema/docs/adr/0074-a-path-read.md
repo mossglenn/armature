@@ -48,6 +48,10 @@ and the field before it is renamed, so the first worked path is written
 moves to `AlignmentTarget`, and it now reaches the need behind any target (ADR-0076 decisions 1 and
 4). The grammar needs no change.
 
+> **Note (2026-12-11), from the review of 2026-12-08 (G2-20):** this record also annotates ADR-0021,
+> noted there the same day: the refusal of a step to a person (decision 3) is a second
+> non-aggregation guard beside the list route's.
+
 ## Context
 
 **There is no query route, and there will not be one.** ADR-0062 decision 6 refuses a raw query

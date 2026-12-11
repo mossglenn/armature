@@ -7,6 +7,9 @@
 > Both parts have since changed: coverage is no longer stored but calculated each time it is asked
 > for (ADR-0056), and any client creates these records through the ordinary document routes, which
 > was confirmed as the decision on 2026-10-18. The role, rationale and order fields still stand.
+> A decision accepted on 11 December 2026 and not yet built replaces this record whole: every unit
+> of a course, not only a module, will record what it takes on in a new kind of record, and only the
+> rule that any tool may write these records carries over (ADR-0077; noted 2026-12-11).
 > (ADR stands for Architecture Decision Record.)
 
 ## Status
@@ -31,6 +34,11 @@ Decision). **Not built as written (noted 2026-10-08):** no API code creates `Mod
 unit may write. The decision of 2026-10-18, that any client writes declarations through the generic
 routes, is carried as ADR-0077 decision 6; nothing else here stays binding. **Annotated by ADR-0079:**
 the module's coverage this record names is the coverage read by unit (ADR-0079 decision 8).
+
+**Note (2026-12-11), from the review of 2026-12-08 (G1-22):** one reason the later change of
+2026-10-18 under Decision gives, "a permission model the hub does not have", no longer holds: since
+2026-11-01 a remote hub authorizes writes from `Grant` documents on `main` (ADR-0068). The decision
+stood on its other reasons, and ADR-0077 decision 6 carries it.
 
 ## Context
 The relationship between a Module and a LearningObjective it declares is not a simple association — it carries meaningful design data: the role the objective plays in the module (Primary, Supporting, Prerequisite), an optional rationale for that role, a sequence position, and a computed coverage status.

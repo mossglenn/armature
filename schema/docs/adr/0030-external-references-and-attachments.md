@@ -28,6 +28,22 @@ relation and more about the outside record, are answered on new records and not 
 beside `identifier`, and the `relation` enum deferred under Alternatives are overtaken: an
 `ExternalRef` names the same thing elsewhere, and a claim of a relation is a `TargetAlignment`.
 
+**Annotated by ADR-0063** (2026-10-20, the same day; noted 2026-12-11 after the review of 2026-12-08,
+G3-11): an `ExternalRef` is one of the two sources constraint 20 accepts for an outcome record: a
+`LearningDataset` names `producedBy` or an external reference, a `LearningMetric` `derivedFrom` or one
+(ADR-0063 decision 1). The seed now carries two references, a CASE competency on the objective
+`distinguish-bias-types` and an xAPI activity on the spring pilot dataset (ADR-0063 decision 3;
+`scripts/seed_data.js`), so §Consequences' "the seed carries no references or attachments" is out of
+date; it still carries no attachment.
+
+**Annotates ADR-0022 and ADR-0023** (noted on both 2026-12-11, after the review of 2026-12-08,
+G2-05, which found the notes §Related promises missing): on ADR-0022, constraint 9's rewording and the
+second embedded exception; on ADR-0023, a part's attachments addressed through its `fragmentId`.
+
+**Annotates ADR-0010 and ADR-0014** (noted on both 2026-12-11 after the review of 2026-12-08, G1-10 and G1-20): on
+ADR-0010, its integration points gained `ExternalRef`, with `QTI`, `xAPI` and `LTI` among its systems;
+on ADR-0014, the base class carries `externalRefs` and `attachments` (decision 1).
+
 ## Context
 
 The position paper's sixth principle (plan §1 P6) is that Armature references open standards by

@@ -24,6 +24,11 @@ junctions it names change in the breaking release of ADR-0080 decision 9. `Modul
 `SubunitLink`, and `Course`, `Module` and `Lesson` become `Unit` (ADR-0080); the fields that held
 objectives hold alignment targets (ADR-0076); coverage is read by unit (ADR-0079). ADR-0076 decision 8, ADR-0077 decision 8 and ADR-0080 decision 9 hold the rename tables, and are the key to the older names used here.
 
+**Annotated by ADR-0064** (2026-10-22; noted 2026-12-11 after the review of 2026-12-08, G1-07):
+`ActivityGroup` is `Lesson`; `ModuleActivityGroupLink` is `ModuleLessonLink` and `ActivityGroupMember`
+is `LessonActivityLink`, each with its `group` field renamed `lesson`. The rule and the sequences are
+unchanged; the Context and the Decision keep the names they were written with.
+
 ## Context
 The schema has two categories of multi-valued relationships:
 1. **Objective mappings** — an AssessmentItem assesses multiple objectives; a LearningActivity targets multiple objectives. The connection is the entire relationship — no additional data is needed.

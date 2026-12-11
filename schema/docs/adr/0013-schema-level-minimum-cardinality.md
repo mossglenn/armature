@@ -6,6 +6,9 @@
 > once the installed database version was confirmed to support it. It was accepted and applied in
 > February 2026, still holds, and replaced ADR-0006 (an ADR is an Architecture Decision Record). The
 > text below still reads as a proposal because it was written before the check was made.
+> That has since changed: since 20 October 2026 a question need not name an objective yet
+> (ADR-0060), and the rule for activities goes in a change accepted on 11 December 2026 and not yet
+> built (ADR-0076; noted 2026-12-11).
 
 ## Status
 Accepted. Supersedes ADR-0006.

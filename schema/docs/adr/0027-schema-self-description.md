@@ -25,6 +25,15 @@ graph at a ref in the reloadable form, the commit in `ETag`.
 **Annotated by ADR-0071** (2026-12-11, accepted, not yet built): `TargetAlignment` is one more class in the `relationship`
 category (ADR-0071 decision 1). `ExternalTarget`'s category is in ADR-0076's note above.
 
+**Annotated by ADR-0068, ADR-0070 and ADR-0072** (2026-10-30 to 2026-11-19; noted 2026-12-11 after
+the review of 2026-12-08, G3-09): each added a concrete `infrastructure` class kept on `main` that is
+not a design record: `Grant` (ADR-0068 decision 2), `CheckRequirement` (ADR-0070 decision 5),
+`Workspace` and `MergeRequest` (ADR-0072 decisions 2 and 5). The table under decision 1 describes
+`infrastructure` as "the identity type and the abstract roots", which these four are not. The schema
+now has nine classes there: `User`, `DesignRecord`, `ArmatureDocument`, `ExternalRef` and
+`Attachment` (ADR-0030, the note under the table), and those four. `relationship` has nine too, the
+table's seven junctions with `Attestation` (ADR-0028) and `ActivityItemLink` (ADR-0061).
+
 ## Context
 
 Armature distinguished artifacts from relationships, but the distinction lived in two hand-maintained

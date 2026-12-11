@@ -134,6 +134,11 @@ It annotates, each with a dated note of 2026-12-11:
 - **ADR-0027**: one more `relationship` class, `TargetAlignment`. ADR-0076's note there already puts
   `ExternalTarget` in `artifact`.
 
+> **Note (2026-12-11):** the list leaves out **ADR-0079**, which this record annotates with ADR-0081
+> (its Status, "Annotated by ADR-0071 and ADR-0081"): the condition there is met, so the `anchored`
+> relation's ties stand once the two are built, an alignment followed from subject to target only
+> (decision 13). Found in the index pass after the review of 2026-12-08.
+
 ## Context
 
 ### The client

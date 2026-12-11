@@ -7,6 +7,9 @@
 > it; only a maintainer may merge into `main`; an administrator grants the rest. Separately, it
 > fixes who may be named as the author of a change: the person asking, or an AI tool working for
 > them, never another person. Accepted on 2026-10-30 and not yet built.
+> As of 11 December 2026 it is built and still holds, with permissions later decisions added, except
+> for one step not yet built: closing the transition period after which a branch with no owner is no
+> longer open to everyone.
 
 ## Status
 
@@ -124,6 +127,26 @@ annotate:
 > upgrade needs, *record a branch as a workspace*, the branch's Owner. A workspace's request is opened
 > by its owner alone, a maintainer of every branch included. An administrator may unlink any
 > workspace and may not link one. The link check is not authority and comes after it: 403 before 409.
+
+> **Note (2026-12-11), from the review of 2026-12-08 (G6-05, G6-08, L-04):** the opening paragraph of
+> this Status says nothing is built; the notes after it record the build. Decision 3's "an agent acting
+> on its own owns its branch" and decision 4's row *Create a branch: any registered `User`* are out of
+> date since 2026-11-01: an agent's own credential creates no branch on a remote hub, refused 403
+> `forbidden` with `permission: "create"` by ADR-0067 decision 10 as built (its note of that day;
+> `authorization.ts`), so an agent creates a branch only acting for a person, who owns it. The schema's
+> documentation of `GrantRole` still repeats the old clause. And this record also annotates ADR-0059
+> decision 4, with decision 7's capability `armature/authorization`, which ADR-0059's Status records
+> (2026-10-30) and the list above leaves out.
+
+**Annotated by ADR-0072** (2026-11-20; noted 2026-12-11 after the review of 2026-12-08, G5-01 and
+G6-04): decision 9's warning at workspace creation is gone, with the clone of another's branch it was
+for. A workspace hub now links only one of its owner's own workspaces, and `{ existing }` is refused
+with 400 (ADR-0072 decision 4; `docs/api.md`); the remote still refuses at push what the owner may not
+write. The Consequence that a person who clones a branch they may not write is warned is out of date
+with it.
+
+**Annotates ADR-0027** (noted there 2026-12-11 after the review of 2026-12-08, G3-09): `Grant`, a concrete
+infrastructure class kept on `main`.
 
 ## Context
 
@@ -325,6 +348,10 @@ answers for, and not for another person, who never consented.
    > `warning: { code: "forbidden", message, holders }`, `holders` the branch's owner and
    > maintainers. A workspace hub also keeps each workspace to its owner (ADR-0065 decision 7,
    > note), which is a rule about whose work it holds, not authority over the graph.
+
+   > **Later change (2026-12-11), from the review of 2026-12-08 (G6-04):** the warning is gone since
+   > ADR-0072 was built on 2026-11-20: a workspace hub no longer copies a branch that is not its
+   > owner's own workspace (Status, "Annotated by ADR-0072"). The rest of this decision stands.
 
 ## Alternatives considered
 

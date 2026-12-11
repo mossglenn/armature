@@ -6,7 +6,11 @@
 > under the same identifier replaces the record, that reusing an identifier for a different type of
 > record is refused, and that tools never delete records but change their status instead. It still
 > holds and is implemented, except one consequence it recorded: protecting fields that an older client
-> cannot see from being lost when it replaces a record has not been built and remains open.
+> cannot see from being lost when it replaces a record has not been built and remains open. Since
+> December 2026 three later decision records, accepted and not yet built, change it: ADR-0084 closes
+> that open consequence, a record written by mistake can be removed through the hub's own process
+> (ADR-0085), and records for targets outside the design get identifiers computed from what they name
+> (ADR-0071).
 
 ## Status
 Accepted (2026-10-07). Resolves ADR-0016 decision 5 and the open question in ADR-0023.

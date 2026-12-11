@@ -30,6 +30,23 @@ resolved by ADR-0024. The "in full" wording in §Consequences and §Related belo
 notes there. Generalized by ADR-0033. The option constraints in decision 4 are enforced since
 Phase 3 (2026-10-08) as constraints 8 and 9.
 
+**Annotated by ADR-0030** (2026-10-20; noted 2026-12-11 after the review of 2026-12-08, G2-05, the
+note ADR-0030 says it made): a part may carry attachments instead of text, so constraint 9 now asks
+only that option text, where present, be unique within the item; that a part carries text or at
+least one attachment is constraint 19 (ADR-0030 decision 4). The later change under decision 4,
+"option text present and unique", is out of date. Item parts are no longer "the one exception" to
+references (above): `ExternalRef` and `Attachment` are embedded too (ADR-0030 decision 5, amending
+ADR-0002).
+
+> **Note (2026-12-11), from the review of 2026-12-08 (G2-06, G2-07):** two statements are qualified
+> by ADR-0033 as built. Decision 2's "no `@id`, no `@key`": every fragment class declares
+> `@key: Random`, and the store gives each part a nested `@id` that every replace regenerates
+> (ADR-0033 decision 1, check J4). The intent holds, since nothing may store that id and a part's
+> identity is its `fragmentId`. And §Consequences' "per-option change history ... for free": a diff
+> reports a changed option's fields, but list diffs are positional, so a reordering reads as many
+> changes (ADR-0033 §Consequences, check J3); the hub compares parts by `fragmentId` only for the
+> staleness read (ADR-0028 decision 7).
+
 ## Context
 
 The schema currently models an item's answer options as `Response` — a standalone primary artifact holding a back-reference to its parent (`Response.item → AssessmentItem`, ADR-0004), inheriting `ArmatureDocument` (ADR-0014), and — per ADR-0016 (Proposed) — in the process of having its key strategy reworked from a composite Hash key to `Random`, specifically to stop editing an option's text from changing that option's identity.

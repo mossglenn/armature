@@ -8,7 +8,9 @@
 > database's own credentials, and repairs by making new commits, each with an author and a reason,
 > never by rewriting history. Its first three tools are a check that reports every rule the data
 > currently breaks, a delete, and a replace that can be told to skip the hub's rules. It was
-> accepted and built on 22 October 2026.
+> accepted and built on 22 October 2026. It still holds, except that since 11 December 2026 a
+> decision not yet built gives the removal of a record made by mistake to the hub's own removal
+> process instead of the operator (Status).
 
 ## Status
 
@@ -108,6 +110,17 @@ The open items below remain open.
 **Annotated by ADR-0085** (2026-12-11, accepted, not yet built): a correction, a record placed or written by mistake, is no
 longer operator work. It is removed through the hub's removal process, with a dry run and its reason
 on the commit (ADR-0085 decision 5). The repairs the rules prevent stay here.
+
+**Annotated by ADR-0084** (2026-12-08; noted 2026-12-11 after the review of 2026-12-08): a schema
+change over kept data is operator work made in place by the store's migration operations, and only
+`main` is migrated (ADR-0084 decision 4 and its later change); the later change under Context says
+so.
+
+> **Note (2026-12-11), from the review of 2026-12-08 (G4-04):** two notes above say "not yet built".
+> ADR-0065's workspace hub was built from 2026-11-01; the notes of 2026-11-01 and 2026-11-02 record
+> its three modules that use the operator methods. ADR-0070's rule for `check` was built on
+> 2026-11-12: `requirement_without_branch` in `app/lib/operator/check.ts`, with a reporter that is
+> not an agent reported as constraint 24.
 
 ## Context
 

@@ -9,6 +9,9 @@
 > so every rule and every identity check runs there as for any other write. What makes history
 > shared stays on the remote: the workspace hub refuses to create branches, merge or register
 > people. Accepted on 2026-10-30 and not yet built; `docs/workspace-hub-plan.md` is the plan.
+> As of 11 December 2026 it is built (from 1 November 2026), runs inside the desktop program, and
+> still holds, with one change from ADR-0072: each workspace is linked to one computer, and its work
+> goes back as a merge request rather than a direct merge.
 
 ## Status
 
@@ -109,6 +112,21 @@ Each of those ADRs gets a dated note pointing here when this one is accepted.
 is replayed through the remote's removal route, which plans it again; an update writes a removal the
 remote's merge made in the same commit as what it changed; and the refusals of a deleted record in
 `workspace/push.ts` and `workspace/merged.ts` go (ADR-0085 decision 8).
+
+> **Note (2026-12-11), from the review of 2026-12-08 (G5-01, G5-05, G5-21, G6-17):** five statements
+> here are out of date. The opening paragraph of this Status says nothing is built; the notes after it
+> record the build, from 2026-11-01. The note of 2026-11-12 names a push's override trailer
+> `Armature-Check-Override`; ADR-0070 renamed it `Armature-Local-Check-Override` on 2026-11-15 (its
+> later change to decision 8), since the remote refuses the first name from every client, and the push
+> gate was built that night and released in the desktop program's 0.1.3. Decision 7's notes of
+> 2026-11-05 and 2026-11-07 say the keychain that keeps the pairing key is not built; the shell's
+> keychain was built on 2026-11-07 (ADR-0069, decision 4's note of that day). Decision 6's later change
+> of 2026-11-18 calls ADR-0072 Proposed and the change not built; both were built on 2026-11-20 (the
+> note of that day above). And the last Consequence, that nothing changes for a client that talks to
+> a remote hub directly, no longer holds since then: such a client's write to a workspace's branch is
+> 409 `held_elsewhere` or `not_linked`, and its merge into `main` outside a merge request is 409
+> `request_required` (ADR-0072 decisions 3 and 5; `docs/api.md`). Decision 4's warning has a note of its
+> own beneath it.
 
 ## Context
 
@@ -247,6 +265,12 @@ Three facts constrain the answer:
    > hub created is the owner's): `POST /workspace` answers the record with
    > `warning: { code: "forbidden", message, holders }`, from the owner's grants and the branch's,
    > judged by the remote's own rule; the workspace is made either way (`routes/workspace.ts`).
+
+   > **Later change (2026-12-11), from the review of 2026-12-08 (G5-01):** since ADR-0072 was built on
+   > 2026-11-20 there is no clone of a colleague's branch and no warning. A workspace hub links only one
+   > of its owner's own workspaces (`{ link }`), `{ existing }` is refused with 400, and a colleague's
+   > branch is read on the instance (ADR-0072 decision 4; `routes/workspace.ts`; `docs/api.md`). The
+   > remote still refuses at push what its owner may not write.
 
 5. **Push is replay through the remote's API.** Each local commit since the last push becomes one
    `POST /documents` on the remote, in order, with `If-Match` naming the remote commit the

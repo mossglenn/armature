@@ -16,6 +16,11 @@ note there).
 **Annotated by ADR-0077** (2026-12-11, accepted, not yet built): `ObjectiveRole` becomes `DeclarationRole`, with the same
 values (ADR-0077 decision 8).
 
+**Note (2026-12-11), from the review of 2026-12-08 (G1-12):** the count of fifteen, in the In brief
+and the later change of 2026-10-30, is out of date: the schema has twenty enums, adding `GrantRole`
+and `GrantStatus` (ADR-0068), `CheckLevel` (ADR-0070), and `WorkspaceStatus` and `MergeRequestStatus`
+(ADR-0072). The generated `docs/SCHEMA_APPENDIX.md` remains the current list.
+
 ## Context
 Controlled vocabularies appear throughout the schema: Bloom's taxonomy levels, objective lifecycle states, question formats, evidence collection methods, and others. These can be represented as inline string fields with no validation, or as defined enum types.
 

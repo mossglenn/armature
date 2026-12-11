@@ -17,6 +17,12 @@ is no longer carried by a live ADR. It is implemented by the invariants engine
 cite ADR-0006 for that principle (ADR-0014, ADR-0016, ADR-0017, ADR-0018, ADR-0019,
 ADR-0020, ADR-0022, ADR-0029) mean the principle, not this minimum-cardinality decision.
 
+**Note (2026-12-11), from the review of 2026-12-08 (G1-04, G1-21):** the later change of 2026-10-08
+under Note, that both fields carry `@min_cardinality: 1`, is out of date for `AssessmentItem.assesses`,
+which has had no minimum since ADR-0060 (2026-10-20; constraint 1 retired). `LearningActivity.targets`
+keeps its minimum (constraint 2) until the core release withdraws it (ADR-0076, accepted 2026-12-11,
+not yet built). The constraints in `.claude/CLAUDE.md` now run from 0 to 33.
+
 ## Context
 Two relationships in the diagram have mandatory minimum cardinality:
 - `AssessmentItem` must assess at least one `LearningObjective`

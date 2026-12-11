@@ -6,7 +6,8 @@
 > (the saved version of the design) the record refers to, filled in with the current version when a
 > client leaves it out and checked by Armature when a client supplies it. Accepted and built on
 > 2026-10-18 for datasets, metrics and findings; the future attestation record will carry the same
-> field.
+> field. It still holds, and the attestation record, built on 18 October 2026, carries the field too
+> (Status).
 
 ## Status
 
@@ -50,6 +51,16 @@ Hash-keyed subject's earlier identifier, so the hub computes it (ADR-0084, later
 **Annotated by ADR-0083** (2026-12-11, accepted, not yet built): a design issue's `asOf` binds its `subject` and `regarding`,
 not `addressedBy`, which names responses usually made later and which must exist in the state the
 write leaves (ADR-0083 decision 5). A `Diagnosis` carries no `asOf`.
+
+> **Note (2026-12-11), from the review of 2026-12-08 (L-03, G4-06, G4-19):** ADR-0031, called
+> planned and not yet written in the note of 2026-10-08 and under Open, was written and accepted on
+> 2026-10-20. Its export carries `asOf` as the stored commit id and resolves nothing inline; its
+> decision 4 says the values keep naming commits of the source deployment. That is where the first
+> Open question stands. The second has its answer in ADR-0058 decision 1, the same day: an
+> activity's outcome is a `LearningMetric` whose `subject` is the activity, and it carries `asOf`
+> like any metric. The seed reload "deferred to Phase 7's toolkit" was not done: the seed still
+> writes the store directly, and the finding in its first commit has no `asOf`
+> (`scripts/seed_data.js`).
 
 ## Context
 

@@ -8,7 +8,9 @@
 > on 2026-10-21, when the separate server it named as the goal was built (`app/server.ts`, the same
 > Hono application ADR-0054, an Architecture Decision Record or ADR, had made host-neutral) and
 > Next.js stopped hosting the API; the old unversioned addresses were removed on 2026-10-08 as
-> decision 3 planned.
+> decision 3 planned. Since 8 December 2026 a later decision record, accepted and not yet built,
+> changes decision 2: the prefix now marks a change to the interface's own conventions, and a
+> breaking change of shape is a dated revision marked as breaking (ADR-0084).
 
 ## Status
 
@@ -32,6 +34,12 @@ dated revision marked as breaking.
 
 **Annotated by ADR-0079** (2026-12-11, accepted, not yet built): the coverage routes it names become
 `GET /intelligence/coverage/:unitId` and `GET /intelligence/coverage` (ADR-0079 decision 8).
+
+**Annotated by ADR-0059** (2026-10-21, accepted and built that day; noted 2026-12-11 after the review
+of 2026-12-08, L-04, G3-20): it takes up the deferral in §Consequences with dated revisions and named
+capabilities declared on each request, and a discovery route; the later change there of 2026-10-20
+calls it Proposed. Also out of date: the note of ADR-0065 above says not yet built, and the workspace
+hub, decision 4's second host, was built on 2026-11-01 (ADR-0065's Status).
 
 ## Context
 

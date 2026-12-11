@@ -7,7 +7,10 @@
 > all `User` records live on the `main` branch, and the author of every change and the creator recorded
 > on every new record come from that identity, never from the request body. It still holds and is
 > implemented (2026-10-08); the OIDC resolver is named but not built, and because the header carries no
-> display name, new users are registered explicitly rather than on first sight.
+> display name, new users are registered explicitly rather than on first sight. Since 5 November 2026
+> the OIDC resolver is built: a person who signs in is known by their identity provider and their
+> identifier there together, and is registered on first sight only if the instance admits them; and
+> since 1 November only an administrator registers a person explicitly (ADR-0067 and ADR-0068).
 
 ## Status
 
@@ -40,6 +43,25 @@ and the hub writes `Armature-On-Behalf-Of` (ADR-0067 decision 3); an agent's own
 remote only through a workspace hub (decision 10).
 
 > **Note (2026-11-01):** built: registering a person needs an `Administrator`, an agent any person; `GET /users/me` returns the caller's grants; `Armature-Agent` names the agent acting for the credential's person, the author, with the person in the commit's trailer (ADR-0068 decisions 4 and 7; ADR-0067 decision 3, Status notes of 2026-11-01).
+
+**Amended by ADR-0067 and ADR-0068** (2026-10-30; noted 2026-12-11 after the review of 2026-12-08,
+G3-04 to G3-06, G3-17): the paragraph above calls them annotations, while their own Status and index
+rows say they amend this record, and each changed a rule here. Of ADR-0067: decision 7's "acting on
+someone's behalf is not modelled" is reversed (ADR-0067 decision 3, built 2026-11-01), and the `oidc`
+resolver of decision 1 was built on 2026-11-05 (`app/lib/api/oidc.ts`) with the later change of
+2026-10-30 to ADR-0067 decision 1. A person is matched by issuer and `sub` together, the issuer kept in
+`User.issuer`, so decision 2's one `User` per `externalId` holds per issuer; and first encounter
+(decision 3) registers only a token `ARMATURE_OIDC_ADMIT` admits, refusing anyone else with 403
+`not_registered`, a code decision 8 does not list. Of ADR-0068: registering a person is an
+administrator's act (decision 6 here; ADR-0068 decision 4, built 2026-11-01). Of the items §Consequences
+defers, the `oidc` resolver is built, delegation is ADR-0067 decision 3, and "a `kind` or role on
+`User`" is answered another way: roles are `Grant` records (ADR-0068 decision 2), and an agent is told
+by its `agent:` prefix (`GET /users?kind=agent`).
+
+> **Note (2026-12-11), from the review of 2026-12-08 (G3-25):** decision 5's last sentence, that a
+> relationship document with no `createdBy` needs no carried copy, is out of date since ADR-0028. An
+> `Attestation` names its attester in `attestedBy`, a key field, so a write of one off `main` carries
+> `main`'s copy of the attester as a write that sets `createdBy` does (`app/lib/api/write.ts`, step 3).
 
 ## Context
 

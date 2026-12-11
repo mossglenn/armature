@@ -9,6 +9,8 @@
 > It was proposed on 29 October 2026 and accepted on 2 November 2026, once platform check AI showed
 > that the store's identifiers can be computed; the interface and the test bed are built, the
 > folder itself is not.
+> As of 11 December 2026 the folder is built and is the only store a workspace hub uses: the second
+> decision was taken on 2 November 2026, and TerminusDB is kept for the shared hub alone.
 
 ## Status
 
@@ -56,6 +58,13 @@ ADR-0055 decision 1 and ADR-0065 decision 8 carry dated notes pointing here (202
 **Annotated by ADR-0077, ADR-0080 and ADR-0085** (2026-12-11, accepted, not yet built): the file store checks no reference, so
 the hub checks, on both stores, that the state a write or a removal leaves names no record the branch
 does not hold (ADR-0085 decision 8). The classes it names change in the breaking release of ADR-0080 decision 9. ADR-0076 decision 8, ADR-0077 decision 8 and ADR-0080 decision 9 hold the rename tables, and are the key to the older names used here.
+
+> **Note (2026-12-11), from the review of 2026-12-08 (G5-03, G5-07):** what Verification (the note of
+> 2026-11-03) and the fourth Consequence leave to the desktop program was settled there. The folder's
+> default is the program's local data folder on each system, outside synced directories, and a folder
+> a person chooses inside a synced directory the program recognizes is warned about, never refused:
+> option (a) as a warning (`docs/desktop-program-plan.md` §9, "The folder"; `app/lib/desktop/folder.ts`,
+> since 2026-11-07). Option (c), pinning the folder to the device, has no later word.
 
 ## Context
 

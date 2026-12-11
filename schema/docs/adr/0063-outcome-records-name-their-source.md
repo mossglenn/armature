@@ -18,6 +18,9 @@ ADR-0058, whose records this rule covers.
 (ADR-0079 decision 8), and a dataset's assessment sits in a unit (`Assessment.unit`, ADR-0080
 decision 4).
 
+It also annotates ADR-0030 (constraint 20's external source; the seed's references), noted there
+2026-12-11 after the review of 2026-12-08, G3-11.
+
 ## Context
 
 `LearningDataset.producedBy` and `LearningMetric.derivedFrom` have been optional since Phase 1
