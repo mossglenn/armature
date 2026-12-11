@@ -223,7 +223,8 @@
 //   BA. On a record shaped like DesignFinding. MoveClass of an enum a field is typed to is refused on
 //      12.0.7 (not_a_class_or_base_type) and dry_run reports success, as AY2 found for a class (BA1;
 //      FAIL is the pinned release's known state, PASS on a later one means the enum is renamed in one
-//      operation); MoveClassProperty renames a required string field with documents present (BA2). A
+//      operation; 12.1.0-rc7 commits it and leaves the stored values the old enum's IRIs, which also
+//      fails, terminusdb/terminusdb#2731); MoveClassProperty renames a required string field with documents present (BA2). A
 //      cast between enums, or from an enum to a string, loses every value, so on 12.0.7 the enum is
 //      renamed in four commits: a migration adding the new enum and an Optional field typed to it, a
 //      write copying each value, a migration deleting the old field, renaming the new one and deleting

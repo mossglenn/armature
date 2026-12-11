@@ -163,6 +163,12 @@ the enum is renamed by `MoveClass` in the release's one migration, and the four 
 > refused it and left the branch unchanged. BA2 to BA4 pass there. Until a release passes BA1, the
 > migration uses the four commits of BA3, and `MoveClass` of an enum is not used.
 
+> **Note (2026-12-11):** On 12.1.0-rc7 the field's type is renamed correctly. What is wrong is its
+> values: the migration reports no instance operations, and every stored value is still the old
+> enum's IRI, which a read returns in place of the value. No later write or schema check refuses that
+> state. Reported as terminusdb/terminusdb#2731 (`docs/development-plan.md` §9). A release passes
+> BA1 only when it rewrites the values or refuses the migration.
+
 ### 7. What a client must change
 
 - **Every client that writes or reads the record:** the class, enum and field names. CoQui (its findings
