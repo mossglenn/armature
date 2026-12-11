@@ -29,6 +29,12 @@ unchanged) and the text field `finding` becomes `issue`. What the record means, 
 fields and constraint 11 are unchanged. This record, and the other accepted records that name
 `DesignFinding`, keep the old names and are read through ADR-0086's rename table (decision 5).
 
+**Amended by ADR-0083** (2026-12-11, accepted, not yet built): the design issue gains `addressedBy`, an optional set of the
+design records made or changed in response (ADR-0083 decision 4); its subject and the meaning of
+`Addressed` are unchanged. Decision 3's "if a third case appears, revisit" is answered: a `Diagnosis`
+(ADR-0083) is that case, nearly alike in shape, and there is no shared parent, since one is about the
+design and the other about the world.
+
 ## Context
 
 Armature can record why an artifact is the way it is (`DesignNote`, ADR-0012). It cannot record that an artifact may be **wrong**.

@@ -12,10 +12,16 @@
 > link at all. A level may take on the level above's own target, or state nothing and be read
 > from below. A link is never required: a target with none reads as unanchored, which is not a fault.
 > Proposed on 7 December 2026 with ADR-0080, and revised twice that day, once the next and once on 11
-> December, after the core it depends on was accepted; no open question.
+> December, after the core it depends on was accepted. Accepted on 11 December 2026 with ADR-0071 and
+> ADR-0083; not yet built. No open question.
 > (ADR stands for Architecture Decision Record.)
 
 ## Status
+
+Accepted (2026-12-11, Amos), with ADR-0071 and ADR-0083, the records that follow the core release
+(ADR-0080 decision 9), after a readiness review against the accepted core that day, its fixes made
+while Proposed, the direction a read follows (decision 7) and its open question settled by Amos as
+recommended. Nothing is built. The paragraphs below record how it was proposed and revised.
 
 Proposed (2026-12-07), drafted at Amos's request with ADR-0080. It follows from a finding of that
 day's hand encodings: a real action map has a goal, six behaviors under it and eight practice
@@ -49,11 +55,11 @@ list of what acceptance changes is below.
 
 It depends on ADR-0071 (the record), ADR-0076 (alignment targets) and ADR-0077 (declarations),
 and is read with ADR-0080. ADR-0076, ADR-0077 and ADR-0080 were accepted on 2026-12-11 and are not
-built. This record is to be accepted with ADR-0071, the second of ADR-0080 decision 9's three steps, and
-built after the breaking release, which it changes nothing in: it is additive. The prerequisite record
+built. This record is accepted with ADR-0071, the second of ADR-0080 decision 9's three steps, on the same
+day as ADR-0083, the third, and built after the breaking release, which it changes nothing in: it is additive. The prerequisite record
 stays as it is, but for the field ADR-0076 renames and the two ends it widens to alignment targets.
 
-On acceptance it would annotate **ADR-0079** with a dated note: the condition in its Status is met, so
+Accepted, it annotates **ADR-0079** with a dated note of 2026-12-11: the condition in its Status is met, so
 the `anchored` relation's ties and decision 5 stand, and they apply once ADR-0071 and
 this record are built (until then `anchored` finds shared targets only); and decision 4's "an
 alignment joins it to one a unit above has taken on" means an `Active` alignment whose subject is the

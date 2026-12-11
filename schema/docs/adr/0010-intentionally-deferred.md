@@ -19,6 +19,12 @@ overtaken by ADR-0022 and ADR-0033 (noted 2026-10-08).
 until the use case is concrete", are decided in `docs/knowledge-components-plan.md`, and a class of
 their own is one possible answer (ADR-0082 decision 6).
 
+**Annotated by ADR-0071** (2026-12-11, accepted, not yet built): the section "xAPI, LTI, and QTI integration points" leaves
+interoperability with outside standards to the API, and that stands for formats and launch. A design's
+claim that one of its targets relates to an item of a standards framework is design data, with records
+of its own: `ExternalTarget` for the item and `TargetAlignment` for the claim (ADR-0071 decisions 1
+and 12).
+
 ## Context
 Several features were identified as potentially valuable but excluded from the initial schema to keep the design focused and the implementation scope manageable for the demo phase.
 

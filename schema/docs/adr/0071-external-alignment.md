@@ -15,13 +15,19 @@
 > targets, in any course, relate to a given standard. The framework itself is never copied into
 > the graph: by default only identifiers and fingerprints are stored, and statement text only
 > where the framework's license allows. Proposed on 12 November 2026, and revised twice on 7
-> December, once on 8 December and twice on 11 December 2026 while still proposed; nothing is built.
+> December, once on 8 December and twice on 11 December 2026 while still proposed. Accepted on 11
+> December 2026 with ADR-0081 and ADR-0083; not yet built.
 
 ## Status
 
+Accepted (2026-12-11, Amos), with ADR-0081 and ADR-0083, the records that follow the core release
+(ADR-0080 decision 9), after a readiness review against the accepted core that day, its fixes made
+while Proposed and decisions 7 and 13 settled by Amos as recommended. Nothing is built: no schema
+change, route or client revision has been made. The paragraphs below record how it was proposed and
+revised.
+
 Proposed (2026-11-12, drafted from `docs/crosswalk-plan.md`); revised twice on 2026-12-07, once
-on 2026-12-08 and twice on 2026-12-11 while still Proposed (the five revision notes below). Not accepted
-and not built. The platform checks it rests on, AR and AS, were run on 2026-12-09 and pass (Verification).
+on 2026-12-08 and twice on 2026-12-11 while still Proposed (the five revision notes below). The platform checks it rests on, AR and AS, were run on 2026-12-09 and pass (Verification).
 
 It takes up candidate ADR-0042 (`docs/research/adr-candidates.md`, "Local structure and external
 alignment as separate classes") at a new number, and departs from it in one respect. Adopted: structure
@@ -30,9 +36,9 @@ mappings carry a graded strength. Departed from: a claim that one held target se
 is the same class as a claim about an outside one (decision 13). The reason is under Alternatives.
 
 It depends on ADR-0076, whose class types its fields. ADR-0076 was accepted on 2026-12-11 with the rest
-of the breaking release, which is not built. This record is to be accepted with ADR-0081, the second of ADR-0080
-decision 9's three steps, and built after that release. It is additive. It changes the
-schema, adding two classes and two enums, so on acceptance it is
+of the breaking release, which is not built. This record is accepted with ADR-0081, the second of ADR-0080
+decision 9's three steps, on the same day as ADR-0083, the third, and built after that release. It is additive. It changes the
+schema, adding two classes and two enums, so when built it is
 implemented with `schema.json`, the generated types and the appendix in one commit (CLAUDE.md,
 "After schema changes"), after the platform checks under Verification have run.
 
@@ -99,12 +105,12 @@ implemented with `schema.json`, the generated types and the appendix in one comm
 > and the list of notes on acceptance is corrected (ADR-0010's section, ADR-0027's half already written,
 > ADR-0028's two items answered, ADR-0030's deferred enum overtaken).
 
-On acceptance it would amend **ADR-0016** (decisions 2 and 4) and **ADR-0024** (decisions 1, 2 and 6): a
+Accepted, it amends **ADR-0016** (decisions 2 and 4) and **ADR-0024** (decisions 1, 2 and 6): a
 key may include a scalar that identifies the thing and does not change, and one artifact is keyed that
 way (decision 12). Three built classes already have such keys (`Attestation`, `Grant`,
 `CheckRequirement`), and only ADR-0028 argued its own; the note on ADR-0016 covers them.
 
-It would annotate, with dated notes:
+It annotates, each with a dated note of 2026-12-11:
 
 - **ADR-0025** decision 5: a merge sets aside one more field when both sides made the same record
   (decision 12).
@@ -678,16 +684,15 @@ head, in canonical form with every `@id` dropped) to the store's reads. What eac
 ## Related
 
 - ADR-0002, ADR-0003, ADR-0004 — references and junctions; an alignment is a junction between targets
-- ADR-0010 — `rationale` and `gloss` as text; annotated on acceptance
-- ADR-0016 — keys; amended on acceptance
+- ADR-0010 — `rationale` and `gloss` as text; annotated
+- ADR-0016 — keys; amended
 - ADR-0021 — the alignment read takes no filter by person
-- ADR-0024 — identifiers and replace (its "status instead of delete" amended by ADR-0085); amended on
-  acceptance
-- ADR-0025 — merges, and a record both sides made; annotated on acceptance
-- ADR-0027 — a `relationship` class; annotated on acceptance
-- ADR-0028 — the verdicts on an alignment; annotated on acceptance
-- ADR-0030 — `ExternalRef` and `Attachment`; its open items answered here; annotated on acceptance
-- ADR-0031 — export slices and profiles; annotated on acceptance
+- ADR-0024 — identifiers and replace (its "status instead of delete" amended by ADR-0085); amended
+- ADR-0025 — merges, and a record both sides made; annotated
+- ADR-0027 — a `relationship` class; annotated
+- ADR-0028 — the verdicts on an alignment; annotated
+- ADR-0030 — `ExternalRef` and `Attachment`; its open items answered here; annotated
+- ADR-0031 — export slices and profiles; annotated
 - ADR-0057 — `asOf`, which lets a client compare the subject at a verdict's commit
 - ADR-0066 — the file-backed store's Hash ids (check AS1)
 - ADR-0070 — a required check over alignments is a plugin's verdict, not hub logic

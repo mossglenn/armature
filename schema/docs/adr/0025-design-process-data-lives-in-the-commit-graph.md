@@ -101,6 +101,11 @@ removals: a record written on one side that names a record removed on the other 
 until 12.1.0 is pinned, so is a record removed on one side and changed on the other (ADR-0085
 decision 7).
 
+**Annotated by ADR-0071** (2026-12-11, accepted, not yet built): under decision 5 and its note of 2026-12-01, a merge also sets
+`retrievedAt` aside when both sides made the same `ExternalTarget`, as it does `createdBy` and `asOf`,
+and keeps the target branch's copy. Any other difference is a conflict, and two copies that carry an
+`ExternalRef` or an `Attachment` still stop the merge (ADR-0071 decision 12).
+
 ## Context
 
 The position paper's third principle (plan §1 P3) promises version control modeled on Git:

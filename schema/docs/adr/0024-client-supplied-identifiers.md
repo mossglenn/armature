@@ -34,6 +34,12 @@ person's request and with a reason on the removal commit (ADR-0085 decisions 1 a
 never deletes on a plugin's behalf otherwise. `ModuleObjective`, named in its lists, becomes
 `Declaration` (ADR-0077).
 
+**Amended by ADR-0071** (2026-12-11, accepted, not yet built): decisions 1, 2 and 6 have one exception, argued in ADR-0071
+decision 12. `ExternalTarget`, an artifact, is keyed by a Hash over `framework` and `identifier`, not
+`Random` (decision 1); a client does not supply its `@id`, and can compute it by check AI's formula
+(decision 2); and the two fields in its key identify the outside item and never change, so decision 6
+holds (read with ADR-0016's note of the same date).
+
 ## Context
 
 Two identifier conventions have coexisted since the first seed: the seed script supplies readable

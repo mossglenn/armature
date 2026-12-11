@@ -1536,7 +1536,7 @@ See `schema/docs/adr/README.md` for the full index with one-line summaries. In b
 | 0065–0068 | Proposed on 28 and 29 October 2026; 0065, 0067 and 0068 accepted on 30 October, 0066 on 2 November: the workspace hub (0065; creating, cloning, pushing, updating from `main` and merging into `main` built 1 November 2026, removing a workspace 7 November), its store as a folder of files (0066; built 2 November), authentication (0067; the `Host` and `Origin` checks built 30 October, agents acting for people 1 November, the signed-token resolver 5 November) and authorization (0068; built 1 November); Sections 15.5 and 24.5 |
 | 0069 | Accepted 5 November 2026: the desktop app, a small shell over the workspace hub running on the person's machine; released 11 November (Section 24.5) |
 | 0070 | Accepted 12 November 2026 and built on the hub's side by 15 November, with the desktop app's pages for it the same night, released in the app's version 0.1.3 on 16 November: checks, by which an outside tool's verdict can be required before a merge or a push (Section 14.10) |
-| 0071 | Proposed 12 November 2026, awaiting review: alignment with outside frameworks (`docs/crosswalk-plan.md`) |
+| 0071 | Proposed 12 November 2026, revised in December and accepted 11 December 2026, not built: alignment with outside frameworks and between a design's own targets (`docs/crosswalk-plan.md`) |
 | 0072 | Accepted 19 November 2026 and built 20 November: workspaces linked to one computer, and merge requests (Section 24.5) |
 | 0073 | Accepted 18 November 2026 and built 19 November: a shared vocabulary in the toolkit, `@armature/vocabulary` (Section 24.4) |
 

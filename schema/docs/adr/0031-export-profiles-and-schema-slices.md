@@ -62,6 +62,10 @@ anticipated; ADR-0021 carries a dated note. Verified by `scripts/platform_checks
 export of a ref before its removal and not after, and the removal and its reason are reached through
 history, which no export carries (ADR-0085 decision 10).
 
+**Annotated by ADR-0071** (2026-12-11, accepted, not yet built): `ExternalTarget` and `TargetAlignment` are in `full` through
+`DesignRecord`, and the build adds them to `outcomes-loop`. An outside target's statement text is in
+an export only where the writing tool stored it (ADR-0071 decisions 3 and 8).
+
 ## Context
 
 The position paper's §5 and §6 (plan principles P7 and P8) want learning scientists to adopt

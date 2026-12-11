@@ -10,9 +10,16 @@
 > design issue the same optional link to the records made or changed in response, so that "what
 > was built to answer this?" can be asked of either. Proposed and additive: one class, one list of
 > states and one field. Six questions were settled on 9 December; one is open: whether a misconception is a diagnosis.
+> Accepted on 11 December 2026 with ADR-0071 and ADR-0081; not yet built.
 > (ADR stands for Architecture Decision Record.)
 
 ## Status
+
+Accepted (2026-12-11, Amos), with ADR-0071 and ADR-0081, the records that follow the core release
+(ADR-0080 decision 9), after a readiness review against the accepted core that day, its fixes made
+while Proposed, its condition of acceptance found met and two questions the review raised settled by
+Amos as recommended. Nothing is built: no schema change, route or client revision has been made. Its
+open question stays open. The paragraphs below record how it was proposed and revised.
 
 Proposed (2026-12-07), drafted with ADR-0082 after Amos settled both choices in conversation
 that day. No schema change, route or client revision has been made; nothing is built on it. The
@@ -93,18 +100,19 @@ diagnosis (Alternatives).
 
 It adds one class, one enumeration and one optional field on an existing class, and changes no existing
 class or field, so it is additive, and nothing waits on it. It is built after the breaking release of ADR-0080
-decision 9. On acceptance it would:
+decision 9. Accepted, it (each a dated note of 2026-12-11 on the record named, unless marked for the
+build):
 
-- amend ADR-0020: a field, `addressedBy`, is added to the design issue. Its subject and the meaning of
+- amends ADR-0020: a field, `addressedBy`, is added to the design issue. Its subject and the meaning of
   `Addressed` stay as ADR-0020 has them, since a diagnosis is no longer written as one. Its decision 3's
   "if a third case appears, revisit" is answered: the diagnosis is that case, and there is no shared
   parent (Alternatives);
-- annotate ADR-0057: `asOf` binds a design issue's subject and not its response (decision 5).
+- annotates ADR-0057: `asOf` binds a design issue's subject and not its response (decision 5).
   Constraint 13's text changes when built;
-- reword `Need`'s documentation in the schema, on top of the text ADR-0082 decision 11 gives it:
+- rewords, when built, `Need`'s documentation in the schema, on top of the text ADR-0082 decision 11 gives it:
   `rationale` says why the evidence shows the gap, and a diagnosis of the gap, where one is made, is a
   `Diagnosis`. No accepted record is changed by that;
-- annotate ADR-0086, whose Context still names "ADR-0083's wider design-evidence record, if it is
+- annotates ADR-0086, whose Context still names "ADR-0083's wider design-evidence record, if it is
   chosen": it was not, and a diagnosis is a class of its own.
 
 ## Context
@@ -458,9 +466,9 @@ already is (ADR-0017), and a class with a `Random` key, an enum and sets of refe
 - ADR-0003, ADR-0004 — a set or a relationship record, and which end names the other
 - ADR-0010 — text first, a term beside it when use shows the need
 - ADR-0017 — `DesignRecord`, the type of `subject` and of `addressedBy`
-- ADR-0020 — the design issue; amended on acceptance
+- ADR-0020 — the design issue; amended
 - ADR-0025 — a commit's message as the reason for a change
-- ADR-0057 — `asOf` on design issues; annotated on acceptance
+- ADR-0057 — `asOf` on design issues; annotated
 - ADR-0076, ADR-0082 — alignment targets, why a diagnosis is not one, and the misconception
 - ADR-0077 — a target met without training is not delegated
 - ADR-0085 — a removal names the design issue that led to it, and a removed record leaves `addressedBy`

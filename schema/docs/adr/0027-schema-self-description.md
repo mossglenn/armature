@@ -22,6 +22,9 @@ graph at a ref in the reloadable form, the commit in `ETag`.
 `ExternalTarget` included, are in the `artifact` category (ADR-0076 decision 1 and its open question
 1, closed).
 
+**Annotated by ADR-0071** (2026-12-11, accepted, not yet built): `TargetAlignment` is one more class in the `relationship`
+category (ADR-0071 decision 1). `ExternalTarget`'s category is in ADR-0076's note above.
+
 ## Context
 
 Armature distinguished artifacts from relationships, but the distinction lived in two hand-maintained

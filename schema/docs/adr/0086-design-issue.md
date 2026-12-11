@@ -40,6 +40,10 @@ The other accepted records that name `DesignFinding` (ADR-0008, ADR-0010, ADR-00
 ADR-0023, ADR-0028 and ADR-0057) are not annotated one by one: they are read through the rename table,
 and the index says so on ADR-0020's row.
 
+**Annotated by ADR-0083** (2026-12-11, accepted, not yet built): "ADR-0083's wider design-evidence record, if it is chosen"
+(Context) was not chosen. A diagnosis is a class of its own, `Diagnosis`, with its text in a field of
+the same name.
+
 ## Context
 
 ### What the check showed
