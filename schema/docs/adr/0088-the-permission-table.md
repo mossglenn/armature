@@ -6,13 +6,19 @@
 > eight more in dated additions spread over four records, and a few older sentences no longer match
 > what the instance does. This record makes no new decision. It gathers every rule in force into
 > one table, taken from the records and checked against the hub's code and tests, and lists each
-> place where an older record says something else, for Amos to settle when he accepts it. It also
+> place where an older record says something else, each settled when Amos accepted it. It also
 > says what the desktop app's own hub checks instead, which is much less, since it holds one
-> person's work. Proposed on 11 December 2026. Accepted, it holds at once, since everything in it
-> is built, except one step: ending the transition period in which a branch nobody owns is open to
+> person's work. Accepted on 11 December 2026; it holds, since everything in it is built, one small
+> gap in the code fixed that day, except one step: ending the transition period in which a branch nobody owns is open to
 > every registered person. (ADR stands for Architecture Decision Record.)
 
 ## Status
+
+Accepted (2026-12-11, Amos, with ADR-0088 and ADR-0089, after reading the three records' lists of
+where the records and the code differed): items 1 to 7, 9 and 10 settled as
+built; item 8 (G6-16) decided as recommended, a maintainer of every branch only, to be built with
+the window's close; item 11, a gap in the code, fixed the same day. The dated notes it promised are
+on ADR-0067, ADR-0068, ADR-0070 and ADR-0072 (2026-12-11).
 
 Proposed (2026-12-11), drafted at Amos's request after the review of 2026-12-08 (step 6, pattern 1;
 findings G6-10, G6-05, G6-08). No schema change, route or client revision: it restates rules
@@ -189,7 +195,10 @@ decision 1's note) and checks these instead:
    The build note (0068:41-43): "an `Administrator` holding nothing else does not write, merge or
    delete, as the table says". Nothing is built, so there is no "as built". Recommendation: the
    build note's rule, a maintainer of every branch only, so the Administrator role stays one of
-   giving roles (note 5); Amos decides on acceptance or when the close is built.
+   giving roles (note 5); Amos decides on acceptance or when the close is built. **Decided
+   (2026-12-11, Amos), as recommended:** once the window closes, a branch with no owner is written,
+   merged and deleted only by a maintainer of every branch; an Administrator gives themselves that
+   role first, a commit on record. Not built.
 9. **A workspace is written by its owner.** ADR-0072 decision 1 (0072:214-216): "only its owner writes
    it". Built: authority over its branch is the *write* row, so maintainers of it or of every branch
    have it; the link (409 `held_elsewhere`) and the workspace hub's owner rule (§3, 4) keep the
@@ -202,6 +211,9 @@ decision 1's note) and checks these instead:
     `resolveUser(c).id`, the agent's under `Armature-Agent`), so the person's own `User` is carried
     only if a record names them. The later change of 2026-11-05 says "the caller"; this record takes
     that to be the person whose authority applies (note 1). Untested; to be confirmed and fixed.
+    **Confirmed and fixed (2026-12-11):** the export keeps the caller and the person whose authority
+    applies (`routes/export.ts`, `principalOf`); `oidc.test.ts` "exports pseudonymously by default
+    and keeps the full profile for an administrator" asks it, and failed before the fix.
 
 ## Alternatives considered
 
@@ -265,8 +277,8 @@ relied on: every rule here is the hub's.
 - Who may do what on a remote hub is one table, with the code that enforces each row named. A later
   change to it would be a dated note here, as on any record. On acceptance ADR-0067, ADR-0068,
   ADR-0070 and ADR-0072 gain the notes the Status lists.
-- Items 1 to 7, 9 and 10 make no change to the code. Item 8 waits for the window's close. Item 11
-  may be a small fix to `routes/export.ts` with a test; `schema.json`'s `GrantRole` comment is
+- Items 1 to 7, 9 and 10 make no change to the code. Item 8 is decided and waits to be built with the window's
+  close. Item 11 was fixed on acceptance in `routes/export.ts`, with a test; `schema.json`'s `GrantRole` comment is
   corrected at the next schema change (item 1).
 - `docs/api.md`'s Authorization paragraph still says a workspace hub warns at creation, removed with
   ADR-0072; that belongs to the documents' annotation pass, not this record.
