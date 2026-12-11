@@ -525,6 +525,13 @@ describe("the reads kept for maintainers of main and administrators under oidc (
     expect(quiet.status).toBe(201);
     const again = await json(await as(sam, 'GET', '/export?profile=full'));
     expect(users(again.body)).not.toContain(`quiet-${stamp}`);
+    // Through an agent acting for them, the export is still the person's, so their own record comes with it (ADR-0088 item 11).
+    const newcomer = await person(`sub-newcomer-${stamp}`, 'newcomer@example.edu');
+    expect((await as(newcomer, 'GET', '/users/me')).status).toBe(200);
+    const throughAgent = await json(await as(newcomer, 'GET', '/export?profile=full', undefined, { 'Armature-Agent': `agent:${VIEWER_CLIENT}` }));
+    expect(throughAgent.status).toBe(200);
+    expect(throughAgent.body.armature).toMatchObject({ profile: 'full', users: 'referenced' });
+    expect(users(throughAgent.body)).toContain(`sub-newcomer-${stamp}`);
     const institutional = await as(sam, 'GET', '/export?profile=institutional');
     expect(institutional.status).toBe(200);
     const full = await json(await as(await token({ sub: ADMIN_SUB, name: 'Pat Admin' }), 'GET', '/export?profile=full'));
