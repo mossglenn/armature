@@ -434,7 +434,9 @@ export async function mergeBranches(c: Context, who: ResolvedUser, opts: MergeOp
   }
   const verdicts = (): CheckVerdict[] => verdictsOf(required, runsOf(c), sourceHead.id, overrides);
   // Step 1: a verdict on the source's head is a verdict on what lands only when the source holds the target's design.
-  const gated = required.some((r) => r.level !== 'Advisory' && !overrides.has(String(r.check)));
+  // Only an override the merge uses, one whose check has not passed, spares its requirement this step; one named
+  // for a check that passed is not used, so that pass must be on what lands (ADR-0070 note (d); ADR-0089 item 5).
+  const gated = verdicts().some((v) => v.level === 'Required' && !v.overridden);
   const bringInFirst = gated && base !== targetHead.id && (await designMoved(target, base, targetHead.id));
   if (bringInFirst && !dryRun) {
     throw new ApiError(409, 'bring_in_first', `${targetName} has commits ${sourceName} does not hold, and this merge has required checks; merge ${targetName} into ${sourceName}, let the checks run on the result, then merge`, {
