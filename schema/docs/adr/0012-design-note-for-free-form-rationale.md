@@ -5,7 +5,8 @@
 > that can be attached to one or more records anywhere in the graph, with an optional category. It
 > still holds. What a note may be attached to was tightened twice: first to any named artifact
 > (ADR-0014), then to any design record, artifact or relationship, but never a user account
-> (ADR-0017). (ADR stands for Architecture Decision Record.)
+> (ADR-0017). Since 18 October 2026 a note can also point at one part of a question, such as a
+> single answer option (ADR-0028; noted 2026-12-11). (ADR stands for Architecture Decision Record.)
 
 ## Status
 Accepted

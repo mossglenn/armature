@@ -7,7 +7,9 @@
 > generic kind carrying free-form JSON (JavaScript Object Notation) data is to be added when the first
 > non-text question type arrives. It still holds; the typed shape is implemented, while the generic kind
 > is not yet built and the two Architecture Decision Records (ADRs) it looks ahead to, ADR-0030 and
-> ADR-0034, are planned but not yet written.
+> ADR-0034, are planned but not yet written. Since 20 October 2026 the first of the two, ADR-0030, is
+> written and built, so a part may be a picture or another file instead of text; ADR-0034 is still
+> unwritten.
 
 ## Status
 Accepted (2026-10-07) for the shape: abstract `Fragment` subdocument, `TextFragment` and
@@ -23,6 +25,13 @@ invariants listed in §Consequences are enforced since Phase 3 as constraints 8 
 **Note 2026-10-20:** ADR-0030 is written and built: `Fragment.text` is `Optional`, every fragment
 may carry `attachments`, and constraint 19 requires text or at least one attachment. ADR-0034 is
 still reserved.
+
+> **Note (2026-12-11), from the review of 2026-12-08 (G3-19, G3-26):** besides the In brief, two
+> statements are out of date. Item parts are no longer "the one exception" to references (above):
+> ADR-0030 decision 5 made `ExternalRef` and `Attachment` embedded too, amending ADR-0002. And
+> §Consequences' "fragment-aware diffing stays in the plugin": since ADR-0028 the hub compares two
+> states of a part, found by its `fragmentId`, for the staleness read and constraint 16 (ADR-0028
+> decision 7; `app/lib/api/fragments.ts`); the store's diff of an item is still positional.
 
 ## Context
 

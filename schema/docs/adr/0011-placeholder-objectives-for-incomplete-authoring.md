@@ -3,7 +3,10 @@
 > **In brief.** A prerequisite record connects a learning objective to the objective that must come
 > before it. This decision said both ends must always be real objectives: if the earlier objective
 > has not been written yet, create a draft placeholder objective first, and if even that is too
-> early, write a free-form design note instead. It still holds as written.
+> early, write a free-form design note instead. It still holds as written. A change accepted on
+> 11 December 2026 and not yet built lets either end be any kind of learning target, not only an
+> objective; for objectives the rule here is unchanged (ADR-0076, an Architecture Decision Record;
+> noted 2026-12-11).
 
 ## Status
 Accepted

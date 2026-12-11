@@ -106,6 +106,27 @@ decision 7).
 and keeps the target branch's copy. Any other difference is a conflict, and two copies that carry an
 `ExternalRef` or an `Attachment` still stop the merge (ADR-0071 decision 12).
 
+**Annotated by ADR-0070** (2026-11-12, built on the hub's side 2026-11-15; noted 2026-12-11 after the
+review of 2026-12-08, G2-10, G2-11): the note of 2026-11-12 above calls it not yet built. The merge
+gate and its trailers were built on 2026-11-15 (`app/lib/api/routes/branches.ts`), so a merge that a
+`CheckRequirement` applies to is gated today. ADR-0070's event feed (its decision 2, built the same
+day) is the change feed §Consequences defers as candidate 0046, though ADR-0070 does not name the
+candidate: `GET /api/v1/events`, pulled by long-poll, its cursor the head of each branch, its first
+consumers the plugins that post check runs. An event names commits and branches, never documents; the
+rest of the candidate, entries per document (upserts, status-change tombstones, identity remaps), is
+not built.
+
+> **Note (2026-12-11), from the review of 2026-12-08 (G2-03, G2-12):** two statements are out of
+> date. The note of 2026-10-22 lists four scratch prefixes; ADR-0062 added a fifth, `operator-`, the
+> transient branch of a repair (`SCRATCH_PREFIXES` in `app/lib/operator/repair.ts`). And decision 4's
+> "branch names ... carry no hub meaning", repeated in the note of 2026-10-30: four later rules read a
+> branch's name. The operator deletes only a scratch name (ADR-0062); a workspace's branch is created
+> as `<handle>_<name>` (ADR-0065 decision 2, note of 2026-11-01); the pseudonymous and institutional
+> export profiles rewrite a name that begins with a person's handle (ADR-0031, notes of 2026-11-01 to
+> 2026-11-16); and a `CheckRequirement`'s `fromPrefix` binds merges by the beginning of the source's
+> name (ADR-0070 decision 5). Who owns a branch still comes from its `Owner` grant, never from its name
+> (ADR-0068 decision 3).
+
 ## Context
 
 The position paper's third principle (plan §1 P3) promises version control modeled on Git:

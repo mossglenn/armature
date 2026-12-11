@@ -38,6 +38,11 @@ the coverage read by unit (ADR-0079 decision 8), and decision 1 names `ModuleObj
 `Declaration` (ADR-0077). **The rule is unchanged and governs the new read:** coverage is computed on
 read and never stored.
 
+**Annotated by ADR-0084** (2026-12-08; noted 2026-12-11 after the review of 2026-12-08): decision 2's
+"any past commit" has a limit once ADR-0084 is built. A computed read at a commit from before a
+breaking revision is refused, 422 `ref_predates_revision` (ADR-0084 decision 5); the later change
+under decision 2 says so.
+
 ## Context
 
 ADR-0007 (2026, before the version-control model) made `coverageStatus` a field on

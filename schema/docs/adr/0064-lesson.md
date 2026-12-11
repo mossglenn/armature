@@ -4,8 +4,9 @@
 > activities. It was called `ActivityGroup`, a name that describes its shape; it is now
 > `Lesson`, the name instructional designers give the thing: what a module schedules, as it
 > schedules an assessment, which is an ordered set of items. Nothing about the record changes
-> except its name and the names of the two link records around it. (ADR stands for
-> Architecture Decision Record.)
+> except its name and the names of the two link records around it. A later decision, accepted on
+> 11 December 2026 and not yet built, replaces this rename: lessons, modules and courses become one
+> kind of record, a unit (Status). (ADR stands for Architecture Decision Record.)
 
 ## Status
 
@@ -26,6 +27,13 @@ replaced. `Lesson` becomes `Unit`, `LessonActivityLink` becomes `UnitActivityLin
 withdrawn; the module-content read becomes the content read by unit (ADR-0080 decisions 6 and 10).
 Decision 6 stays binding: an assessment is not content in ADR-0005's sense, and coverage and formative
 use are untouched. The coverage read it names is the read by unit (ADR-0079).
+
+**Annotates ADR-0061** (noted 2026-12-11 after the review of 2026-12-08, G4-03): the member link
+ADR-0061 names, `ActivityGroupMember`, is `LessonActivityLink` (decision 2), and its group is a
+`Lesson`.
+
+**Annotates ADR-0010, ADR-0014, ADR-0016 and ADR-0017** (noted on them 2026-12-11 after the review of 2026-12-08, G1-08):
+the old class names in their lists, tables and diagram.
 
 ## Context
 

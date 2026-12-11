@@ -137,6 +137,19 @@ It annotates, each by a note of 2026-11-19:
 - **ADR-0025 decision 2**: one more hub-written trailer, `Armature-Merge-Request`.
 - **ADR-0070 decision 6**: the merge gate runs when a request is merged, as on any merge.
 
+> **Note (2026-12-11), from the review of 2026-12-08 (G5-01, G5-06, G6-03, G6-07, G6-33):** building
+> this record changed five places the list above leaves out, each now noted there: ADR-0065 decision 4
+> and ADR-0068 decision 9, whose warning at workspace creation went with the clone of another's branch
+> (decision 4); ADR-0067 decision 6, whose hub-written trailers gain `Armature-Merge-Request`; ADR-0069,
+> the program, which gains linking, unlinking and merge requests in place of delivery (decision 7); and
+> ADR-0070 decision 8, whose verdicts and overrides now travel with the merge request, not deliver.
+> The note of 2026-11-20 says no version of the app carries this yet: it was released as Armature
+> Desktop 0.2.0 that evening (`desktop-v0.2.0`), after the Raspberry Pi's instance was updated to the
+> revision with its schema loaded first (`docs/desktop-program-plan.md` §14 step 5; ADR-0069, Status).
+
+**Annotates ADR-0027 and ADR-0031** (noted on both 2026-12-11 after the review of 2026-12-08, G3-09 and G3-03):
+`Workspace` and `MergeRequest` are in the `infrastructure` category, and in no export slice.
+
 ## Context
 
 **A workspace is two things in two places.** ADR-0065 made a workspace a branch on the remote,

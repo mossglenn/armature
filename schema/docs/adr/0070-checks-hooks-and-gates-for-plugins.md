@@ -9,6 +9,9 @@
 > gives a reason, and the merge commit records what was required, what passed and who overrode
 > what. The same pieces run on a person's own machine, where the gate is the push. Accepted on
 > 12 November 2026; nothing is built.
+> As of 11 December 2026 it is built, on the shared hub and in the desktop program, and still holds;
+> since 20 November 2026 work leaves a person's machine through a merge request, which the merge route
+> checks like any other merge.
 
 ## Status
 
@@ -299,6 +302,22 @@ the hub". It does not touch item 18's first half, the path read.
 >
 > **Note (2026-11-30, released):** the core's wake after it writes `checks.json` is in
 > `desktop-v0.2.1`, which needs no instance update (`docs/desktop-program-plan.md` §14 step 5).
+
+> **Note (2026-12-11), from the review of 2026-12-08 (G6-03, G6-08, G6-15):** decision 8, and the notes
+> of 2026-11-15 on the hub's side and the program's, send the remote's verdicts and a person's
+> overrides through deliver and its dry run, which ADR-0072 replaced on 2026-11-20 with the workspace's
+> merge request into its parent. As built since then, the remote's verdicts on a workspace's work are
+> the request's health, `checks` from the merge gate on every read (ADR-0072 decision 5); overrides go
+> with merging the request (`POST /workspace/:name/merge-request/merge` on the workspace hub, the
+> remote's `POST /merge-requests/:id/merge`; `workspace/requests.ts`); and the remote's requirements are
+> mirrored again before a push and before a request is opened or merged (`mirrorMain`). Decision 6's
+> step 1 calls `bring_in_first` the code a workspace hub's deliver answers; it is now the remote merge
+> gate's alone. And decision 2's feed is the cursor-based change feed ADR-0025's Consequences deferred as
+> candidate ADR-0046, "when a second consumer of `changes?since=` appears", without that candidate's
+> tombstones, identity remaps or reads by time; neither record said so.
+
+**Annotates ADR-0027** (noted there 2026-12-11 after the review of 2026-12-08, G3-09): `CheckRequirement` in the
+`infrastructure` category. The note on ADR-0025 of the same day records the change feed above.
 
 ## Context
 

@@ -27,6 +27,15 @@ between `ArmatureDocument` and `LearningObjective` (ADR-0076 decision 1), and th
 lists change in the breaking release of ADR-0080 decision 9: `Course`, `Module` and `Lesson` become `Unit`, and `ModuleObjective` becomes
 `Declaration`. ADR-0076 decision 8, ADR-0077 decision 8 and ADR-0080 decision 9 hold the rename tables, and are the key to the older names used here.
 
+**Annotated by ADR-0030 and ADR-0064** (2026-10-20 and 2026-10-22; noted 2026-12-11 after the review of
+2026-12-08, G1-20 and G1-08): `ArmatureDocument` carries five fields: `label`, `description`,
+`createdBy` (ADR-0015), and the optional sets `externalRefs` and `attachments` (ADR-0030 decision 1).
+ADR-0064 renamed `ActivityGroup` to `Lesson`, `ActivityGroupMember` to `LessonActivityLink` and
+`ModuleActivityGroupLink` to `ModuleLessonLink`; the 13 direct subtypes of the later change of
+2026-10-08 are the same, with `Lesson` for `ActivityGroup`. The consequence that a new primary artifact
+type "requires only `@inherits`" also predates two rules: a class declares its category or generation
+fails (ADR-0027 decision 3), and a primary artifact declares its `Random` key (ADR-0024 decision 1).
+
 ## Context
 Thirteen primary artifact types in the schema independently declared `label: xsd:string` and `description: Optional<xsd:string>`. These fields are structurally identical across all types — every named artifact in the Armature graph has a human-readable label and an optional description. The duplication creates a maintenance problem and, more critically, blocked a typed reference mechanism for `DesignNote.subject`.
 

@@ -6,7 +6,10 @@
 > status of Open, Addressed or Dismissed, with a written reason required to dismiss one. A finding
 > never edits the thing it is about, so a tool for one kind of artifact can raise a concern about
 > another. It still holds and is implemented; the application programming interface (API) has enforced
-> the dismissal rule since 2026-10-08 as constraint 11.
+> the dismissal rule since 2026-10-08 as constraint 11. Since 10 and 11 December 2026 two later
+> decision records, accepted and not yet built, change it: in the next breaking release a finding is
+> renamed a design issue (ADR-0086), and it gains a list of the records made or changed in answer to
+> it (ADR-0083).
 
 ## Status
 Accepted and implemented (2026-10-07), with ADR-0017. `DesignFinding` and `FindingStatus` are in

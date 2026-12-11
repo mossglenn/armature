@@ -37,6 +37,9 @@ ADR-0080 decision 5). Constraint 3 is restated over units and constraint 4 is fo
 decision 6). The module-content read becomes `GET /intelligence/content/:unitId`, to any depth
 (ADR-0080 decision 10).
 
+**Annotated by ADR-0064** (2026-10-22; named in Status 2026-12-11 after the review of 2026-12-08,
+L-04): the annotation under the In brief gives the renames of the classes this record names.
+
 ## Context
 A module's content is heterogeneous — it can contain standalone LearningActivities and ActivityGroups, interleaved in a pedagogically meaningful order. These are stored in two separate junction document types: `ModuleActivityLink` and `ModuleActivityGroupLink`.
 

@@ -7,7 +7,10 @@
 > only by inventing objectives. The rule is removed: a question may assess nothing, it then
 > counts toward no objective's coverage, and the alignment read lists every such question so the
 > gap is visible instead of unrepresentable. How Armature encourages alignment without requiring
-> it at all times is opened as a question. (ADR stands for Architecture Decision Record.)
+> it at all times is opened as a question. It still holds; on 7 December 2026 the same was decided
+> for learning activities, and decisions accepted on 11 December 2026 let a question be aligned to
+> kinds of target other than objectives, neither yet built (Status). (ADR stands for Architecture
+> Decision Record.)
 
 ## Status
 
@@ -24,6 +27,11 @@ minimum too. Not yet built; the note under decision 4 says what showed the case 
 targets (`Set<AlignmentTarget>`; ADR-0076 decision 4), and the alignment read's `itemsWithoutObjective`
 becomes `itemsWithoutTarget` (ADR-0080 decision 10). The note of 2026-12-07 is built in the breaking release of ADR-0080 decision 9. An item
 that assesses nothing still counts toward no coverage (ADR-0079).
+
+> **Note (2026-12-11), from the review of 2026-12-08 (pattern 2):** the note under decision 4 calls
+> ADR-0076 "Proposed 2026-12-07". It was accepted on 2026-12-11, and `LearningActivity.targets`
+> becomes `Set<AlignmentTarget>` with no minimum (ADR-0076 decision 4's table), built with the rest
+> of that note in the breaking release of ADR-0080 decision 9.
 
 ## Context
 

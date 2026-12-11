@@ -44,6 +44,13 @@ left out of the comparison, as `state` is above (ADR-0071 decision 7). For align
 Negative "Staleness at the subject only", through `judgedHash` (ADR-0071 decision 3), and leaves the
 Open item on a `regarding` on `Attestation` unneeded.
 
+**Annotated by ADR-0067** (2026-10-30, its relay built 2026-11-05; noted 2026-12-11 after the review
+of 2026-12-08, G3-23): decision 4's last sentence, a plugin sending each reviewer's attestations under
+that reviewer's identity, holds as written under the `header` resolver. Under `oidc` a plugin does it
+with each reviewer's own token, or as a service holding a `Relay` grant that covers the reviewer and
+the branch, naming the reviewer in `Armature-User` beside its own token; the reviewer is then the
+caller and the attester, and the hub appends `Armature-Relayed-By` (ADR-0067 decision 5).
+
 ## Context
 
 CoQui, the first plugin, structures expert review of assessment items. Its review outcome per

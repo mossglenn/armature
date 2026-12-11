@@ -86,6 +86,17 @@ differ:
 A workspace hub's clone, snapshots and forwarded reads take `full` this way. `docs/api.md` (the export
 route) is the reference.
 
+**Annotated by ADR-0072** (2026-11-19, built 2026-11-20; noted 2026-12-11 after the review of
+2026-12-08, G3-03, G3-20, G3-22): `Workspace` and `MergeRequest` records live on `main` beside grants
+and check requirements, and are in no slice, `full` included (ADR-0072 decisions 2 and 5;
+`app/lib/api/export/slices.json`). A `full` export loaded into an empty database therefore reproduces
+the design, its people, grants and requirements, but not which workspaces were linked or which merges
+were requested. No record states the rule for which records outside `DesignRecord` belong in `full`.
+Two smaller statements are out of date: the note of 2026-11-01 calls the clone the one place a route
+loads an export, and since 2026-11-02 a workspace hub's snapshots load the remote's `full` export at
+older commits too (`app/lib/api/workspace/snapshots.ts`); and §Related calls ADR-0062 Proposed, which
+was accepted and built on 2026-10-22.
+
 ## Context
 
 The position paper's §5 and §6 (plan principles P7 and P8) want learning scientists to adopt

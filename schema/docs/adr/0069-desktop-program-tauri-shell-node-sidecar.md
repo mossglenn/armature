@@ -7,6 +7,9 @@
 > runs, on Node.js, which the program carries with it. The two talk over a private channel that
 > nothing else on the machine can reach. It was decided on 5 November 2026 and checked by a spike
 > on four machines on 5 and 6 November; nothing of the program is built yet.
+> As of 11 December 2026 it is built and still holds: the program has been released since
+> 11 November 2026 (version 0.2.2 by this date), and since version 0.2.0 it links each workspace to
+> one computer and sends work back by merge request (ADR-0072).
 
 ## Status
 
@@ -130,6 +133,17 @@ ADR-0065 decision 7 carries a dated note of the same day for the local token kep
 > keychain, the shell's, so the key survived when the data folder was set aside. One gap in the
 > Tools list of the note of 2026-11-26 is left for a later release: a tool that pairs rather than
 > being launched has no row of its own, so registering its agent needs a placeholder row.
+
+**Annotated by ADR-0072** (2026-11-20; noted 2026-12-11 after the review of 2026-12-08, G6-07, G6-08):
+the program gains an installation identifier, drawn at its first start and kept in its settings,
+linking and unlinking a workspace, and a workspace's merge request in place of delivery (ADR-0072
+decision 7). The core's requests lose `clone` and `deliver` and gain `link`, `elsewhere`, `unlink`,
+`mergeRequest`, `openMergeRequest`, `mergeMergeRequest`, `closeMergeRequest` and `awaitRemoteChange`, so
+decision 5's `deliver` and the Context's "push, bring in and deliver" now read as push, the update from
+the parent and the merge request. Released as `desktop-v0.2.0` on 2026-11-20 (published 22:54 UTC; PRs
+#188 to #190), the first release that removes actions and needs its instance at a new revision
+(2026-11-20); rehearsed on the Mac and the Windows PC against the Raspberry Pi's instance, updated that
+day with its schema loaded first (`docs/desktop-program-plan.md`, its status line and §14 step 5).
 
 ## Context
 

@@ -29,6 +29,14 @@ moot: nothing is recomputed on write.
 the `assessed` relation of the coverage read by unit (ADR-0079), and "declared" means a `Declaration`
 (ADR-0077 decision 4).
 
+**Amended by ADR-0029** (2026-10-08, the same day; noted 2026-12-11 after the review of 2026-12-08,
+G2-02): besides decision 4's triggers, which ADR-0029 decision 6 amended and ADR-0056 then made moot,
+ADR-0029 decision 2 adds a condition to decisions 1 and 2. An item counts through its placement, and
+the placement's own `status` counts too: for the first figure the placement and the item are both
+`Approved`, for the projected figure neither is `Retired`. An approved question in a placement not yet
+cleared counts only toward the projected figure. The later change under decision 2 calls the rules
+unchanged; they are as ADR-0029 decision 2 states them (`app/lib/api/intelligence/coverage.ts`).
+
 ## Context
 
 ADR-0007 makes `ModuleObjective.coverageStatus` a computed field, recomputed after "any change that affects the coverage calculation: modifications to `AssessmentItem.assesses`, `ItemInstance` additions/removals, or `ModuleObjective` role changes."

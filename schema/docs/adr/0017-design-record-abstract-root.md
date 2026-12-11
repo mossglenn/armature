@@ -26,6 +26,12 @@ change in the breaking release of ADR-0080 decision 9 (ADR-0076 decision 8, ADR-
 can carry notes, is settled by ADR-0077: it is kept, as `rationale`, since a reason given with the
 choice is the part worth keeping.
 
+**Annotated by ADR-0064** (2026-10-22; noted 2026-12-11 after the review of 2026-12-08, G1-08): in the
+Context's table, the Decision's diagram and the later change of 2026-10-08, `ActivityGroup` is
+`Lesson`, `ActivityGroupMember` is `LessonActivityLink` and `ModuleActivityGroupLink` is
+`ModuleLessonLink`. The relationship types are nine today, not seven: ADR-0028 added `Attestation` and
+ADR-0061 `ActivityItemLink`, both under the root.
+
 ## Context
 
 `ArmatureDocument` (ADR-0014) currently performs three unrelated jobs:

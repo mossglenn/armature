@@ -6,7 +6,10 @@
 > deferred items have since been decided: version history lives in the database's commit history
 > (ADR-0025), authorship (ADR-0015), the shared base type (ADR-0014) and minimum counts (ADR-0013).
 > The section on answer options is out of date, because options are now part of the question itself
-> (ADR-0022). (ADR stands for Architecture Decision Record.)
+> (ADR-0022). Since then a record can name its identifier in another system (ADR-0030), the export
+> format was settled (ADR-0031), and decisions accepted on 11 December 2026 and not yet built take
+> up knowledge components and alignment to outside standards (ADR-0082, ADR-0071; noted 2026-12-11).
+> (ADR stands for Architecture Decision Record.)
 
 ## Status
 Accepted
@@ -24,6 +27,22 @@ interoperability with outside standards to the API, and that stands for formats 
 claim that one of its targets relates to an item of a standards framework is design data, with records
 of its own: `ExternalTarget` for the item and `TargetAlignment` for the claim (ADR-0071 decisions 1
 and 12).
+
+**Annotated by ADR-0030** (2026-10-20; noted 2026-12-11 after the review of 2026-12-08, G1-10): the
+section "xAPI, LTI, and QTI integration points" ends "None require schema changes". ADR-0030 added
+`ExternalRef`, an identifier in another system on any named artifact, whose `ExternalSystem` enum names
+`QTI`, `xAPI` and `LTI` (its decisions 1 and 2). The formats and launch themselves stay outside the
+schema.
+
+**Annotated by ADR-0064** (2026-10-22; noted 2026-12-11 after the review of 2026-12-08, G1-08):
+`ActivityGroup`, named in the section on knowledge components, is `Lesson`.
+
+**Note (2026-12-11), from the review of 2026-12-08 (G1-04, G1-09, L-03):** two later-change notes are
+out of date. Under "Schema-level minimum cardinality", the request schema's `.min(1)` now applies to
+`LearningActivity.targets` only: `AssessmentItem.assesses` has had no minimum since ADR-0060
+(2026-10-20; constraint 1 retired). Under "xAPI, LTI, and QTI integration points", ADR-0031, "planned;
+not yet written", was written and built on 2026-10-20: an export is the store's JSON-LD and no other
+format (its decision 5), and a QTI export is an exporter plugin's work over it.
 
 ## Context
 Several features were identified as potentially valuable but excluded from the initial schema to keep the design focused and the implementation scope manageable for the demo phase.

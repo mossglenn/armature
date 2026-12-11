@@ -6,7 +6,9 @@
 > or activity can be reused in many places. That still holds, with one later exception: the parts of
 > a single assessment item (its stem, answer options and feedback) are stored inside the item,
 > because they are never reused on their own (ADR-0022 and ADR-0033; ADR stands for Architecture
-> Decision Record).
+> Decision Record). Since 20 October 2026 there is a second exception: a record's pointers to things
+> outside Armature, an identifier in another system or a stored file, are kept inside it, since they
+> have no identity of their own (ADR-0030; noted 2026-12-11).
 
 ## Status
 Accepted
@@ -19,6 +21,13 @@ on any fragment too), because a coordinate pointing out of the graph has no iden
 documents* is ownership, but an item's parts (`Fragment`, which is abstract, and its specializations
 `TextFragment` and `ItemOption`) are subdocuments embedded in `AssessmentItem`. They are the one
 embedded exception.
+
+**Annotated by ADR-0085** (2026-12-11, accepted, not yet built; noted 2026-12-11 in the upkeep pass
+after the review of 2026-12-08): the consequence that deleting a referenced document does not cascade,
+and its note that the API offers no deletion, hold until the core release. Then a correction is
+removed through one process of the hub (ADR-0085 decision 5), which takes the links and sign-offs that
+name the removed record, drops it from the sets that list it, and refuses while another record's
+required field names it (decision 3). Relationships stay references.
 
 ## Context
 TerminusDB distinguishes between two relationship models: *owned* subdocuments (the child's lifecycle is controlled by the parent — deleting the parent deletes the child) and *referenced* documents (independent documents linked by ID — each has its own lifecycle).

@@ -36,6 +36,14 @@ number. Renumber if the candidates are renumbered.
 **Annotated by ADR-0079** (2026-12-11, accepted, not yet built): the coverage routes it names are replaced by the coverage
 read by unit (ADR-0079 decision 8).
 
+> **Note (2026-12-11), from the review of 2026-12-08 (G4-20, G4-14):** the later change under the
+> numbering note calls 0028, 0030 and 0031 reserved and unwritten. All three were written and
+> accepted, ADR-0028 on 2026-10-18 and ADR-0030 and ADR-0031 on 2026-10-20; only 0034 is still
+> reserved (README, Numbering). Decision 4's typed client: Phase 7 built `@armature/client` on
+> 2026-10-21 as hand-written `fetch` wrappers, one function per route, importing nothing from Hono
+> (`packages/client/src/index.ts`); no record says whether Hono's inferred client was weighed. No
+> OpenAPI document has been generated.
+
 ## Context
 
 ADR-0026 settled that the Armature API's contract is its URL surface under `/api/v1/`, that the

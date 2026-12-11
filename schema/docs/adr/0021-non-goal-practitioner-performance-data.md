@@ -45,6 +45,19 @@ keeps this record's rule for commit messages too.
 > neither indexes nor filters, and the event feed takes no author filter, so it shows nothing the
 > log does not (ADR-0070 decisions 2 and 11).
 
+**Annotated by ADR-0074** (2026-11-30, accepted and built that day; noted 2026-12-11 after the review
+of 2026-12-08, G2-20): a second guard stands beside the list route's. The path read walks only among
+design records, and a step along a field that names a person (`createdBy`, `attestedBy`) is refused
+with 400 `person_step_refused`, so no tally by person can be written in it (ADR-0074 decision 3;
+`app/lib/api/intelligence/paths.ts`). As decision 3 here says of every such refusal, it is friction: an
+export can still be counted.
+
+> **Note (2026-12-11), from the review of 2026-12-08 (G2-20, L-03):** two statements are out of
+> date. The note of 2026-11-12 calls ADR-0070 not yet built: its event feed and check runs were built
+> on the hub's side by 2026-11-15, and the feed takes no filter by author, as that note expected
+> (`app/lib/api/routes/events.ts`). The later change under "Deferred: anonymisation" calls ADR-0031
+> planned and not yet written: it was written and built on 2026-10-20 (the note of that date above).
+
 ## Context
 
 Armature records who is responsible for each record entering the graph. `createdBy` is on `ArmatureDocument` and propagates to every inheriting type (ADR-0015). Proposed types that capture design activity — `DesignFinding` (ADR-0020) and extensions to `DesignNote` — will carry it too.

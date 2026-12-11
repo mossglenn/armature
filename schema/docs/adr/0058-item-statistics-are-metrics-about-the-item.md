@@ -30,6 +30,9 @@ order only spares a client that wants the latest administration from sorting. It
 statistic are listed apart. Capability `armature/intelligence.item-statistics`, revision
 2026-10-22.
 
+**Annotates ADR-0001** (noted there 2026-12-11 after the review of 2026-12-08, G1-27): a `LearningMetric` names the
+design record it measures in `subject`, so evidence is no longer only about what learners need.
+
 ## Context
 
 ADR-0009 added `difficultyIndex` and `discriminationIndex` to `AssessmentItem` as classical item
@@ -115,6 +118,11 @@ statistics.
 
 - Filtering the bank by difficulty is no longer a filter on the item; it needs a read over metrics,
   which is not yet built (decision 3).
+
+  > **Note (2026-12-11), from the review of 2026-12-08 (G1-16):** built on 2026-10-22 as
+  > `GET /api/v1/intelligence/item-statistics` (Status, note of that day). And the Neutral
+  > consequence below is out of date too: the seed has carried a dataset and its metrics since ADR-0063
+  > (`scripts/seed_data.js`).
 - `unit` free text means a p-value and a point-biserial are told apart by convention until a
   `measure` vocabulary is warranted.
 - Removing two fields is a breaking schema change in form. Since no document holds them, a schema

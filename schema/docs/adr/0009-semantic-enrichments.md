@@ -7,6 +7,10 @@
 > statistics (difficulty and discrimination) stored on each question, was replaced on 2026-10-18
 > by ADR-0058 (ADR stands for Architecture Decision Record): each statistic is now its own
 > measurement record that names the question, the administration and the version it describes.
+> Changes accepted on 11 December 2026 and not yet built alter two more: the reason for an
+> objective's role in a module becomes a broader reason on what any unit takes on, and the link
+> from an objective to the need it came from moves to a parent type shared with other kinds of
+> target (ADR-0077, ADR-0076; noted 2026-12-11).
 
 ## Status
 Accepted. **Decision 1 superseded by ADR-0058 (2026-10-18):** the two item statistics left
@@ -20,6 +24,13 @@ it.
 in its role, or why not, and is required for a `Declined` or `Delegated` declaration (ADR-0077
 decisions 1 and 3). `LearningNeed` is renamed `Need` (ADR-0082 decision 11). Decision 7's
 `generatedBy` moves from the objective to `AlignmentTarget` (ADR-0076 decision 1).
+
+**Note (2026-12-11), from the review of 2026-12-08 (G1-16):** the later change of 2026-10-18 under
+decision 1 says the read over item-statistic metrics "is not yet built". It was built on 2026-10-22:
+`GET /api/v1/intelligence/item-statistics` returns each item in the bank or in a module with every
+metric about it, newest first, and summarizes nothing (ADR-0058, note of 2026-10-22; `docs/api.md`).
+A filter such as "difficulty above 0.8" is the client's. The open form of the feedback loop, in the
+note under Consequences, was settled by ADR-0058.
 
 ## Context
 The Mermaid ER diagram defines the structural relationships between artifact types. After translation to TerminusDB, a review identified six places where meaningful design information would fall through the cracks without additional fields. Each enrichment increases the graph's ability to capture design rationale or support graph intelligence queries.
