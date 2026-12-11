@@ -38,8 +38,8 @@ const schemaKey = (entries: Record<string, unknown>[]) =>
 
 /**
  * Brings the local `main` level with the remote's: its schema, its
- * `CheckRequirement`s (since 2026-11-15; refreshed before a push and a
- * delivery, `./push.ts` and `./bringIn.ts`), and the `User`
+ * `CheckRequirement`s (since 2026-11-15; refreshed before a push and before
+ * a merge request is opened or merged, `./push.ts` and `./requests.ts`), and the `User`
  * documents identity resolves here, the owner's own and every agent, as the
  * remote holds them, read at one remote commit, which is returned. Not every
  * person: a workspace hub holds one owner (plan §7), the registry of everyone
