@@ -1712,6 +1712,13 @@ pinned docs commit and release), so future checks can diff rather than re-read.
   migration is accepted and commits, and the field's type or its values are wrong, where 12.0.7 refused
   it and left the branch unchanged. A `MoveClass` of an enum is therefore not used until a release
   passes BA1; the release's migration copies the values (BA3).
+- *Reported (2026-12-11):* it is the values. On rc7 the migration answers 200 with
+  `instance_operations: 0`; the schema holds the renamed enum and the field is typed to it, but every
+  stored value is still the old enum's IRI (`@schema:Status/Open`), and a read returns that IRI as the
+  value. Nothing later refuses it: inserts and replaces under the new enum succeed, and writing the same
+  schema again with `full_replace=true` succeeds. With no documents the rename is correct. Reported as
+  [terminusdb/terminusdb#2731](https://github.com/terminusdb/terminusdb/issues/2731), asking for either
+  the values rewritten or the migration refused while any document holds one.
 
 **Removal in place of an ending mark** (2026-12-10, ADR-0085's open questions 5 and 6, before the
 choice between the mark and removal)
