@@ -9,10 +9,16 @@
 > makes no new decision. It states in one place every refusal a merge can meet, in the order the hub
 > checks them, for a merge made directly and for one made through a merge request; where check
 > results and overrides go now that work leaves a person's computer by a merge request; and how the
-> check before a push on a person's own computer differs. Proposed on 11 December 2026; it restates
-> rules accepted and built, and holds once accepted. (ADR stands for Architecture Decision Record.)
+> check before a push on a person's own computer differs. Accepted on 11 December 2026; it restates
+> rules accepted and built, one gap in the code fixed that day, and holds. (ADR stands for Architecture Decision Record.)
 
 ## Status
+
+Accepted (2026-12-11, Amos, with ADR-0087 and ADR-0088, after reading the three records' lists of
+where the records and the code differed): items 1 to 4 and 6 settled as
+built, and item 5 decided as the records have it, only an override the merge uses spares step 10, and
+fixed the same day (the item says how). The dated notes it promised are on ADR-0025, ADR-0070 and
+ADR-0072 (2026-12-11).
 
 Proposed (2026-12-11), drafted at Amos's request after the review of 2026-12-08 (step 6, pattern 1;
 findings G6-02, G6-03 and G6-11). No schema change, route or client revision: it restates rules
@@ -56,7 +62,7 @@ The review offered a "rule now in force" passage under ADR-0070 decision 6, or a
 chose the record (2026-12-11). The evidence for what is built is `app/lib/api/routes/branches.ts`
 (`mergeBranches`, the route `POST /branches/:name/merge`), `routes/mergeRequests.ts`, `checks.ts`,
 `workspaces.ts`, `routes/workspace.ts`, `workspace/requests.ts` and `workspace/push.ts`, read on
-2026-12-11. Who may merge, override or open a request is ADR-0088's table (proposed the same day);
+2026-12-11. Who may merge, override or open a request is ADR-0088's table (accepted the same day);
 this record says only where each permission is asked.
 
 Out of scope, accepted and not built: ADR-0085 decision 7 adds conflicts at step 11 below (a record
@@ -128,7 +134,7 @@ aside at the same step. Neither moves a step.
    note of 2026-11-20). Step 12 reads the runs after step 11, so a run posted during the check
    counts; a run counts by its commit, reporter and `paramsHash`, whatever branch it names (note
    (f)). An override is used only where its requirement is not satisfied, and one that is used
-   spares its requirement step 10 as well (note (d); item 5 says where the build differs).
+   spares its requirement step 10 as well (note (d); built so since 2026-12-11, item 5).
 
 5. **What the merge commit carries**, in this order after the message: `Armature-On-Behalf-Of` when
    an agent acts for a person (`commitMessage`; ADR-0067 decision 3); one `Armature-Check` per
@@ -204,6 +210,11 @@ ADR-0070's gate steps 1, 2 and 3 are steps 10 and 12 of decision 2 here.
    moves no target). This record
    states the rule as the records do (decision 4); Amos decides on acceptance whether the code
    should ask step 1 of an override not used, or record such an override as used.
+   **Decided (2026-12-11, Amos), and fixed the same day:** step 10 is asked unless every `Required`
+   requirement left is overridden and not satisfied, so a passing check named in `overrides` spares
+   nothing (`branches.ts`, `gated` read from the verdicts). `authorization.test.ts` "an override the
+   merge does not use spares nothing: with the target moved, a passing check named in overrides is
+   still 409 bring_in_first" asks it, and failed before the fix.
 6. **The request's record and its merge.** ADR-0072 decision 5 says the record becomes `Merged`
    "in the same marked commit on `main`" (0072:353-354); the build writes it in a commit of its own
    after the merge commit (`mergeRequests.ts:217-234`), which the Status note's item 6 reads into
@@ -279,8 +290,8 @@ again in the queue) and AO (writers sent at once, which the queue of step 13 ans
 
 Of two refusals that hold at once, only step 3 before step 4 (the last lines of the
 `request_required` test) and step 9 before step 12 (the locked-requirement test) are tested. The
-rest of the order, `checks_failed` before `checks_pending` among it, is held by the code alone, as is
-item 5's case.
+rest of the order, `checks_failed` before `checks_pending` among it, is held by the code alone.
+Item 5's case has a test since 2026-12-11 (its item).
 
 ## Consequences
 
@@ -288,16 +299,17 @@ item 5's case.
   `docs/schema-guide.md` §11 and `docs/api.md`, which can point here.
 - Four statements of the order become one; each superseded passage gains a dated pointer, and
   `CLAUDE.md`'s sentence is to be corrected.
-- Item 5 leaves a decision: a code change and a test, or a note that the build's reading stands.
+- Item 5 was decided on acceptance: the code now asks step 10 of an override the merge does not use,
+  with a test. A fix, not a client revision: `docs/api.md` already said so.
 - A later change to the merge route, such as ADR-0085 decision 7's at step 11, is a dated note here
   as well as on its own record.
 
 ## Related
 
 - ADR-0025 decision 5: the merge and its check of the merged state; superseded in part
-- ADR-0025 decision 7: `If-Match`, the write queue and `branch_moved` (ADR-0087, proposed the same
+- ADR-0025 decision 7: `If-Match`, the write queue and `branch_moved` (ADR-0087, accepted the same
   day, restates it)
-- ADR-0068 decision 4: who may merge and override (ADR-0088, proposed the same day, restates it)
+- ADR-0068 decision 4: who may merge and override (ADR-0088, accepted the same day, restates it)
 - ADR-0065 decisions 3, 5 and 6: the workspace hub, its push and its update from the parent
 - ADR-0067 decisions 3, 5, 6 and 10: agents, relays and the hub-written trailers
 - ADR-0070 decisions 6 to 8: the gate, its trailers and the push gate; superseded in part

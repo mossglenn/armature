@@ -8,11 +8,17 @@
 > has committed to the branch since, its change is refused, and the tool reads again and decides. A
 > tool that says nothing has its change committed, unless someone changed one of the same records
 > after the change reached the hub: then it is refused, never written over the other person's work.
-> Proposed on 11 December 2026 and not yet accepted. What it describes is built, apart from five places
-> where the records and the code differ, listed for Amos to settle; one of them is a fault in the code.
+> Accepted on 11 December 2026: where the older records and the code differed, the code as built is
+> the rule, and the one fault found in the code was fixed the same day. As of that date the record is
+> built and holds.
 > (ADR stands for Architecture Decision Record.)
 
 ## Status
+
+Accepted (2026-12-11, Amos, with ADR-0088 and ADR-0089, after reading the three records' lists of
+where the records and the code differed): items 1 to 3 and 5 settled as built, and item 4, a fault
+in the code, fixed the same day as Amos chose (the item says how). The dated notes it promised are on
+ADR-0025, ADR-0065 and ADR-0072 (2026-12-11).
 
 Proposed (2026-12-11), drafted at Amos's request after the review of 2026-12-08 (step 6, pattern 1;
 finding G2-13). No schema change, route or client revision: it restates rules accepted and built.
@@ -190,6 +196,9 @@ The rule in force, as the records decide it and the hub builds it.
    `main`. The rule above is not changed for it. The fix is Amos's choice: refuse a request whose
    source is `main` (a merge from `main` is an update, made directly, `requestRequired` in
    `routes/branches.ts`), or take only `main`'s queue when the source is `main`, with a test either way.
+   **Decided (2026-12-11, Amos), and fixed the same day:** a request from `main` takes `main`'s queue
+   once, through the write of its record, and two openings at once are still told apart there, by
+   constraint 31 (`routes/mergeRequests.ts`). The test below timed out at 60 seconds before the fix.
 5. **Whether every call ends.** ADR-0025's note of 2026-11-06 (0025:431) says "every store call has a
    deadline, so a turn ends". True of TerminusDB (`STORE_TIMEOUT_MS`); the file-backed store's calls
    carry none (`filestore/store.ts` sets no timeout), and a workspace action's turn spans several
@@ -256,16 +265,19 @@ in `scripts/platform_checks.js`. Tests, by file and title:
   opens again".
 
 Not held by a test: a commit landing during a merge's check (409 `branch_moved`), the head read again
-before a deletion, the order of queues on a workspace hub beyond the actions above, and item 4.
+before a deletion, and the order of queues on a workspace hub beyond the actions above. Item 4 is held
+by `workspaces.test.ts` "a maintainer of main may open a request from main, and main's writes go on
+after it" (2026-12-11).
 
 ## Consequences
 
 - **Positive.** The rule a client relies on for every write is in one record, with the code and tests
-  that hold it; five places where the records and the code differ are named, one a fault that hangs
-  `main`.
+  that hold it; five places where the records and the code differ are named, one a fault that hung
+  `main`, fixed on acceptance.
 - **Negative.** One more record, and three gain notes pointing here; a later change to the rule must
   update this record as well as the code, or it drifts as the notes did.
-- **Neutral.** No behavior or client changes on acceptance; item 4's fix is a change of its own.
+- **Neutral.** No client changes on acceptance; item 4's fix makes the hub do what the rule says, so
+  it is a fix, not a client revision.
 
 ## Related
 
