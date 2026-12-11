@@ -3,7 +3,7 @@ import { mayListUsers } from '../authorization';
 import { hubOf, storeFor } from '../config';
 import { ApiError } from '../errors';
 import { applyProfile, normalizeSchema, PROFILES, SLICES, selectSlice, unresolvedReferences, withoutUnreferencedUsers, type Profile } from '../export/exporter';
-import { resolveUser } from '../identity';
+import { principalOf, resolveUser } from '../identity';
 import { refFromQuery, setEtag, snapshot } from '../http';
 
 /**
@@ -55,7 +55,9 @@ exportRoutes.get('/', async (c) => {
   const selected = selectSlice(all, slice);
   const key = hubOf(c).exportKey;
   const { documents: profiled, pseudonyms } = await applyProfile(selected, profile, key);
-  const documents = everyUser ? profiled : withoutUnreferencedUsers(profiled, [(await resolveUser(c)).id]);
+  // The caller, and the person whose authority applies when an agent acts for them: the export is theirs (ADR-0088 item 11).
+  const keep = everyUser ? [] : await resolveUser(c).then((who) => [who.id, principalOf(who).id]);
+  const documents = everyUser ? profiled : withoutUnreferencedUsers(profiled, keep);
   const unresolved = unresolvedReferences(documents);
 
   const byType: Record<string, number> = {};
