@@ -15,7 +15,9 @@ that day). Proposed 2026-10-29. Nothing is built yet: it is implemented whole be
 hub's push (`docs/workspace-hub-plan.md` §14), with the `Grant` class, the generated types, the
 appendix and `User`'s corrected schema documentation in one commit, and the tests §Verification
 names. The two open questions below stand with their recommendations. The dated notes this Status
-promised are on ADR-0015, ADR-0021, ADR-0025, ADR-0032 and ADR-0065 (2026-10-30).
+promised are on ADR-0015, ADR-0021, ADR-0025, ADR-0032 and ADR-0065 (2026-10-30). *Since 2026-12-11
+ADR-0031 also carries one,* for what decision 4's notes of 2026-10-30 and 2026-11-05 changed in an
+export under `oidc` (the review of 2026-12-08, G3-02).
 
 **Note 2026-11-01, built** (`app/lib/api/authorization.ts`, `grants.ts`, `invariants/grant.ts`;
 `authorization.test.ts`): decisions 1 to 9 as they stand under `header`, in the plan's §14 order.

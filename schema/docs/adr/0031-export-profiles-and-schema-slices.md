@@ -7,7 +7,9 @@
 > people in it: kept as they are, replaced by stable opaque tokens, or reduced to their
 > institution. A *slice* says which kinds of record are included, and slices are a small
 > configuration file rather than code. A full export loaded into an empty database reproduces the
-> graph. It still holds.
+> graph. It still holds. Since November 2026, on an instance where people sign in, the default is
+> the pseudonymous profile, and a full export lists everyone registered only for the people who run
+> the instance; anyone else gets the people its records name (Status, note of 2026-12-11).
 
 ## Status
 
@@ -65,6 +67,24 @@ history, which no export carries (ADR-0085 decision 10).
 **Annotated by ADR-0071** (2026-12-11, accepted, not yet built): `ExternalTarget` and `TargetAlignment` are in `full` through
 `DesignRecord`, and the build adds them to `outcomes-loop`. An outside target's statement text is in
 an export only where the writing tool stored it (ADR-0071 decisions 3 and 8).
+
+**Annotated by ADR-0068** (2026-12-11; the rule is ADR-0068 decision 4's notes of 2026-10-30 and
+2026-11-05, built 2026-11-05; found missing here by the review of 2026-12-08, G3-02): decisions 1 and 3
+describe the export under the `header` resolver, where they still hold. Under `oidc` three things
+differ:
+
+- The default profile is `pseudonymous`, not `full`.
+- `full` keeps "people as stored" for every `User` only for a maintainer of `main` or an
+  administrator. Anyone else, a service's credential included, gets the `User` documents the exported
+  records name, their own and every agent's, but not the registry of everyone registered, which
+  `GET /users` keeps. The authors of the records are readable one by one already, so naming them
+  reveals nothing new. The records still reload as decision 1 says, without the people named by none.
+- The response carries `armature.users` beside decision 1's keys: `referenced` in that case, `all`
+  otherwise. The `pseudonymous` and `institutional` profiles carry every `User` as a token, and under
+  `header` every `User` is carried, so both say `all`.
+
+A workspace hub's clone, snapshots and forwarded reads take `full` this way. `docs/api.md` (the export
+route) is the reference.
 
 ## Context
 
