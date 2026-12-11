@@ -150,6 +150,11 @@ It annotates, each by a note of 2026-11-19:
 **Annotates ADR-0027 and ADR-0031** (noted on both 2026-12-11 after the review of 2026-12-08, G3-09 and G3-03):
 `Workspace` and `MergeRequest` are in the `infrastructure` category, and in no export slice.
 
+**Superseded in part by ADR-0088 and ADR-0089; annotated by ADR-0087 and ADR-0088** (2026-12-11,
+accepted, restating rules built): decision 6 by ADR-0088; decision 5's place among a merge's refusals
+and its "same marked commit" by ADR-0089; §Context's lost race by ADR-0087 and decision 1 by ADR-0088,
+each with a note.
+
 ## Context
 
 **A workspace is two things in two places.** ADR-0065 made a workspace a branch on the remote,
@@ -177,6 +182,10 @@ A write that loses a race is refused as 409 `document_moved`, never applied over
 (ADR-0025 decision 7, note). So the restriction is needed on workspaces alone. Every other branch,
 `main` included, keeps taking direct writes as well as merges: grants, check requirements and users
 are written on `main`, and CoQui writes its own branches.
+
+> **Note (2026-12-11):** only a race lost to a commit that changed a document the write replaces is
+> refused so; one lost to other documents runs again and lands, and one under `If-Match` is 412
+> (ADR-0087, accepted that day, decision 2 and item 3).
 
 **The remote cannot tell a workspace from a branch.** The store's branches carry no metadata. The
 desktop hub knows which branches it holds, from its own records (`workspace.json`), but the remote
@@ -218,6 +227,10 @@ checks (ADR-0070 decision 6), and the event feed tells a client when either bran
    parent. A workspace's *parent* is the branch it was created from and takes updates from
    (ADR-0065 decision 6's later change); a parent is always a branch, never a workspace, since a
    workspace takes nothing but its own push.
+
+   > **Note (2026-12-11):** authority over a workspace's branch is ADR-0088's *write* row, so a maintainer
+   > has it too; the link and the workspace hub's owner rule are what keep the writes to the owner
+   > (ADR-0088, accepted that day, item 9).
 
 2. **The workspace record.** A `Workspace` document on `main`, category `infrastructure`, outside
    `DesignRecord` as `Grant` is:
@@ -293,6 +306,10 @@ checks (ADR-0070 decision 6), and the event feed tells a client when either bran
 
 5. **Merge requests.** A `MergeRequest` document on `main`, category `infrastructure`:
 
+   > **Later change (2026-12-11):** when `request_required` is answered among a merge's refusals, and that the
+   > record becomes `Merged` in a commit of its own after the merge commit, are ADR-0089 (accepted that
+   > day, decisions 2 and 3, item 6).
+
    | Field | Type | Meaning |
    |---|---|---|
    | `source` | `xsd:string` | The branch or workspace to merge |
@@ -359,6 +376,9 @@ checks (ADR-0070 decision 6), and the event feed tells a client when either bran
    its source's owner, or whoever may merge into its target; *link, unlink, list a workspace*, its
    owner, and an administrator to list and unlink any. A workspace hub authorizes none of these: it
    asks the remote (ADR-0068 decision 9).
+
+   > **Later change (2026-12-11):** these rows are ADR-0088's table (accepted that day); a workspace's request
+   > is opened by its owner alone (item 10).
 
 7. **The desktop program.** Its own actions (ADR-0065 decision 7) gain **Link to this computer**,
    **Unlink from this computer** and **Unlink from the other computer**, with the lists they need: unlinked

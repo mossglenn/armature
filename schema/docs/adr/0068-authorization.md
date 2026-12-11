@@ -148,6 +148,11 @@ with it.
 **Annotates ADR-0027** (noted there 2026-12-11 after the review of 2026-12-08, G3-09): `Grant`, a concrete
 infrastructure class kept on `main`.
 
+**Superseded in part by ADR-0088** (2026-12-11, accepted, restating rules built): decision 4's table, its
+notes and the rows the Status notes of 2026-11-12 to 2026-11-20 add; decision 3's sentence on an agent
+acting on its own; and open question 1's narrowing. Decision 3's rule after the window closes is
+decided there (item 8). Each place has a note.
+
 ## Context
 
 ADR-0032 decision 1 has the hub resolve identity and never authenticate; ADR-0015 leaves database
@@ -215,6 +220,11 @@ answers for, and not for another person, who never consented.
    owner. Branches created before this decision have none; an administrator assigns one, and
    until then they are writable as today.
 
+   > **Later change (2026-12-11):** "an agent acting on its own owns its branch" is superseded: an agent's own
+   > credential creates no branch on a remote hub (ADR-0088, accepted that day, item 1). And the rule once
+   > the window closes, which the later change below gives to an administrator or a maintainer of every
+   > branch, is decided: a maintainer of every branch only (ADR-0088, item 8). Not built.
+
    > **Later change (2026-10-30, decided):** three bounds, since the branch and its grant are two
    > commits on two branches and cannot be one. **Order.** Creation writes the `Owner` grant on
    > `main` first and creates the branch second; deletion revokes the grants first and deletes
@@ -229,6 +239,10 @@ answers for, and not for another person, who never consented.
    > inherits a stale grant to be seen, which the ordering above makes unlikely. Review H2.
 
 4. **What each operation requires.**
+
+   > **Later change (2026-12-11):** the table below, the notes beneath it and the rows the Status notes add
+   > are superseded as the statement of who may do what by ADR-0088's table (accepted that day), checked
+   > against `authorization.ts`. They stay as history.
 
    | Operation | Who may |
    |---|---|
@@ -400,6 +414,10 @@ answers for, and not for another person, who never consented.
    `main` cleanly; the owner asks a maintainer by whatever means their team uses, and the
    maintainer merges from any client. A request record enters the hub when a second client builds
    the same one; CoQui's "submit a round for merge" is the likely second.
+
+   > **Note (2026-12-11):** this question's narrowing of 2026-10-30, the full export kept from anyone without
+   > the grant, was withdrawn by decision 4's later change of 2026-11-05; ADR-0088 (accepted that day,
+   > item 6) states the export's rule.
 
 *Resolved while drafting (2026-10-29):* listing grants by person, which the non-aggregation guard
 would have refused, is decision 8.

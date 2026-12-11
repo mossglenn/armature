@@ -133,6 +133,10 @@ the remote enforces (ADR-0068 decision 3), which changes a rule here, as ADR-006
 row have said since 2026-10-30. Decision 7's refusal of agent writes, which the note of 2026-10-29
 gives to ADR-0068, went to ADR-0067 decision 10.
 
+**Annotated by ADR-0087** (2026-12-11, accepted): which workspace actions hold the write queue, and in
+what order the queues are taken (decision 6, note of 2026-11-11; ADR-0087 decisions 5 and 7, items 1
+and 2).
+
 ## Context
 
 Every client today is a client of one hub, over the network. Quiver, the local-first item manager
@@ -359,6 +363,10 @@ Three facts constrain the answer:
    generic over the schema (by `fragmentId` for an item's parts, by field otherwise). After each
    merge the workspace hub runs the invariants engine over the merged state and reports what it
    finds, since the remote's merge route does not.
+
+   > **Note (2026-12-11):** the note of 2026-11-11 below names three actions that hold the workspace's write
+   > queue, one of them a delivery that deletes. Delivery is gone since ADR-0072 (2026-11-20), and six
+   > actions hold it as built; ADR-0087 (accepted that day) states which, decision 7 and its item 1.
 
    > **Later change (2026-10-30):** the merge into `main` needs a `Maintainer` of `main` on the
    > remote (ADR-0068 decision 4); a workspace owner who is not one asks someone who is, and the
