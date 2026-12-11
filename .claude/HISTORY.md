@@ -6,6 +6,43 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-10 to 2026-12-11 (ADR-0085's removal investigated, checks BB and BC; ADR-0086 accepted; BA1 on 12.1.0-rc7; PRs #231, #232)
+
+**Where things stood at the close.** **Phase 8, 2026-12-11; `main` at `89ee303`, client revision 2026-12-01.** ADR-0086 is accepted, not built (PR #232). ADR-0085 has a direction from Amos (PR #231): a correction is removed with what exists only because of it, through one hub process, its reason on the removal commit; a decision keeps a state. Checks BB and BC say what the store does with a removal. A unit is reused through a placement record (ADR-0080, option c). A commit's data is about the change, never the design (ADR-0025). The rest of the core waits on ADR-0085's rewrite. The pin stays at 12.0.7. CI is green on `main`.
+
+### Done
+
+- **PR #231** (seven commits, rebase-merged ending `4027d6c`): the TerminusDB docs synced to `da6b298` with the sync script following them to terminusdb.com; platform check BB (a removal: `DELETE` of several ids, `/api/patch`, string and `Foreign` pointers, merges) and check BC (BB13 by the kind of reference, both ways round), run on 12.0.7 and 12.1.0-rc7, the facts in `docs/development-plan.md` §9; ADR-0085 question 5's reading of what the hub and a workspace need to carry a removal; ADR-0085's direction (Status, question 6), ADR-0080's note and open question 10 (reuse), ADR-0025's note (a commit's data); the index rows.
+- **PR #232** (`89ee303`): ADR-0086 accepted; dated notes on ADR-0020 (amended), ADR-0073 and ADR-0083; BA1 on rc7 in decision 6 and §9; `CLAUDE.md`'s `DesignFinding` row. Rebased over #231 (two conflicts: §9's rc7 line for BA1, kept once; the index rows).
+- **An upstream report drafted, not filed:** `~/Dev/armature-handoff/terminusdb-moveclass-enum-issue.md`, with its script `terminusdb-moveclass-enum.mjs` beside it. No existing issue covers it (searched 2026-12-11).
+
+### Session notes
+
+- Amos asked whether the removal problem is real and whether something simpler solves it. The evidence: it came from the review (G2-16, G7-18, G1-24), not from a client; CoQui deletes nothing by design. The answer was the split between corrections, which are removed, and decisions, which keep a state.
+- Amos asked what a trailer is, which commit should hold a removal's reason, and whether a record can outlive the record its store reference names. Those questions led to the rule that a commit's data is about the change and to check BD.
+- Asked which records could be accepted, Claude found only ADR-0086 free of ADR-0085: 0080, 0077 and 0082 carry its `state` fields, and 0076, 0079, 0071, 0081 and 0083 depend on those. ADR-0075 and ADR-0078 close as overtaken when 0076 and 0080 are accepted.
+- BA1 on rc7 was investigated at Amos's request to decide on an upstream report. It is one: data left inconsistent with its schema, with no error, on a release candidate.
+
+### Facts from 2026-12-10 to 11 worth keeping
+
+- **`MoveClass` of an `Enum` on 12.1.0-rc7** renames the enum and retypes the property, answers 200 with `instance_operations: 0`, and leaves every stored value as the old member's IRI; a read returns `"@schema:Status/Open"` for `"Open"`. Inserts, replaces and a `full_replace` of the same schema all succeed afterwards. The same with an `Optional` property; correct with no documents. On 12.0.7 it is refused (400 `not_a_class_or_base_type`) even with no documents, its dry run 200. Home: the draft report; §9 and ADR-0086 decision 6's note say only "the field's type or its values", and take this wording with the issue's number once filed.
+- BC on both releases: a record naming a removed one, merged in, is refused for every kind of reference; a removal merged into a branch with a new referrer is refused for required kinds and strips an `Optional` or `Set` edge. Home: §9.
+- A document write ignores commit `metadata`; only `apply` takes it (checks V, AF). Whether 12.1.0 changes that is check BD. Home: ADR-0025, note of 2026-12-10.
+
+### Decisions taken
+
+- **Two kinds of ending; one hub process; the reason on the removal commit, carried into the merge; learner data refuses removal** (Amos, 2026-12-10). Home: ADR-0085, Status ("Direction") and question 6, still Proposed.
+- **A unit is reused through a placement record, as an item is through `ItemInstance` (option c);** `SubunitLink.state` goes; shared or copied is open. Home: ADR-0080, note of 2026-12-10 and open question 10.
+- **A commit's data is about the change, never the design;** tools add facts under their own names as claims; check BD when 12.1.0 is pinned. Home: ADR-0025, note of 2026-12-10.
+- **ADR-0086 accepted** ahead of the release's other records (Amos, 2026-12-10). Home: ADR-0086, Status.
+- **No `MoveClass` of an enum until a release passes BA1;** the release's migration copies the values (BA3). Home: ADR-0086 decision 6, note of 2026-12-10.
+
+### Moved from SESSION.md
+
+- The Active Decisions pointer "*Moved to CLAUDE.md (Documents and records), 2026-10-30 night:* **A header the contract already promised is a fix, not a revision** (2026-10-23); its example moved to HISTORY.md, 2026-12-08, later", for the budget: the rule is in CLAUDE.md's "Documents and records".
+
+---
+
 ## 2026-12-09, later, to 2026-12-10 (ADR-0083's cause becomes a Diagnosis; the core's open questions reviewed; ADR-0085 in question; PRs #229, #230)
 
 **Where things stood at the close.** **Phase 8, 2026-12-10; `main` at `0f14ec6`, client revision 2026-12-01.** ADR-0083 is revised (PR #229): why a gap exists is a `Diagnosis`, a class of its own for any approach; six of its questions are settled and the misconception is left open. A measured goal is a need and `LearningNeed` becomes `Need` (ADR-0082 decision 11). The core's 29 open questions are reviewed (PR #230): `level` and `kind` are dropped, `generatedBy` moves to `AlignmentTarget`, the objective keeps its class, and sixteen questions stay open, fifteen of them additive. ADR-0085's ending mark is in question: removal, as Git leaves out a file, is preferred if it can be built. Every record is still Proposed; ADR-0084 is accepted and not built; the pin stays at 12.0.7. CI is green on `main`. **Next: the investigation ADR-0085's question 5 asks for (item 53); a reply from the A4L team comes first when it arrives.**
