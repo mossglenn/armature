@@ -37,6 +37,10 @@ which the deferred section below leaves to a future resolver, is specified by AD
 same day); its consequence that no commit list is filtered by author or by the on-behalf-of trailer
 keeps this record's rule for commit messages too.
 
+**Amended by ADR-0068** (2026-10-30; noted 2026-12-11, Amos's choice of that day after the review of 2026-12-08, G3-06 and G6-14): the paragraph above names it an annotation, but it changes
+the rule here: the non-aggregation guard applies to the classes under `DesignRecord`, and `Grant` may
+be listed by `user` (ADR-0068 decision 8).
+
 > **Note (2026-11-01):** built: the list route refuses a filter on a `User`-typed field of a class under `DesignRecord` and answers one on `Grant.user` (ADR-0068 decision 8; `app/lib/api/routes/documents.ts`).
 
 > **Note (2026-11-12):** ADR-0070 is accepted, not yet built. Every plugin that posts check runs
