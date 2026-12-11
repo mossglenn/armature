@@ -57,6 +57,12 @@ It is built in one breaking release with ADR-0076, ADR-0079, ADR-0080, ADR-0082 
 **Open questions reviewed (2026-12-09 to 10, Amos).** Question 4, the names, is closed as recommended.
 Questions 1 to 3 stay open, each waiting for the case it names.
 
+**Revised (2026-12-11), to ADR-0085 as rewritten that day.** A declaration no longer ends: one that
+was a mistake, or that a revision of the design drops, is removed, a correction with its reason on
+the commit, so `state` goes (decisions 1 and 3) and "declared" means a declaration there is
+(decision 4). `Declined` and `Delegated` are unchanged: they are decisions, which keep a state of
+their own class.
+
 ## Context
 
 ### What the schema records today
@@ -113,8 +119,7 @@ From the four designs written out by hand (ADR-0076, Context, "The evidence"):
   "sequence": { "@type": "Optional", "@class": "xsd:integer" },
   "depth": { "@type": "Set", "@class": "xsd:string" },
   "depthScale": { "@type": "Optional", "@class": "xsd:string" },
-  "rationale": { "@type": "Optional", "@class": "xsd:string" },
-  "state": { "@type": "Optional", "@class": "LinkState" }
+  "rationale": { "@type": "Optional", "@class": "xsd:string" }
 }
 ```
 
@@ -128,7 +133,6 @@ From the four designs written out by hand (ADR-0076, Context, "The evidence"):
 | `depth` | How far the unit takes the target, as one or more values of a scale the design names (decision 7) | New |
 | `depthScale` | The name of that scale | New |
 | `rationale` | Why it is taken on, in this role, or why not; free text (ADR-0010) | `roleRationale` |
-| `state` | `Ended` when the unit no longer makes this declaration (ADR-0085). Absent means in force | New |
 
 One declaration per unit per target: a second write with the same two values is a replace
 (ADR-0024 decision 3), and a client never supplies the id.
@@ -164,15 +168,16 @@ that only fails to mention a target records nothing about it.
 
 `role` belongs to a target taken on; a declined or delegated declaration has none.
 
-A declaration that was a mistake, or that a revision of the design drops, is ended and not declined
-(ADR-0085 decision 3). `Declined` is a decision the design still holds.
+A declaration that was a mistake, or that a revision of the design drops, is removed, with its
+reason on the commit, and not declined (ADR-0085 decisions 1 and 5). `Declined` is a decision the
+design still holds.
 
 ### 4. Declaring is never required, and scope can be derived
 
 No rule asks a unit to declare anything, and no rule asks for a declaration before an activity
 or a question may point at a target. Three words keep what a unit says apart from what it does:
 
-- **Declared:** the unit has a declaration in force for the target, whatever its disposition.
+- **Declared:** the unit has a declaration for the target, whatever its disposition.
 - **Taken on:** the unit has declared the target and neither declined it nor handed it elsewhere.
 - **Reached:** the unit's activities or questions point at the target, declared or not.
 
@@ -351,4 +356,4 @@ referenced document exists, not its class (check L); the engine checks that `uni
 - ADR-0080, ADR-0081 — units and target links; this record revised with them
 - ADR-0082, ADR-0083 — kinds of target, and what answered a finding
 - ADR-0073 — the vocabulary
-- ADR-0084, ADR-0085 — how a breaking change is made, and how a declaration ends
+- ADR-0084, ADR-0085 — how a breaking change is made, and how a declaration is removed

@@ -51,6 +51,11 @@ that is decided, and that a class is one possible answer. It would also amend AD
 stay open, and 7 was added: whether a project agrees a list of kind names. The objective keeps its class
 (decision 3) and an action is not one (decision 5).
 
+**Revised (2026-12-11), to ADR-0085 as rewritten that day.** A generic target's `state` is `Draft`
+or `Accepted` and no longer `Ended` (decision 2). A target that leaves the design is removed, a
+correction with its reason on the commit; one the design decides not to pursue has no state for that
+yet, which waits for a client (ADR-0085 open question 1).
+
 ## Context
 
 ### What was left open
@@ -135,8 +140,10 @@ inherited `label` and `description` carry what it says.
 
 - `kindName` is the design's own word for this sort of target: "topic", "essential question",
   "behavior", "big idea". Free text (ADR-0010), optional, and whatever the designer chooses.
-- `state` says whether the target is a draft, accepted or ended (ADR-0085). A topic can so be held as a
-  placeholder, as a draft objective is (ADR-0011), and dropped without being deleted.
+- `state` says whether the target is a draft or accepted (ADR-0085 decision 9). A topic can so be
+  held as a placeholder, as a draft objective is (ADR-0011). A target that leaves the design is
+  removed (ADR-0085); one the design decides not to pursue has no state for that until a client
+  needs one (ADR-0085 open question 1).
 
 The schema holds no list of kinds (Amos, 2026-12-09). The draft had an optional field, `kind`, for
 the nearest of a short list (`TargetKind`: topic, action), so that a tool could find the actions
@@ -443,6 +450,6 @@ is what ADR-0076 already relies on for `LearningObjective`.
 - ADR-0077, ADR-0079 — declarations and coverage, revised to point here
 - ADR-0080, ADR-0081 — units at every level, and what relates two levels of targets
 - ADR-0083 — a diagnosed cause as a finding
-- ADR-0085 — the state of a target, and how one ends
+- ADR-0085 — a target's state, and how one is removed
 - `docs/knowledge-components-plan.md` — where the knowledge component is decided
 - `trial-encoding-round-three.md`, `-round-four.md`, `-round-five.md` — the three rounds

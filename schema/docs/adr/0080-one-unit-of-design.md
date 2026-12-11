@@ -51,6 +51,14 @@ On acceptance it would:
 
 ADR-0077 and ADR-0079 are revised with it. ADR-0081 is drafted with it.
 
+**Revised (2026-12-11), to ADR-0085 as rewritten that day.** A placement no longer ends: taking a
+unit or an activity out of a unit removes its placement, a correction with its reason on the commit,
+so `SubunitLink.state` and `UnitActivityLink.state` go and the rules count the placements there are
+(decisions 3 to 6). Moving a unit is one request that removes the old placement and writes the new
+one; dropping a unit removes it with its placements and leaves what it held (decision 3). A unit
+keeps `state`, `Draft` or `Accepted`, which says how settled it is and not how it ended (decision 1).
+Decision 10's content read no longer lists `level`, dropped on 2026-12-09.
+
 **Open questions reviewed (2026-12-09 to 10, Amos).** Questions 1 to 5 are closed: an assessment is not a
 unit, `level` is dropped, odd shapes are the linter's, reads answer for every parent, and the class is
 `Unit`. Questions 6 and 7 stay open, and 8 and 9 were added: whether tools must tell sorts of unit apart,
@@ -119,7 +127,8 @@ later one design needs a fifth, three need fewer than four, and none of the name
 A unit is a named part of a design that holds other units, activities and assessments, and that
 can say what it takes on (ADR-0077). Its inherited `label` is its own name ("HST.151", "Module 3",
 "Curious conversations"). It replaces `Course`, `Module`, `Lesson` and the proposed `Program`.
-`state` says whether it is a draft, accepted or ended (ADR-0085).
+`state` says whether it is a draft or accepted (ADR-0085 decision 9). A unit that leaves the design
+is removed (ADR-0085).
 
 ### 2. A unit says what its design calls it, and the schema names no levels
 
@@ -153,8 +162,7 @@ record (open question 8).
   "unit": "Unit",
   "subunit": "Unit",
   "sequence": { "@type": "Optional", "@class": "xsd:integer" },
-  "placedAs": { "@type": "Optional", "@class": "xsd:string" },
-  "state": { "@type": "Optional", "@class": "LinkState" }
+  "placedAs": { "@type": "Optional", "@class": "xsd:string" }
 }
 ```
 
@@ -164,17 +172,18 @@ record (open question 8).
 | `subunit` | The unit placed in it |
 | `sequence` | Its order among what the containing unit holds (decision 5). Absent means unordered |
 | `placedAs` | The name the subunit goes by in this place, where that differs from its own `label` |
-| `state` | `Ended` when the subunit is no longer placed here (ADR-0085). Absent means in force |
 
 A unit may be placed in several units: a lesson two courses use, a course two programs share.
-A unit placed nowhere is the top of its design. Moving a unit ends one link and adds another, in one
-commit; dropping a unit from the design ends the unit (ADR-0085 decision 3).
+A unit placed nowhere is the top of its design. Moving a unit is one request, and one commit, that
+removes its placement in the old parent, with the reason, and writes the new one. Dropping a unit
+from the design removes it with its placements; the units and activities it held stay, placed
+nowhere unless the person names them too (ADR-0085 decisions 3 and 5).
 
 The engine refuses a link that would make a unit its own ancestor, and refuses nothing else about
 shape. It is the first rule on a write that walks the graph. A cycle of prerequisites is left to the
 linter, because it is a mistake in a design that still reads. A unit inside itself has no top, no
 content that ends and no coverage, so every read that goes down through units depends on there being
-none. The rule looks only at links in force, and takes a constraint number when it is built.
+none. The rule looks at the placements there are, and takes a constraint number when it is built.
 
 The link is a record and not a field on the child, because placement carries order and a local
 name, and because one child has several parents (ADR-0003's rule for when a set becomes a
@@ -204,8 +213,7 @@ relationship record).
   "@metadata": { "armature": { "category": "relationship" } },
   "unit": "Unit",
   "activity": "LearningActivity",
-  "sequence": { "@type": "Optional", "@class": "xsd:integer" },
-  "state": { "@type": "Optional", "@class": "LinkState" }
+  "sequence": { "@type": "Optional", "@class": "xsd:integer" }
 }
 ```
 
@@ -217,7 +225,7 @@ project that has no course.
 
 A unit's subunits and its activities share one sequence, as a module's lessons and activities do
 today: `SubunitLink.sequence` and `UnitActivityLink.sequence` are unique across both within a
-unit, among links in force (ADR-0005, constraint 3). The rule is the same; it applies at every unit.
+unit (ADR-0005, constraint 3). The rule is the same; it applies at every unit.
 For a course that is new: `Module.sequence` was never checked, and the modules of one course will now
 each need a position of their own or none. An assessment has no place in that order today and gains
 none here.
@@ -240,7 +248,7 @@ Every numbered constraint that names something replaced here:
 | Constraint | Its fate |
 |---|---|
 | 0, a reference's class | Kept. Its example, `Module.course`, goes |
-| 3, one order across a module's activities and lessons | Restated: one order across a unit's subunits and activities, among links in force |
+| 3, one order across a module's activities and lessons | Restated: one order across a unit's subunits and activities |
 | 4, one order within a lesson | Folded into 3, since a lesson is a unit |
 | 6, a lesson contains no lesson | Withdrawn |
 | 7, coverage is never stored | Kept; restated by ADR-0079 decision 9, since it names `ModuleObjective` |
@@ -315,7 +323,7 @@ Coverage has a record (ADR-0079). The rest change as little as the unit allows:
 
 | Read | Today | Under this record |
 |---|---|---|
-| Module content | `GET /intelligence/module-content/:moduleId`, two levels, entries of kind `activity` or `lesson` | `GET /intelligence/content/:unitId`, to any depth, entries of kind `activity` or `unit`, each unit with its `level`, `levelName` and `placedAs` |
+| Module content | `GET /intelligence/module-content/:moduleId`, two levels, entries of kind `activity` or `lesson` | `GET /intelligence/content/:unitId`, to any depth, entries of kind `activity` or `unit`, each unit with its `levelName` and `placedAs` |
 | Alignment | `?module=`, or every objective | `?scope=<unitId>`, which takes in the units inside it, or every objective. It compares Bloom's levels, so it stays a read over objectives; `itemsWithoutObjective` becomes `itemsWithoutTarget` (ADR-0076) |
 | Trace | Starts at a module among others, and gives each record its modules as context | Starts at a unit, and gives each record the units it sits in, up to the top |
 | Item statistics, impact, attestations, the path read | No module in the request | Unchanged, apart from the names of classes |
@@ -472,4 +480,4 @@ node it has visited (ADR-0074), so a cycle that slipped in would not hang a read
 - ADR-0078 — the program; overtaken
 - ADR-0071, ADR-0081 — links between targets, and what nesting says without them
 - ADR-0084 — how a breaking change is made
-- ADR-0085 — how a unit and its placements end
+- ADR-0085 — how a unit and its placements are removed, and a unit's `state`
