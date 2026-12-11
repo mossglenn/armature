@@ -23,6 +23,12 @@ filled from the branch head on create and checked as constraint 13.
 present, `subject` has exactly one member and the fragment must exist in it at `asOf` (ADR-0028
 decision 6).
 
+**Amended by ADR-0086** (2026-12-10, accepted, not yet built): in the breaking release of ADR-0080
+decision 9, `DesignFinding` becomes `DesignIssue`, `FindingStatus` becomes `IssueStatus` (its values
+unchanged) and the text field `finding` becomes `issue`. What the record means, its key, its other
+fields and constraint 11 are unchanged. This record, and the other accepted records that name
+`DesignFinding`, keep the old names and are read through ADR-0086's rename table (decision 5).
+
 ## Context
 
 Armature can record why an artifact is the way it is (`DesignNote`, ADR-0012). It cannot record that an artifact may be **wrong**.

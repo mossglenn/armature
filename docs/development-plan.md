@@ -1695,7 +1695,7 @@ pinned docs commit and release), so future checks can diff rather than re-read.
   `judgedHash` (AS3); a refreshed `statementHash` on the outside target keeps the target's id, leaves
   the verdict `Current`, and leaves the alignment's `judgedHash` different from it (AS4).
 
-**The renames of ADR-0086** (2026-12-09, its Verification, before its acceptance)
+**The renames of ADR-0086** (2026-12-09, its Verification, before its acceptance on 2026-12-10)
 - *Verified (2026-12-09, check BA, on a record shaped like `DesignFinding`):* `MoveClassProperty` renames
   a required string field with documents present (BA2). `MoveClass` of a class no field is typed to and
   `MoveClassProperty` of its text field go in one migration, with a sign-off Hash-keyed over a reference
@@ -1707,8 +1707,11 @@ pinned docs commit and release), so future checks can diff rather than re-read.
   with a `Default` too). *The sequence that works on 12.0.7 (BA3):* a migration that creates the new enum
   and an `Optional` field typed to it; a write copying each value into it; a migration that deletes the
   old field, renames the new one and deletes the old enum; a schema write making the field required.
-  BA1 is to be run again on 12.1.0, where AY2 passes. *Later release (2026-12-10):* on 12.1.0-rc7,
-  where AY2 passes, BA1 still fails, so the enum's rename is not yet one operation there.
+  BA1 is to be run again on 12.1.0, where AY2 passes.
+- *Run again (2026-12-10, on 12.1.0-rc7):* BA2 to BA4 pass. BA1 still fails, and differently: the
+  migration is accepted and commits, and the field's type or its values are wrong, where 12.0.7 refused
+  it and left the branch unchanged. A `MoveClass` of an enum is therefore not used until a release
+  passes BA1; the release's migration copies the values (BA3).
 
 **Removal in place of an ending mark** (2026-12-10, ADR-0085's open questions 5 and 6, before the
 choice between the mark and removal)

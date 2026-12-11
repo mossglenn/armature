@@ -68,6 +68,10 @@ record says `LearningNeed`, the class's name until then.
 **Six of its seven open questions were settled the same day (Amos), each as recommended;** whether a
 misconception is a diagnosis stays open, by the same decision.
 
+**Note (2026-12-10):** ADR-0086 was accepted, so the design issue's names are settled: decision 2's
+field is added to `DesignIssue`, and "design issue" in this record names that class. It is still
+`DesignFinding` in the schema until the breaking release is built, and this record follows that release.
+
 It adds one class, one enumeration and one optional field on an existing class, and changes no existing
 record, so it is additive, and nothing waits on it. It is built after the breaking release of ADR-0080
 decision 9. On acceptance it would:

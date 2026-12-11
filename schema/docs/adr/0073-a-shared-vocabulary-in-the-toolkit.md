@@ -81,6 +81,12 @@ accepting the record. Not built.
 > as a fourth surface for the report only: the API's messages are read by tool authors too, for
 > whom "remote" is the right word, so what remains there fails nothing.
 
+> **Note (2026-12-10):** ADR-0086 (accepted that day, not yet built) renames the term `finding`
+> (`docs/naming-vocabulary.md` §12) to **design issue**, always written with "design", its
+> identifiers `DesignIssue` and `IssueStatus`, and makes "finding", for that record, an avoided word
+> pointing at it (ADR-0086 decision 3). The file and the document change when the breaking release
+> is built, with the schema, so that the vocabulary never names a class the hub does not serve.
+
 It changes no schema and no route, and the hub never reads the vocabulary, so it needs no platform
 check, no client revision and no entry in `docs/client-changes.md` (§Decision 7). It adds a third
 package to the npm workspace built in Phase 7 (`docs/development-plan.md`, Phase 7: "tools-first

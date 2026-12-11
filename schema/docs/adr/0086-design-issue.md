@@ -9,14 +9,16 @@
 > its status list and its text field. It also renames the list of shape problems that three refusals
 > carry, from `issues` to `problems`, so that "issue" means one thing to a client. It is a breaking
 > change, built in the one breaking release that carries ADR-0076, ADR-0077, ADR-0079, ADR-0080,
-> ADR-0082 and ADR-0085. Proposed on 9 December 2026, and its three open questions settled by Amos the
-> same day. (ADR stands for Architecture Decision Record.)
+> ADR-0082 and ADR-0085. Proposed on 9 December 2026, its three open questions settled by Amos the same
+> day, and accepted on 10 December; nothing is built. (ADR stands for Architecture Decision Record.)
 
 ## Status
 
-Proposed (2026-12-09), drafted from decisions Amos made that day after ADR-0083's check failed
-(ADR-0083, Status and Verification). No schema change, route or client revision has been made; nothing
-is built on it.
+Accepted (2026-12-10, Amos). Proposed 2026-12-09, drafted from decisions Amos made that day after
+ADR-0083's check failed (ADR-0083, Status and Verification); its three open questions were settled the
+same day (§Settled). No schema change, route or client revision has been made; nothing is built on it.
+It was accepted ahead of the rest of the release, since nothing in it waits on how a record ends
+(ADR-0085) or on the other records of the release: they decide when it is built, not what it decides.
 
 It is breaking (ADR-0084 decision 1), so it carries what ADR-0084 decision 6 asks of a breaking record:
 what a client must change (decision 7), the rename table (decision 5), the migration route (decision 6)
@@ -25,13 +27,14 @@ release of ADR-0080 decision 9, since nobody uses Armature in production and bre
 at once (Amos, 2026-12-08). ADR-0083, which is additive and follows that release, then adds its field to
 `DesignIssue`.
 
-On acceptance it would:
+Accepted, it (each a dated note of 2026-12-10):
 
-- **amend ADR-0020**: the class it introduced is `DesignIssue`, its status list `IssueStatus` and its
+- **amends ADR-0020**: the class it introduced is `DesignIssue`, its status list `IssueStatus` and its
   text field `issue`; what the record means and its rules are unchanged;
-- **annotate ADR-0073**: the vocabulary's `finding` term becomes `design issue` (decision 3);
-- **annotate ADR-0083**: its field is added to `DesignIssue`. Its title was revised on 2026-12-09 (settled
-  question 3); its wording follows when its decision 1 is revised.
+- **annotates ADR-0073**: the vocabulary's `finding` term becomes `design issue` (decision 3), when the
+  release is built;
+- **annotates ADR-0083**: its field is added to `DesignIssue`. Its title was revised on 2026-12-09 (settled
+  question 3), and its body says "design issue" since its revision later that day.
 
 The other accepted records that name `DesignFinding` (ADR-0008, ADR-0010, ADR-0014, ADR-0017, ADR-0021,
 ADR-0023, ADR-0028 and ADR-0057) are not annotated one by one: they are read through the rename table,
@@ -155,6 +158,11 @@ ADR-0084 decision 4's second route, a script through the adapter's operator-side
 migration of kept data waits for 12.1.0 (ADR-0084, later change 2), BA1 is run again there: if it passes,
 the enum is renamed by `MoveClass` in the release's one migration, and the four commits are not needed.
 
+> **Note (2026-12-10):** BA1 was run on 12.1.0-rc7 and still fails, differently: the migration is
+> accepted and commits, and the field's type or its values are not as they should be, where 12.0.7
+> refused it and left the branch unchanged. BA2 to BA4 pass there. Until a release passes BA1, the
+> migration uses the four commits of BA3, and `MoveClass` of an enum is not used.
+
 ### 7. What a client must change
 
 - **Every client that writes or reads the record:** the class, enum and field names. CoQui (its findings
@@ -214,7 +222,8 @@ new enum; `MoveClassProperty` renames a required string field while documents ho
 sequence AY6 found for 12.0.7, and in one migration on a release where AY6a passes. What it showed: the
 field renames (BA2), and with the class in one migration (BA4); the enum's `MoveClass` is refused on 12.0.7
 (BA1), and a four-commit route with a copying write renames it (BA3). Owed: BA1 on 12.1.0, before the
-release's migration is written (decision 6).
+release's migration is written (decision 6). Run on 12.1.0-rc7 on 2026-12-10: BA1 fails there too, now
+committing a wrong result (decision 6, note of that date); BA2 to BA4 pass.
 
 **Tests the build would add:** a design issue written, listed and read under the new names, and the old
 type refused as unknown; each of the three refusals carrying `problems` and no `issues`; constraint 11 on
@@ -246,10 +255,10 @@ dismissals against a hub built from the release.
 
 ## Related
 
-- ADR-0020: the record this renames; amended on acceptance
-- ADR-0073: the shared vocabulary; annotated on acceptance
+- ADR-0020: the record this renames; amended (note of 2026-12-10)
+- ADR-0073: the shared vocabulary; annotated (note of 2026-12-10)
 - ADR-0080 decision 9: the one breaking release this joins
-- ADR-0083: why the name was reopened; annotated on acceptance
+- ADR-0083: why the name was reopened; annotated (note of 2026-12-10)
 - ADR-0084: how a breaking change is made, its rename table and its migration
 - ADR-0027: the record's category, unchanged
 - `docs/research/schema-precedents-and-plugin-candidates.md`: the Design Intent Ontology's Design Issue
