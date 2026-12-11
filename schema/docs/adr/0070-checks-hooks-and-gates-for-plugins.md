@@ -319,6 +319,11 @@ the hub". It does not touch item 18's first half, the path read.
 **Annotates ADR-0027** (noted there 2026-12-11 after the review of 2026-12-08, G3-09): `CheckRequirement` in the
 `infrastructure` category. The note on ADR-0025 of the same day records the change feed above.
 
+**Superseded in part by ADR-0088 and ADR-0089** (2026-12-11, accepted, restating rules built): decision
+4's row and decision 5's table of who may write a requirement by ADR-0088; decision 6's place and
+order in the merge route and decision 8's third bullet and trailer name, with the Status notes that
+state them, by ADR-0089. Each decision has a note at its head.
+
 ## Context
 
 Several clients want to stop a change from landing, or to say something about every change:
@@ -422,8 +427,14 @@ third.
    as the operation `report_check`. Posting a run is not a write to the graph, so ADR-0067
    decision 10 (an agent's own work reaches a remote only through a workspace hub) is not engaged.
 
+   > **Later change (2026-12-11):** who may post a run is ADR-0088's table (accepted that day), as this
+   > decision's note of 2026-11-13 already has it: anyone who may read, a relay excepted.
+
 5. **Requirements are records on `main`.** A new infrastructure class, `CheckRequirement`
    (ADR-0027 category `infrastructure`; not under `DesignRecord`, as `Grant` is not):
+
+   > **Later change (2026-12-11):** who may write a requirement is ADR-0088's table (accepted that day), which
+   > supersedes this decision's table of it as the statement of that rule.
 
    | Field | Type | Notes |
    |---|---|---|
@@ -466,6 +477,11 @@ third.
 6. **The merge gate.** After the merge route's existing check of the merged state (ADR-0025
    decision 5) and before it commits, for every applicable `Required` requirement:
 
+   > **Later change (2026-12-11):** where the gate falls in the merge route, and the order of its answers, are
+   > ADR-0089 (accepted that day): step 1 before the check of the merged state and steps 2 and 3 after it,
+   > `checks_failed` before `checks_pending`, step 1 counting design changes only, and only an override
+   > the merge uses sparing step 1. The three steps, the overrides and the exemptions stand.
+
    > **Later change (2026-12-08):** two merges are not gated: one whose source is `main`
    > (2026-11-15), and one into a workspace from its parent (this date). See the notes of those
    > dates under Status.
@@ -502,6 +518,10 @@ third.
    and the run store on loopback, so a plugin on the person's machine is one more tool there,
    acting as the owner (ADR-0065 decision 7). It holds no `CheckRequirement` of its own: its `main`
    is a read-only mirror (ADR-0065 decision 3). Instead:
+
+   > **Later change (2026-12-11):** deliver is gone (ADR-0072); the remote's results are a merge request's
+   > health and overrides go with merging the request, and the trailer is `Armature-Local-Check-Override`.
+   > ADR-0089 (accepted that day, decisions 6 and 7) states it.
 
    - **Personal requirements** are a file, `<ARMATURE_WORKSPACE_DIR>/checks.json`, in the shape of
      the record without `reporter`, written by the host (the desktop program's Settings), never

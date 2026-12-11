@@ -130,6 +130,9 @@ through a merge request and refused from clients with the others (ADR-0072 decis
 reviewers is, under `oidc`, a relay (decision 5). Its amendment of ADR-0032 also reaches that
 record's decisions 2, 3 and 8, noted there the same day (G3-05).
 
+**Annotated by ADR-0088** (2026-12-11, accepted): decisions 8 and 10, and the Verification's sentence on
+the full export, each with a note; who may do what is ADR-0088's table.
+
 ## Context
 
 The hub resolves identity and never authenticates (ADR-0032 decision 1). Its one built resolver,
@@ -492,6 +495,10 @@ plugin, outside the browser engine, so an origin rule does not touch it.
    under `header` with no `Armature-On-Behalf-Of`, until clients move; `docs/client-changes.md`
    records the move.
 
+   > **Note (2026-12-11):** an agent named directly in `Armature-User` is refused every write on a remote hub
+   > since 2026-11-01, under every resolver (decision 10 as built); ADR-0088 (accepted that day) holds the
+   > rule, its item 4.
+
    > **Note (2026-10-30):** the hub image binds `0.0.0.0` by default (`docker/hub.Dockerfile`),
    > and CI's images job runs it with no environment, so when this decision is built the compose
    > file's `hub` service and that CI step set `ARMATURE_TRUST_NETWORK=1`, not the Dockerfile, so
@@ -546,6 +553,10 @@ plugin, outside the browser engine, so an origin rule does not touch it.
     answering 403 `forbidden` otherwise; a service's own credential (decision 4) reads. Agents
     therefore write on a person's workspace hub, in that person's workspace, and their work
     enters shared history by that person's push and a maintainer's merge (ADR-0068 decision 4).
+
+   > **Note (2026-12-11):** the hub takes decision 3's form, a person's credential with `Armature-Agent`, from
+   > any caller, since it cannot tell a push from another tool; the push is the path Armature's own tools
+   > take, not a further rule (ADR-0088, accepted that day, item 3).
 
     *Why.* Three reasons, in order of weight. First, the record: a remote can write
     `Armature-On-Behalf-Of` only when the person's credential is on the request, and a program
@@ -684,6 +695,10 @@ how an instance runs.
 > foreign issuer's document refused, a failed read forgotten), and `configFromEnv`'s parsing of the
 > five settings in the same file. An issuer in a container for a fresh-VM rehearsal comes with
 > decision 7's note, since the compose file does not change here.
+
+> **Note (2026-12-11):** the full export is no longer refused to a person without the grant: since the later
+> change of 2026-11-05 to ADR-0068 decision 4 it is served to anyone who may read, every `User` only to
+> whoever may list the registry (ADR-0088, item 6).
 
 ## Consequences
 

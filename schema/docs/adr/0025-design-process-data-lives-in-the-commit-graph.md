@@ -132,6 +132,10 @@ not built.
 > name (ADR-0070 decision 5). Who owns a branch still comes from its `Owner` grant, never from its name
 > (ADR-0068 decision 3).
 
+**Superseded in part by ADR-0087 and ADR-0089** (2026-12-11, accepted; both restate rules built): decision 7
+and its eight notes by ADR-0087, and the merge gate's place in decision 5, with that decision's notes of
+2026-11-12, 2026-11-19 and 2026-11-20, by ADR-0089. Each decision has a note at its head.
+
 ## Context
 
 The position paper's third principle (plan §1 P3) promises version control modeled on Git:
@@ -271,6 +275,10 @@ Phase 2's routes land (ADR-0054 consequences).
    merge filtering and a fragment-level conflict view remain the open merge-policy question in
    plan §6.
 
+   > **Later change (2026-12-11):** where the merge gate falls among this decision's work, and which merges
+   > go through a merge request, are stated in ADR-0089 (accepted that day), which supersedes the notes of
+   > 2026-11-12, 2026-11-19 and 2026-11-20 below as their statement. The merge itself stands as decided.
+
    > **Later change (2026-10-30, decided):** when built (workspace hub plan §14, step 4), a merge is
    > checked before it commits. The hub applies the diff from base to source onto a transient
    > branch taken from the target head (the operator's repair pattern, ADR-0062), runs the
@@ -369,6 +377,9 @@ Phase 2's routes land (ADR-0054 consequences).
    the read, whether or not they touched this document; the client re-reads and retries. The
    store's `TerminusDB-Data-Version` header and its `branch:` and `commit:` prefixes never appear
    in `/api/v1`, which closes the question ADR-0054 raised.
+
+   > **Later change (2026-12-11):** the rule in force for this decision is ADR-0087 (accepted that day), one
+   > statement checked against the code. Its eight notes below stay as the history of how it was reached.
 
    > **Note (2026-10-31):** every write is now conditioned, `If-Match` or not (the deep review's
    > B2). The pipeline captures the head first; a supplied `If-Match` that is not it is a 412 before
