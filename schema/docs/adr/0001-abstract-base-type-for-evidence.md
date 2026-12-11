@@ -14,6 +14,9 @@ Accepted
 `ArmatureDocument`, which `LearningEvidence` inherits; `LearningEvidence` itself declares only
 `collectedAt` and `source`.
 
+**Amended by ADR-0082** (2026-12-11, accepted, not yet built): in the breaking release of ADR-0080 decision 9, `LearningNeed` is renamed `Need` (ADR-0082 decision 11).
+Its key, its fields and its link to evidence are unchanged. This record keeps the old name.
+
 ## Context
 The schema needs to model two distinct kinds of learning evidence: quantitative metrics (e.g., assessment scores, pass rates) and qualitative findings (e.g., interview observations, document reviews). Both share common metadata — label, description, collection date, and source — and both serve the same role in the needs analysis graph: they inform LearningNeeds and can be linked via NeedEvidenceLink.
 

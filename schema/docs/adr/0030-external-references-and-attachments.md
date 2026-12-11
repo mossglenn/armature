@@ -19,6 +19,8 @@ exception). Adds constraints 18 and 19 and rewords constraint 9. Verified by
 `scripts/platform_checks.js` check AD (§Verification). The hub-managed attachment endpoints the
 plan describes are not built; the tool-managed path is (decision 7).
 
+**Annotated by ADR-0077** (2026-12-11, accepted, not yet built): `ModuleObjective`, among the pure junctions it names, becomes `Declaration`, still a junction with no external references or attachments of its own (ADR-0077 decision 1).
+
 ## Context
 
 The position paper's sixth principle (plan §1 P6) is that Armature references open standards by

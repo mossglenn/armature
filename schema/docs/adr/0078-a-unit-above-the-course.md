@@ -13,6 +13,10 @@
 
 ## Status
 
+**Superseded (2026-12-11) by ADR-0080**, accepted that day with the rest of the core release: a
+program is a unit (ADR-0080 decision 1). The paragraph below, from when it was overtaken, and the
+text after it are kept as written.
+
 **Overtaken (2026-12-07) by ADR-0080**, proposed later the same day. That record replaces the four
 classes of container with one, the unit, so a program becomes one level of it and needs no class
 of its own. The general containment this record declined under Alternatives is what ADR-0080

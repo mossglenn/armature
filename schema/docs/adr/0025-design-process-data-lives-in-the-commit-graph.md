@@ -93,6 +93,14 @@ Decision 6's branch deletion is the owner's or a maintainer's, revokes the branc
 > intended; if not, they stay trailers, or a removal's entries are written through the transient
 > branch and `apply` the merge route already uses (check AF).
 
+**Annotated by ADR-0085** (2026-12-11, accepted, not yet built): a removal's entries, one per record a person removed with its
+reason and the design issue that led to it, are among decision 2's facts about a change, and a merge
+commit carries those of the removals it brings (ADR-0085 decision 6; where they live waits on check
+BD, the note of 2026-12-10). Before a merge applies (decision 5), it also compares the two sides'
+removals: a record written on one side that names a record removed on the other is a conflict, and,
+until 12.1.0 is pinned, so is a record removed on one side and changed on the other (ADR-0085
+decision 7).
+
 ## Context
 
 The position paper's third principle (plan §1 P3) promises version control modeled on Git:

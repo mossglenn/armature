@@ -17,6 +17,11 @@
 
 ## Status
 
+**Superseded (2026-12-11) by ADR-0076**, accepted that day with the rest of the core release, as the
+note of 2026-12-07 below foresaw: its decision 3, the softened definition of an objective, is ADR-0076
+decision 3, and its decisions 1 and 2 are left to the objectives tool's own records. Its text below is
+kept as written.
+
 Proposed (2026-12-03), drafted at Amos's request after the literature review's first draft. Takes up
 part of research candidate ADR-0050 (*Stating the schema's pedagogical assumptions*,
 `docs/research/adr-candidates.md`): the part that asks whether objectives as the central node is an

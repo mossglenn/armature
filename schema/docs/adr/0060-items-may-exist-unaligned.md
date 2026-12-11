@@ -20,6 +20,11 @@ Accepted and implemented (2026-10-20). Amends ADR-0013: the minimum of one on
 **Note (2026-12-07):** decision 4's change is decided (Amos): `LearningActivity.targets` loses its
 minimum too. Not yet built; the note under decision 4 says what showed the case and what follows.
 
+**Amended by ADR-0076, annotated by ADR-0079** (2026-12-11, accepted, not yet built): decision 1's field holds alignment
+targets (`Set<AlignmentTarget>`; ADR-0076 decision 4), and the alignment read's `itemsWithoutObjective`
+becomes `itemsWithoutTarget` (ADR-0080 decision 10). The note of 2026-12-07 is built in the breaking release of ADR-0080 decision 9. An item
+that assesses nothing still counts toward no coverage (ADR-0079).
+
 ## Context
 
 ADR-0006 and then ADR-0013 required `AssessmentItem.assesses` and `LearningActivity.targets` to hold

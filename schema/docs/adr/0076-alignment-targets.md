@@ -12,10 +12,17 @@
 > the other kinds are typed was left to a later record, with the test that would decide it
 > stated here; ADR-0082 is that record. This is a breaking change: a tool may no longer assume that
 > what it finds in one of these fields is an objective. Proposed on 7 December 2026, on the core Amos
-> affirmed that day, and revised that day and the next; one open question since the review of 9 December. (ADR stands for
+> affirmed that day, and revised that day and the next; one open question since the review of 9 December.
+> Accepted on 11 December 2026 with the rest of the core release; not yet built. (ADR stands for
 > Architecture Decision Record.)
 
 ## Status
+
+Accepted (2026-12-11, Amos), with ADR-0076, ADR-0077, ADR-0079, ADR-0080, ADR-0082 and ADR-0085,
+as the core of one breaking release (ADR-0080 decision 9; ADR-0086, accepted the day before, is built
+in it too). Accepted after a consistency review of the six that day, its fixes made while Proposed.
+Nothing is built: no schema change, route or client revision has been made. Its open questions stay
+open, each waiting for the case it names. The paragraphs below record how it was proposed and revised.
 
 Proposed (2026-12-07), drafted at Amos's request. On that day he affirmed the shared core this
 record carries (rows 2 and 6 of §6.1 in `intents-scope-restatement.md`; the documents cited here
@@ -48,18 +55,18 @@ one field; decision 8 follows ADR-0084; open question 2 is closed.
 The rename of `PrerequisiteRecord.objective` to `target` (decision 4) is Amos's decision of
 2026-12-08.
 
-On acceptance it would:
+Accepted, it (each a dated note of 2026-12-11 on the record named, unless marked for the build):
 
-- supersede ADR-0075 (above);
-- amend ADR-0011 (a prerequisite record's two ends are alignment targets, and a placeholder for one
+- supersedes ADR-0075 (above), whose status becomes Superseded;
+- amends ADR-0011 (a prerequisite record's two ends are alignment targets, and a placeholder for one
   that is not an objective is a generic target in `Draft`, ADR-0085) and ADR-0060 (decision 1's field
   holds alignment targets);
-- amend ADR-0013, whose minimum on `LearningActivity.targets` goes by the note on ADR-0060;
-- annotate the records that state the old types or the old inheritance: ADR-0003, ADR-0014, ADR-0017
+- amends ADR-0013, whose minimum on `LearningActivity.targets` goes by the note on ADR-0060;
+- annotates the records that state the old types or the old inheritance: ADR-0003, ADR-0014, ADR-0017
   and ADR-0027 (the category of the new class, open question 1);
-- annotate ADR-0074, whose first worked path gains a class and a renamed field, and whose second now
+- annotates ADR-0074, whose first worked path gains a class and a renamed field, and whose second now
   reaches any target's need (decision 4);
-- annotate ADR-0004 and ADR-0009 (decision 7), whose `LearningObjective.generatedBy` becomes a field
+- annotates ADR-0004 and ADR-0009 (decision 7), whose `LearningObjective.generatedBy` becomes a field
   of `AlignmentTarget` (decision 1).
 
 **Open questions reviewed (2026-12-09, Amos).** Questions 1 and 3 are closed as recommended and question 5

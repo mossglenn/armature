@@ -33,6 +33,9 @@ number. Renumber if the candidates are renumbered.
 > (`docs/development-plan.md` §5). Of it, 0024 to 0027, 0029, 0032 and 0033 are written; 0028,
 > 0030, 0031 and 0034 are reserved and unwritten. The candidates were not renumbered.
 
+**Annotated by ADR-0079** (2026-12-11, accepted, not yet built): the coverage routes it names are replaced by the coverage
+read by unit (ADR-0079 decision 8).
+
 ## Context
 
 ADR-0026 settled that the Armature API's contract is its URL surface under `/api/v1/`, that the

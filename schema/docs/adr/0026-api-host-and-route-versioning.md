@@ -30,6 +30,9 @@ machine, serving the same `/api/v1` on loopback and pushing to a remote hub thro
 boundary for the interface's own conventions, not for a breaking change of shape, which is a
 dated revision marked as breaking.
 
+**Annotated by ADR-0079** (2026-12-11, accepted, not yet built): the coverage routes it names become
+`GET /intelligence/coverage/:unitId` and `GET /intelligence/coverage` (ADR-0079 decision 8).
+
 ## Context
 
 `PROJECT_CONTEXT.md` lists "Separate API service (not Next.js API routes in CoQui)" among the

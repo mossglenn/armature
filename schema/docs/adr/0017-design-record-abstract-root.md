@@ -21,6 +21,11 @@ derived from the metadata. **Note 2026-10-08:** the exclusion of `User` from `De
 §Verification records as unenforced, has been enforced since Phase 3 by invariant constraint 0 in
 `app/lib/api/invariants/references.ts`.
 
+**Annotated by ADR-0076, ADR-0077 and ADR-0080** (2026-12-11, accepted, not yet built): the classes it lists under the root
+change in the breaking release of ADR-0080 decision 9 (ADR-0076 decision 8, ADR-0077 decision 8 and ADR-0080 decision 9 hold the rename tables, and are the key to the older names used here.) The question it deferred, whether `roleRationale` is redundant once a declaration
+can carry notes, is settled by ADR-0077: it is kept, as `rationale`, since a reason given with the
+choice is the part worth keeping.
+
 ## Context
 
 `ArmatureDocument` (ADR-0014) currently performs three unrelated jobs:

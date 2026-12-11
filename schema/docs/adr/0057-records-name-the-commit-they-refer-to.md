@@ -44,6 +44,9 @@ breaking revision's rename table. A document read at `ref=<asOf>` comes back as 
 boundary is refused, 422 `ref_predates_revision`. *Later that day:* the table alone does not give a
 Hash-keyed subject's earlier identifier, so the hub computes it (ADR-0084, later change, 1).
 
+**Annotated by ADR-0079** (2026-12-11, accepted, not yet built): "adequate when" is the coverage read by unit at the record's
+`asOf` (ADR-0079 decision 8).
+
 ## Context
 
 A `LearningDataset` records that an `Assessment` was administered to a cohort, and a

@@ -12,11 +12,17 @@
 > can be read against the scope of the level above (ADR-0079, ADR-0081). This is a breaking change:
 > every tool that names a course, a module or a lesson has to change. Proposed on 7 December
 > 2026 at Amos's suggestion and revised the next day, on 9 and 10 December, and on 11 December to ADR-0085 as rewritten; five open
-> questions. It would replace
-> ADR-0078 and the classes `Course`, `Module` and `Lesson`. (ADR stands for Architecture Decision
+> questions. Accepted on 11 December 2026 with the rest of the core release; not yet built. It
+> replaces ADR-0078 and, when built, the classes `Course`, `Module` and `Lesson`. (ADR stands for Architecture Decision
 > Record.)
 
 ## Status
+
+Accepted (2026-12-11, Amos), with ADR-0076, ADR-0077, ADR-0079, ADR-0080, ADR-0082 and ADR-0085,
+as the core of one breaking release (ADR-0080 decision 9; ADR-0086, accepted the day before, is built
+in it too). Accepted after a consistency review of the six that day, its fixes made while Proposed.
+Nothing is built: no schema change, route or client revision has been made. Its open questions stay
+open, each waiting for the case it names. The paragraphs below record how it was proposed and revised.
 
 Proposed (2026-12-07). Amos proposed the idea in conversation that day, after five rounds of
 writing real designs out by hand, and asked for it to be drafted and tested on two designs not
@@ -37,18 +43,18 @@ field `level` and its list of four are dropped (decision 2; open question 2). A 
 name its design gives its sort, `levelName`. The paper test's second condition was scored on the dropped
 field and is kept as run (Verification).
 
-On acceptance it would:
+Accepted, it (each a dated note of 2026-12-11 on the record named, unless marked for the build):
 
-- replace ADR-0078 (Proposed; marked overtaken), whose `Program` becomes a unit;
-- supersede ADR-0064 decisions 1 to 5 (the class `Lesson`, its two junctions, constraints 4 and 6,
+- replaces ADR-0078 (overtaken while Proposed; now Superseded), whose `Program` becomes a unit;
+- supersedes ADR-0064 decisions 1 to 5 (the class `Lesson`, its two junctions, constraints 4 and 6,
   and the names in the module-content response). Its decision 6 stays binding: an assessment is not
   content in ADR-0005's sense, and coverage and formative use are untouched;
-- amend ADR-0005 (one sequence namespace per module and one per lesson become one per unit) and
+- amends ADR-0005 (one sequence namespace per module and one per lesson become one per unit) and
   ADR-0004 (`Module.course` becomes a link, and `Assessment.module` becomes `Assessment.unit`);
-- annotate the records whose lists and examples name what it replaces: ADR-0003, ADR-0014, ADR-0016,
+- annotates the records whose lists and examples name what it replaces: ADR-0003, ADR-0014, ADR-0016,
   ADR-0017, ADR-0061 and ADR-0066. One note in each says that this record is the key to the older
   names, as ADR-0064 did for its own;
-- change the documentation of `Course`, `Module` and `Lesson` in `schema/schema.json`, which go.
+- changes, when built, the documentation of `Course`, `Module` and `Lesson` in `schema/schema.json`, which go.
 
 ADR-0077 and ADR-0079 are revised with it. ADR-0081 is drafted with it.
 

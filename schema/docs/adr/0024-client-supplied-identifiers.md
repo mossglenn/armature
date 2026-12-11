@@ -28,6 +28,12 @@ document as a commit and never rewrites history.
 `delete` (`app/lib/operator/repair.ts`), a commit by the operator's `User`; a deleted id is free to
 write again, under any type, which is how an id written under the wrong type is cleared.
 
+**Amended by ADR-0085, annotated by ADR-0077** (2026-12-11, accepted, not yet built): decision 5 stands for a decision, which
+is still a status change. A correction is removed, only through the hub's removal process, at a
+person's request and with a reason on the removal commit (ADR-0085 decisions 1 and 5); the hub still
+never deletes on a plugin's behalf otherwise. `ModuleObjective`, named in its lists, becomes
+`Declaration` (ADR-0077).
+
 ## Context
 
 Two identifier conventions have coexisted since the first seed: the seed script supplies readable
@@ -89,6 +95,9 @@ overflowed by a sequence all broke downstream references silently.
    are status changes (`ItemStatus.Retired`, `FindingStatus.Dismissed`, `ObjectiveState.Archived`),
    which preserve every reference and every line of history. Deletion is an administrative
    operation outside the plugin API.
+
+   > **Later change (2026-12-11, accepted, not yet built):** a correction is removed through the hub's removal process, at a
+   > person's request and with a reason (ADR-0085); a decision is still a status change.
 
 6. **Keys never include mutable fields** (ADR-0016 decision 2), restated as still binding. `Hash`
    keys on junctions are over references, which do not change; `Random` keys on artifacts are over

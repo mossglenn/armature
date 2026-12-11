@@ -13,10 +13,17 @@
 > sign-offs on them, the notes about them alone), what is rewritten to drop them, and what refuses
 > the removal. It shows the plan, then commits it, with the reasons on the commit. Records of what
 > happened to learners are never removed. Proposed on 8 December 2026 with a mark for ended
-> records; rewritten on 11 December to the direction Amos gave on 10 December. (ADR stands for
+> records; rewritten on 11 December to the direction Amos gave on 10 December, and accepted that day with the
+> rest of the core release; not yet built. (ADR stands for
 > Architecture Decision Record.)
 
 ## Status
+
+Accepted (2026-12-11, Amos), with ADR-0076, ADR-0077, ADR-0079, ADR-0080, ADR-0082 and ADR-0085,
+as the core of one breaking release (ADR-0080 decision 9; ADR-0086, accepted the day before, is built
+in it too). Accepted after a consistency review of the six that day, its fixes made while Proposed.
+Nothing is built: no schema change, route or client revision has been made. Its open questions stay
+open, each waiting for the case it names. The paragraphs below record how it was proposed and revised.
 
 Proposed (2026-12-08), drafted from decisions Amos made that day while the records ADR-0071 and
 ADR-0076 to ADR-0083 were revised. No schema change, route or client revision has been made;
@@ -84,12 +91,12 @@ The first three paragraphs of this Status speak of the mark. Under the rewrite t
 the review's question 5 for every design class (decision 2), and it is built in the core release
 because most of the classes it sorts are that release's.
 
-On acceptance it would:
+Accepted, it (each a dated note of 2026-12-11 on the record named, unless marked for the build):
 
-- **amend ADR-0024** decision 5: a decision is still a status change, and a correction is removed,
+- **amends ADR-0024** decision 5: a decision is still a status change, and a correction is removed,
   only through the hub's removal process (decision 5), at a person's request and with a reason; the
   hub still never deletes on a plugin's behalf otherwise;
-- **annotate ADR-0025** (decision 2: a removal's entries are among a commit's facts; decision 5: a
+- **annotates ADR-0025** (decision 2: a removal's entries are among a commit's facts; decision 5: a
   merge checks what a removal left named, decision 7 here), **ADR-0028** decision 7 (a sign-off goes
   with its subject, decision 3), **ADR-0031** (an export holds what its ref holds; a removal is read
   in history, decision 10), **ADR-0062** (a correction is no longer operator work),

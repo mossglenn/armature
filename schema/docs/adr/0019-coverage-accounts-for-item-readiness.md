@@ -25,6 +25,10 @@ the two figures as `coverageStatus` and `projectedCoverageStatus` in its respons
 counted for each (`app/lib/api/intelligence/coverage.ts`). Decision 4 and its tech-debt remark are
 moot: nothing is recomputed on write.
 
+**Annotated by ADR-0077 and ADR-0079** (2026-12-11, accepted, not yet built): eligibility and the two populations stand for
+the `assessed` relation of the coverage read by unit (ADR-0079), and "declared" means a `Declaration`
+(ADR-0077 decision 4).
+
 ## Context
 
 ADR-0007 makes `ModuleObjective.coverageStatus` a computed field, recomputed after "any change that affects the coverage calculation: modifications to `AssessmentItem.assesses`, `ItemInstance` additions/removals, or `ModuleObjective` role changes."

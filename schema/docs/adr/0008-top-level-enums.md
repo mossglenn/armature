@@ -13,6 +13,9 @@ Accepted
 **Note (2026-10-08):** the decision stands; the inventory in the Decision is out of date (see the
 note there).
 
+**Annotated by ADR-0077** (2026-12-11, accepted, not yet built): `ObjectiveRole` becomes `DeclarationRole`, with the same
+values (ADR-0077 decision 8).
+
 ## Context
 Controlled vocabularies appear throughout the schema: Bloom's taxonomy levels, objective lifecycle states, question formats, evidence collection methods, and others. These can be represented as inline string fields with no validation, or as defined enum types.
 

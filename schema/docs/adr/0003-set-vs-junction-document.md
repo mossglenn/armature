@@ -18,6 +18,12 @@ ADR-0056; see the note there.
 formatively inside an activity, as the junction `ActivityItemLink` with `sequence`, by this ADR's
 own test: the use carries order.
 
+**Annotated by ADR-0076, ADR-0077, ADR-0079 and ADR-0080** (2026-12-11, accepted, not yet built): the rule stands, and the
+junctions it names change in the breaking release of ADR-0080 decision 9. `ModuleObjective` becomes `Declaration` (ADR-0077);
+`ModuleActivityLink`, `LessonActivityLink` and `ModuleLessonLink` become `UnitActivityLink` and
+`SubunitLink`, and `Course`, `Module` and `Lesson` become `Unit` (ADR-0080); the fields that held
+objectives hold alignment targets (ADR-0076); coverage is read by unit (ADR-0079). ADR-0076 decision 8, ADR-0077 decision 8 and ADR-0080 decision 9 hold the rename tables, and are the key to the older names used here.
+
 ## Context
 The schema has two categories of multi-valued relationships:
 1. **Objective mappings** — an AssessmentItem assesses multiple objectives; a LearningActivity targets multiple objectives. The connection is the entire relationship — no additional data is needed.

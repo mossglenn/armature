@@ -8,6 +8,11 @@
 ## Status
 Accepted
 
+**Amended by ADR-0076** (2026-12-11, accepted, not yet built): a prerequisite record's two ends are alignment targets
+(`PrerequisiteRecord.target` and `prerequisite`; ADR-0076 decision 4). A placeholder for an end that
+is not an objective is a generic target in `Draft` (ADR-0082 decision 2; ADR-0085 decision 9); for an
+objective the rule here stands.
+
 ## Context
 `PrerequisiteRecord` reifies the prerequisite relationship between two LearningObjectives. The record carries required fields — `rationale`, `prerequisiteType`, `objective`, and `prerequisite` — because a prerequisite relationship without a type or rationale is underspecified (ADR-0009).
 

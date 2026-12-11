@@ -18,6 +18,8 @@ store checks that each subject exists, and the API checks its class (noted 2026-
 `fragmentId`, so a note can point at one part of its subject. When it is present, `subject` has
 exactly one member and the fragment must exist in it (ADR-0028 decision 6).
 
+**Annotated by ADR-0077** (2026-12-11, accepted, not yet built): `ModuleObjective.roleRationale`, among the rationale fields it lists, becomes `Declaration.rationale` (ADR-0077 decision 1).
+
 ## Context
 Several document types in the schema carry dedicated rationale fields: `PrerequisiteRecord.rationale`, `LearningNeed.rationale`, `ModuleObjective.roleRationale`. These fields are appropriate for decisions made within a well-defined slot — the reason a specific prerequisite was identified, the reason a need was prioritized, the reason an objective was assigned a role.
 
