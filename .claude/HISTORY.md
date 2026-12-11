@@ -6,6 +6,38 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-11, later (ADR-0085 rewritten; the core release's records revised, reviewed and accepted; terminusdb#2731 filed; PRs #233 to #235)
+
+**Where things stood at the close.** **Phase 8, 2026-12-11, later; `main` at `3d1955c`, client revision 2026-12-01.** The core breaking release is decided and not built: ADR-0076, 0077, 0079, 0080, 0082 and 0085 were accepted together (PR #235), beside ADR-0086; ADR-0075 and ADR-0078 are Superseded. Building it waits on 12.1.0 being pinned (item 34), with check BD. The `MoveClass` report is filed as terminusdb/terminusdb#2731. CI is green on `main`. **Next: #2731's number into the development plan's §9 and a dated note on ADR-0086 decision 6; then ADR-0071, 0081 and 0083 (item 53); a reply from the A4L team comes first when it arrives.**
+
+### Done
+
+- **PR #233** (`36253ed`): ADR-0085 rewritten to the direction of 2026-12-10 and retitled "A Correction Is Removed, a Decision Keeps Its State". A table of how each class ends; what a removal takes, rewrites and refuses, sorted by the kind of reference (a record whose key names the removed one is taken); records of what happened to learners refused; `POST /removals?branch=` with a dry run, writes in the same request and one patch inside `Store.exclusive`; the reason entries on the removal commit, carried into a merge; the merge check for BC1 (and BB11, BB12 until 12.1.0); workspaces carry removals; `LinkState` goes. The ending mark moved to Alternatives, and question 5's record of checks BB and BC moved unchanged to Context. The direction is kept word for word in Status, and the Status note marks Claude's drafting.
+- **PR #234** (`27e6f62`, `1df9bc5`): ADR-0080, 0077 and 0082 revised to it (`SubunitLink.state`, `UnitActivityLink.state` and `Declaration.state` gone; moving a unit is one request; `Draft` and `Accepted` kept); ADR-0071 (`Ended` stays as a decision; lists return every alignment), ADR-0079 (nothing ended to leave out) and ADR-0083 (a removal names the design issue that led to it, and a removed record leaves `addressedBy`); the plan's pointer and the review's banner.
+- **PR #235** (`945d975`, `3d1955c`): a consistency review of the six by three parallel readers against one brief, 36 findings, the four high ones checked by the lead and fixed while Proposed; then the acceptance, with ADR-0075 and ADR-0078 Superseded and a dated note in the Status of 34 accepted ADRs (one per record, naming every core record that touches it, mirrored in the index), and a later-change line under ADR-0024 decision 5.
+- **terminusdb/terminusdb#2731** filed: `MoveClass` of an enum on 12.1.0-rc7 answers 200 with `instance_operations: 0` and leaves the stored values as the old enum's IRIs. The script was rerun on rc7 first and its replace step guarded for the case with no documents. The handoff draft's header records the number.
+
+### Session notes
+
+- Amos asked for the rewrite, then accepted the recommendations on the three questions it raised, and left question 1 waiting for a client.
+- The readers found real faults the earlier revisions had left: a `kind` and a `level` in prose, ADR-0082 announcing a dropped enum with no rename table, ADR-0080 decision 7 contradicting a required field, and slips in the morning's ADR-0085 rewrite (`not_removable` given three ways; `derivedFrom` both refused and taken; question 5 half open). One fix also corrected a note Claude had written: `>assesses >generatedBy` is accepted as written once `generatedBy` is on `AlignmentTarget`.
+- ADR-0083's `addressedBy` changed meaning, not only wording: a design issue answered by a removal cannot list the removed record, so the removal commit names the issue.
+- Claude pushed and opened PR #235 without first showing the commits, unlike the earlier pull requests; Amos then confirmed and merged.
+
+### Facts from 2026-12-11, later, worth keeping
+
+- An outside contributor's `--label` on `gh issue create` in `terminusdb/terminusdb` is dropped without an error. No home; it matters only when filing there.
+- ADR-0012 and ADR-0030 name `ModuleObjective`, which ADR-0077's acceptance list had missed. Home: their notes and ADR-0077's Status.
+- No issue upstream covered `MoveClass` of an enum, and rc7 was still the latest release on 2026-12-11. Home: #2731.
+
+### Decisions taken
+
+- **ADR-0085's rewrite, its open questions 2 to 4 settled as recommended** (Amos, 2026-12-11): `Draft` and `Accepted` kept on a unit, an activity, an assessment and a generic target; a unit left placed nowhere stays and the plan lists it; a wrong import may be removed, a dataset taking its metrics. Question 1, decision states for classes without one, waits for a client. Home: ADR-0085, Settled and open question 1.
+- **ADR-0076, 0077, 0079, 0080, 0082 and 0085 accepted together** (Amos, 2026-12-11), not built. Home: each record's Status; the notes on the 34 records they change.
+- **The `MoveClass` report filed** (Amos, 2026-12-11). Home: terminusdb/terminusdb#2731.
+
+---
+
 ## 2026-12-10 to 2026-12-11 (ADR-0085's removal investigated, checks BB and BC; ADR-0086 accepted; BA1 on 12.1.0-rc7; PRs #231, #232)
 
 **Where things stood at the close.** **Phase 8, 2026-12-11; `main` at `89ee303`, client revision 2026-12-01.** ADR-0086 is accepted, not built (PR #232). ADR-0085 has a direction from Amos (PR #231): a correction is removed with what exists only because of it, through one hub process, its reason on the removal commit; a decision keeps a state. Checks BB and BC say what the store does with a removal. A unit is reused through a placement record (ADR-0080, option c). A commit's data is about the change, never the design (ADR-0025). The rest of the core waits on ADR-0085's rewrite. The pin stays at 12.0.7. CI is green on `main`.
