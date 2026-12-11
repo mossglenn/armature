@@ -22,6 +22,10 @@ its "point 5" is now resolved rather than open.
 
 > **Superseded.** This ADR's `Response`-specific decisions (points 3 and, for `Response`, the spirit of point 4) are moot: ADR-0022 removes `Response` as a standalone document entirely, embedding item stem and options directly on `AssessmentItem`. An embedded structure has no `@key` to get right or wrong. The general decisions this ADR reached for *other* types — junction documents keep Hash keys over endpoint references (point 1), no key may include a mutable field (point 2), primary artifacts should declare their key strategy explicitly rather than relying on an undocumented default (point 4), and identifier assignment should follow one convention (point 5) — remain valid and are unaffected by this supersession. Retained for historical context and because points 1, 2, 4, and 5 still apply to every type other than `Response`.
 
+**Annotated by ADR-0077 and ADR-0080** (2026-12-11, accepted, not yet built): the rule stands, and the junctions it gives as
+examples change in the breaking release of ADR-0080 decision 9: `Declaration` is keyed over `unit` and `target`, `SubunitLink` over `unit` and
+`subunit`, and `UnitActivityLink` over `unit` and `activity`. ADR-0076 decision 8, ADR-0077 decision 8 and ADR-0080 decision 9 hold the rename tables, and are the key to the older names used here.
+
 ## Context
 
 Armature uses two key strategies. Only one is declared in the schema, neither is documented, and one type follows neither correctly.

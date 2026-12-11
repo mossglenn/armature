@@ -15,6 +15,12 @@ Accepted. **Decision 1 superseded by ADR-0058 (2026-10-18):** the two item stati
 **Note (2026-10-08):** decisions 2 to 7 stand. Decision 1 is an open question; see the note under
 it.
 
+**Amended by ADR-0077 and ADR-0082, annotated by ADR-0076** (2026-12-11, accepted, not yet built): decision 4's
+`ModuleObjective.roleRationale` becomes `Declaration.rationale`, which says why a target is taken on,
+in its role, or why not, and is required for a `Declined` or `Delegated` declaration (ADR-0077
+decisions 1 and 3). `LearningNeed` is renamed `Need` (ADR-0082 decision 11). Decision 7's
+`generatedBy` moves from the objective to `AlignmentTarget` (ADR-0076 decision 1).
+
 ## Context
 The Mermaid ER diagram defines the structural relationships between artifact types. After translation to TerminusDB, a review identified six places where meaningful design information would fall through the cracks without additional fields. Each enrichment increases the graph's ability to capture design rationale or support graph intelligence queries.
 

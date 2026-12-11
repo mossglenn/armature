@@ -105,6 +105,11 @@ Each of those ADRs gets a dated note pointing here when this one is accepted.
 > clone of any branch (`{ existing }`) is replaced by linking one of the owner's own workspaces.
 > Decision 7's actions gain link, unlink and the merge request's three.
 
+**Annotated by ADR-0085** (2026-12-11, accepted, not yet built): a push and an update carry a removal. A local removal commit
+is replayed through the remote's removal route, which plans it again; an update writes a removal the
+remote's merge made in the same commit as what it changed; and the refusals of a deleted record in
+`workspace/push.ts` and `workspace/merged.ts` go (ADR-0085 decision 8).
+
 ## Context
 
 Every client today is a client of one hub, over the network. Quiver, the local-first item manager

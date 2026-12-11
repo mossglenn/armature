@@ -31,6 +31,12 @@ Amends ADR-0012 and ADR-0020 (an optional `fragmentId` on `DesignNote` and `Desi
 decision 6), applies ADR-0023 decision 5, and amends ADR-0057 decision 5 for `Attestation` only (an
 attestation's replace refills `asOf`, decision 5 below).
 
+**Annotated by ADR-0085** (2026-12-11, accepted, not yet built): a sign-off whose subject is removed is removed with it, since
+a removal takes every record whose key names the removed one (ADR-0085 decision 3). A sign-off on a
+record a removal rewrote reads `Stale` by decision 7, and one on a part removed from a question that
+stays still reads `FragmentRemoved`. A record's `state` (`DesignState`) is left out of the comparison
+(ADR-0085, Settled).
+
 ## Context
 
 CoQui, the first plugin, structures expert review of assessment items. Its review outcome per

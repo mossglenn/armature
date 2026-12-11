@@ -58,6 +58,10 @@ anticipated; ADR-0021 carries a dated note. Verified by `scripts/platform_checks
 > `_` by hand (`phase_2`) loses its name in these two profiles when it is not its owner's handle;
 > the `full` profile is unchanged. `handle.test.ts` holds the three cases.
 
+**Annotated by ADR-0085** (2026-12-11, accepted, not yet built): an export holds what its ref holds. A removed record is in an
+export of a ref before its removal and not after, and the removal and its reason are reached through
+history, which no export carries (ADR-0085 decision 10).
+
 ## Context
 
 The position paper's §5 and §6 (plan principles P7 and P8) want learning scientists to adopt

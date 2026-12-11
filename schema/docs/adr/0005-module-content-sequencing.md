@@ -31,6 +31,12 @@ placements, so an activity the keys let appear twice in one module (standalone a
 in two groups) is shown at each place with the link that put it there and named in `repeated`,
 never refused. See the note under Consequences.
 
+**Amended by ADR-0080** (2026-12-11, accepted, not yet built): the sequence namespaces of a module and of a lesson become one
+per unit, across its subunits and activities (`SubunitLink.sequence`, `UnitActivityLink.sequence`;
+ADR-0080 decision 5). Constraint 3 is restated over units and constraint 4 is folded into it (ADR-0080
+decision 6). The module-content read becomes `GET /intelligence/content/:unitId`, to any depth
+(ADR-0080 decision 10).
+
 ## Context
 A module's content is heterogeneous — it can contain standalone LearningActivities and ActivityGroups, interleaved in a pedagogically meaningful order. These are stored in two separate junction document types: `ModuleActivityLink` and `ModuleActivityGroupLink`.
 

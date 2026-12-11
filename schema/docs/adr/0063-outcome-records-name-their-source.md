@@ -14,6 +14,10 @@ schema documentation carried since Phase 1 ("`LearningDataset.producedBy` requir
 Armature-administered assessments"), made expressible by ADR-0030. Annotates ADR-0057 and
 ADR-0058, whose records this rule covers.
 
+**Annotated by ADR-0079** (2026-12-11, accepted, not yet built): the coverage read this record names is the read by unit
+(ADR-0079 decision 8), and a dataset's assessment sits in a unit (`Assessment.unit`, ADR-0080
+decision 4).
+
 ## Context
 
 `LearningDataset.producedBy` and `LearningMetric.derivedFrom` have been optional since Phase 1

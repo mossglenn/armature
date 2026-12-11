@@ -10,10 +10,17 @@
 > say instead that it declines the target or hands it elsewhere, with the reason. It replaces the
 > module-only record, which is a breaking change. Declaring is never required, and a reader can still
 > derive what a unit's activities and questions reach. Proposed on 7 December 2026, on the core Amos
-> affirmed that day, and revised that day and the next; three open questions since the review of 9 December. (ADR stands for
+> affirmed that day, and revised that day and the next; three open questions since the review of 9 December.
+> Accepted on 11 December 2026 with the rest of the core release; not yet built. (ADR stands for
 > Architecture Decision Record.)
 
 ## Status
+
+Accepted (2026-12-11, Amos), with ADR-0076, ADR-0077, ADR-0079, ADR-0080, ADR-0082 and ADR-0085,
+as the core of one breaking release (ADR-0080 decision 9; ADR-0086, accepted the day before, is built
+in it too). Accepted after a consistency review of the six that day, its fixes made while Proposed.
+Nothing is built: no schema change, route or client revision has been made. Its open questions stay
+open, each waiting for the case it names. The paragraphs below record how it was proposed and revised.
 
 Proposed (2026-12-07), drafted at Amos's request with ADR-0076, on which it depends. On that day
 he affirmed the shared core this record carries (row 3 of §6.1 in `intents-scope-restatement.md`;
@@ -42,16 +49,16 @@ on" are told apart (decision 4). A declaration can end (ADR-0085). The rules the
 listed once (decision 9), decision 8 follows ADR-0084, and the list below is completed.
 
 It is built in one breaking release with ADR-0076, ADR-0079, ADR-0080, ADR-0082, ADR-0085 and ADR-0086
-(ADR-0080 decision 9). On acceptance it would:
+(ADR-0080 decision 9). Accepted, it (each a dated note of 2026-12-11 on the record named, unless marked for the build):
 
-- supersede ADR-0007, whose class goes. Its decision of 2026-10-18, that any client writes declarations
+- supersedes ADR-0007, whose class goes. Its decision of 2026-10-18, that any client writes declarations
   through the generic routes, is carried as decision 6, and nothing else of it stays binding;
-- amend ADR-0009 decision 4 (`roleRationale` becomes `rationale`, says more than why a role was given,
+- amends ADR-0009 decision 4 (`roleRationale` becomes `rationale`, says more than why a role was given,
   and is required for two dispositions) and ADR-0029 (what "declared" means to the coverage read, with
   ADR-0079);
-- settle the question ADR-0017 deferred, whether `roleRationale` is redundant once a declaration can
+- settles the question ADR-0017 deferred, whether `roleRationale` is redundant once a declaration can
   carry notes: it is kept, since a reason given with the choice is the part worth keeping;
-- annotate the records whose lists and examples name the class or its enum: ADR-0003, ADR-0004,
+- annotates the records whose lists and examples name the class or its enum: ADR-0003, ADR-0004,
   ADR-0008, ADR-0012, ADR-0014, ADR-0016, ADR-0019, ADR-0024, ADR-0030, ADR-0056 and ADR-0066.
 
 **Open questions reviewed (2026-12-09 to 10, Amos).** Question 4, the names, is closed as recommended.

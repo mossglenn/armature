@@ -15,6 +15,10 @@ Accepted
 were resolved by ADR-0013, ADR-0014 and ADR-0015, as marked in place below. The Response section is
 overtaken by ADR-0022 and ADR-0033 (noted 2026-10-08).
 
+**Annotated by ADR-0082** (2026-12-11, accepted, not yet built): knowledge components, which this record left "not modeled
+until the use case is concrete", are decided in `docs/knowledge-components-plan.md`, and a class of
+their own is one possible answer (ADR-0082 decision 6).
+
 ## Context
 Several features were identified as potentially valuable but excluded from the initial schema to keep the design focused and the implementation scope manageable for the demo phase.
 

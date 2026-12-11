@@ -33,6 +33,12 @@ below mark the lines that no longer hold. The default thresholds are
 `app/lib/api/intelligence/coverage.ts`, overridden per request by the `fullyAssessedAt` and
 `overAssessedAbove` query parameters of `GET /api/v1/intelligence/coverage/:moduleId`.
 
+**Amended by ADR-0077 and ADR-0079** (2026-12-11, accepted, not yet built): coverage becomes one read with three parameters,
+the unit, the target set and the relation (ADR-0079 decision 1). Decision 1's population, a module's
+declared objectives counted over its placements, is one setting of it, and decisions 2 and 3 stand as
+the defaults of the `assessed` relation. A target counts as declared by a `Declaration`, and coverage
+counts over what the unit has taken on (ADR-0077 decision 4).
+
 ## Context
 
 ADR-0007 made `ModuleObjective.coverageStatus` a computed field and listed the writes that must

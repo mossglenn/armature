@@ -53,6 +53,10 @@ ADR-0055 decision 1 and ADR-0065 decision 8 carry dated notes pointing here (202
 > **Note (2026-11-15), built:** `applyPatch` applies the array form, held to AP4's patch as the
 > store gave it, and `docs/api.md` says both shapes apply (ADR-0070's note of this date).
 
+**Annotated by ADR-0077, ADR-0080 and ADR-0085** (2026-12-11, accepted, not yet built): the file store checks no reference, so
+the hub checks, on both stores, that the state a write or a removal leaves names no record the branch
+does not hold (ADR-0085 decision 8). The classes it names change in the breaking release of ADR-0080 decision 9. ADR-0076 decision 8, ADR-0077 decision 8 and ADR-0080 decision 9 hold the rename tables, and are the key to the older names used here.
+
 ## Context
 
 ADR-0065 decision 8 admits two stores under a workspace hub, TerminusDB beside it or a file-backed

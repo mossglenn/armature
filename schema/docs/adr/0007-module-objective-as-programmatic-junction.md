@@ -27,6 +27,11 @@ Decision). **Not built as written (noted 2026-10-08):** no API code creates `Mod
 `PUT /api/v1/documents/:type/:id` and `POST /api/v1/documents`, as the seed does. The title's
 "Computed Fields" no longer describes the type.
 
+**Superseded by ADR-0077** (2026-12-11, accepted, not yet built): `ModuleObjective` is replaced by `Declaration`, which any
+unit may write. The decision of 2026-10-18, that any client writes declarations through the generic
+routes, is carried as ADR-0077 decision 6; nothing else here stays binding. **Annotated by ADR-0079:**
+the module's coverage this record names is the coverage read by unit (ADR-0079 decision 8).
+
 ## Context
 The relationship between a Module and a LearningObjective it declares is not a simple association — it carries meaningful design data: the role the objective plays in the module (Primary, Supporting, Prerequisite), an optional rationale for that role, a sequence position, and a computed coverage status.
 

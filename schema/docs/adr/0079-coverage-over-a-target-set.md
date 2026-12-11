@@ -13,9 +13,17 @@
 > what, and how much of the design carries any link at all, so a number is never read for more than it
 > is. Coverage is still computed when asked and never stored. The routes change, which breaks the
 > tools that call them. Proposed on 7 December 2026, on the core Amos affirmed that day, and revised
-> that day and the next; two open questions since the review of 9 December. (ADR stands for Architecture Decision Record.)
+> that day and the next; two open questions since the review of 9 December.
+> Accepted on 11 December 2026 with the rest of the core release; not yet built. (ADR stands for
+> Architecture Decision Record.)
 
 ## Status
+
+Accepted (2026-12-11, Amos), with ADR-0076, ADR-0077, ADR-0079, ADR-0080, ADR-0082 and ADR-0085,
+as the core of one breaking release (ADR-0080 decision 9; ADR-0086, accepted the day before, is built
+in it too). Accepted after a consistency review of the six that day, its fixes made while Proposed.
+Nothing is built: no schema change, route or client revision has been made. Its open questions stay
+open, each waiting for the case it names. The paragraphs below record how it was proposed and revised.
 
 Proposed (2026-12-07), drafted at Amos's request with ADR-0076 and ADR-0077, on which it depends.
 On that day he affirmed the shared core this record carries (row 5 of §6.1 in
@@ -48,15 +56,15 @@ It is built in one breaking release with ADR-0076, ADR-0077, ADR-0080, ADR-0082,
 decision 9). What it says of alignments (the `anchored` relation's ties, and decision 5) arrives with
 ADR-0071 and ADR-0081, which follow. Until then `anchored` finds shared targets only.
 
-On acceptance it would:
+Accepted, it (each a dated note of 2026-12-11 on the record named, unless marked for the build):
 
-- amend ADR-0029 (decision 1's population becomes one setting of this read; decisions 2 and 3 stand as
+- amends ADR-0029 (decision 1's population becomes one setting of this read; decisions 2 and 3 stand as
   the defaults of one relation) and ADR-0056 decision 2 (its two routes are replaced). **ADR-0056's
   rule is unchanged and governs everything here:** coverage is computed on read and never stored;
-- annotate ADR-0056 decision 1, which names `ModuleObjective`, and the records that name the routes or
+- annotates ADR-0056 decision 1, which names `ModuleObjective`, and the records that name the routes or
   a module's coverage: ADR-0003, ADR-0007, ADR-0019, ADR-0026, ADR-0054, ADR-0057, ADR-0060, ADR-0063
   and ADR-0064;
-- change `docs/api.md`.
+- changes, when built, `docs/api.md`.
 
 **Open questions reviewed (2026-12-09 to 10, Amos).** Questions 2, 5 and 6 are closed as recommended, the
 last with a note that a better answer is to be looked for. Question 4 is restated. A set is narrowed by

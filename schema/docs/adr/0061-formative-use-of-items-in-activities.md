@@ -16,6 +16,9 @@ Accepted and implemented (2026-10-20). Adds `ActivityItemLink` and constraint 17
 ADR-0003 (a third kind of multi-valued relationship), ADR-0005 (the ordered module-content view
 nests an activity's items) and ADR-0029 (the population coverage counts is unchanged).
 
+**Annotated by ADR-0080** (2026-12-11, accepted, not yet built): `ActivityItemLink` is unchanged; the modules and lessons this
+record names become units. ADR-0076 decision 8, ADR-0077 decision 8 and ADR-0080 decision 9 hold the rename tables, and are the key to the older names used here.
+
 ## Context
 
 An item reaches a module only as a placement (`ItemInstance`) in an `Assessment`, which belongs to a

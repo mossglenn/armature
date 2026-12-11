@@ -105,6 +105,10 @@ The open items below remain open.
 > checks the graph reads it through the export and the intelligence reads like any client, and no
 > query route is added for it (ADR-0070, Context 1).
 
+**Annotated by ADR-0085** (2026-12-11, accepted, not yet built): a correction, a record placed or written by mistake, is no
+longer operator work. It is removed through the hub's removal process, with a dry run and its reason
+on the commit (ADR-0085 decision 5). The repairs the rules prevent stay here.
+
 ## Context
 
 The hub's write path applies seventeen rules to every write (CLAUDE.md, "Critical API constraints")

@@ -33,6 +33,11 @@ about the item, and summaries over them are reads.
 decision 1 to its own staleness: whether an attestation still holds is computed by a read at a ref,
 never stored.
 
+**Amended by ADR-0079, annotated by ADR-0077** (2026-12-11, accepted, not yet built): decision 2's two routes are replaced by
+the coverage read by unit (ADR-0079 decision 8), and decision 1 names `ModuleObjective`, which becomes
+`Declaration` (ADR-0077). **The rule is unchanged and governs the new read:** coverage is computed on
+read and never stored.
+
 ## Context
 
 ADR-0007 (2026, before the version-control model) made `coverageStatus` a field on

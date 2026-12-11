@@ -22,6 +22,11 @@ ADR-0013. Class enforcement is constraint 0 of the invariants engine
 (`app/lib/api/invariants/references.ts`), on every write since Phase 3 (2026-10-08). This ADR amends
 ADR-0001 (`label` and `description` move to `ArmatureDocument`) and ADR-0012 (`subject` retyped).
 
+**Annotated by ADR-0076, ADR-0077 and ADR-0080** (2026-12-11, accepted, not yet built): `AlignmentTarget`, abstract, sits
+between `ArmatureDocument` and `LearningObjective` (ADR-0076 decision 1), and the classes this record
+lists change in the breaking release of ADR-0080 decision 9: `Course`, `Module` and `Lesson` become `Unit`, and `ModuleObjective` becomes
+`Declaration`. ADR-0076 decision 8, ADR-0077 decision 8 and ADR-0080 decision 9 hold the rename tables, and are the key to the older names used here.
+
 ## Context
 Thirteen primary artifact types in the schema independently declared `label: xsd:string` and `description: Optional<xsd:string>`. These fields are structurally identical across all types — every named artifact in the Armature graph has a human-readable label and an optional description. The duplication creates a maintenance problem and, more critically, blocked a typed reference mechanism for `DesignNote.subject`.
 

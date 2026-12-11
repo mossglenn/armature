@@ -12,10 +12,17 @@
 > other kind has, or when another record needs a reference that only it may fill. Topics and
 > actions are the first kinds seen. Whether the knowledge component earns a class is
 > decided in the knowledge-components plan. A measured goal is a need, and `LearningNeed` is renamed
-> `Need`, a breaking change. Proposed, and revised on 8 and 9 December; three open questions.
+> `Need`, a breaking change. Proposed, and revised on 8, 9 and 11 December; three open questions.
+> Accepted on 11 December 2026 with the rest of the core release; not yet built.
 > (ADR stands for Architecture Decision Record.)
 
 ## Status
+
+Accepted (2026-12-11, Amos), with ADR-0076, ADR-0077, ADR-0079, ADR-0080, ADR-0082 and ADR-0085,
+as the core of one breaking release (ADR-0080 decision 9; ADR-0086, accepted the day before, is built
+in it too). Accepted after a consistency review of the six that day, its fixes made while Proposed.
+Nothing is built: no schema change, route or client revision has been made. Its open questions stay
+open, each waiting for the case it names. The paragraphs below record how it was proposed and revised.
 
 Proposed (2026-12-07). Amos settled the choice in conversation that day, after the hand
 encodings ADR-0076 decision 7 asked for (three rounds in all) and a statement of the options
@@ -42,9 +49,9 @@ is not. Later that day, while the core's open questions were reviewed, the field
 and 5; open questions 2 and 7). The class's name is settled (open question 1).
 
 It is built in one breaking release with ADR-0076, ADR-0077, ADR-0079, ADR-0080, ADR-0085 and ADR-0086
-(ADR-0080 decision 9), though what it adds is additive. On acceptance it would annotate ADR-0010, whose section
+(ADR-0080 decision 9), though what it adds is additive. Accepted, it annotates ADR-0010 (a dated note of 2026-12-11), whose section
 on knowledge components left them "not modeled until the use case is concrete": decision 6 says where
-that is decided, and that a class is one possible answer. It would also amend ADR-0001 and ADR-0009, where
+that is decided, and that a class is one possible answer. It also amends ADR-0001 and ADR-0009, where
 `LearningNeed` and its link to evidence are named: the class is `Need` (decision 11).
 
 **Open questions reviewed (2026-12-09 to 10, Amos).** Questions 1, 2, 3 and 6 are closed. Questions 4 and 5

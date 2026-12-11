@@ -20,6 +20,13 @@ the seed).
 > one is refused. For a store with work to keep, the route under Platform checks is now the
 > fallback, since it loses history; the first route is a migration in place (decision 4).
 
+**Superseded in part by ADR-0080, annotated by ADR-0079** (2026-12-11, accepted, not yet built): decisions 1 to 5 are
+replaced. `Lesson` becomes `Unit`, `LessonActivityLink` becomes `UnitActivityLink` and
+`ModuleLessonLink` becomes `SubunitLink`; constraint 4 is folded into constraint 3 and constraint 6 is
+withdrawn; the module-content read becomes the content read by unit (ADR-0080 decisions 6 and 10).
+Decision 6 stays binding: an assessment is not content in ADR-0005's sense, and coverage and formative
+use are untouched. The coverage read it names is the read by unit (ADR-0079).
+
 ## Context
 
 The schema has held an `ActivityGroup` since ADR-0005: "a reusable, named collection of

@@ -18,6 +18,10 @@ Phase 2 or Phase 3, and no phase of `docs/development-plan.md` currently owns it
 built 2026-10-21** by ADR-0059 (Phase 7): `GET /api/v1/schema?branch=|ref=` returns the schema
 graph at a ref in the reloadable form, the commit in `ETag`.
 
+**Annotated by ADR-0076** (2026-12-11, accepted, not yet built): `AlignmentTarget` and every kind of it, `GenericTarget` and
+`ExternalTarget` included, are in the `artifact` category (ADR-0076 decision 1 and its open question
+1, closed).
+
 ## Context
 
 Armature distinguished artifacts from relationships, but the distinction lived in two hand-maintained

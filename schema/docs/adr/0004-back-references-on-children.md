@@ -13,6 +13,13 @@ Accepted
 **Amended by ADR-0022** (2026-10-07): `Response` is no longer a document, so its back-reference
 example is struck below.
 
+**Amended by ADR-0080, annotated by ADR-0077 and ADR-0076** (2026-12-11, accepted, not yet built): `Module.course` becomes a placement
+record, `SubunitLink`, since a unit may be placed in several units (ADR-0080 decision 3 says why a
+record and not a field on the child), and `Assessment.module` becomes `Assessment.unit`, still a field
+on the child. `ModuleObjective.module` becomes `Declaration.unit` (ADR-0077). The rule stands for every
+other relationship. `LearningObjective.generatedBy` becomes a field of `AlignmentTarget`, still naming
+the need (ADR-0076 decision 1).
+
 ## Context
 For one-to-many relationships with a clear ownership direction, there are two ways to model the association: store a list of child IDs on the parent, or store the parent ID on each child.
 

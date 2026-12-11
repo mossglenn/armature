@@ -41,6 +41,13 @@ prerequisite rules, which are recorded in `mossglenn/armature-lint`'s `docs/plan
 > - **Limits are checked as the walk goes**: the steps and a repetition's `max` before anything is
 >   read, the starts after the class is listed, the paths and the nodes reached at each step.
 
+**Annotated by ADR-0076** (2026-12-11, accepted, not yet built): after `>prerequisite` the walk is at `AlignmentTarget`,
+and the field before it is renamed, so the first worked path is written
+`(<PrerequisiteRecord.target >prerequisite:LearningObjective){1,10}`. The second,
+`>assesses >generatedBy <NeedEvidenceLink.need >evidence`, is accepted as written, since `generatedBy`
+moves to `AlignmentTarget`, and it now reaches the need behind any target (ADR-0076 decisions 1 and
+4). The grammar needs no change.
+
 ## Context
 
 **There is no query route, and there will not be one.** ADR-0062 decision 6 refuses a raw query

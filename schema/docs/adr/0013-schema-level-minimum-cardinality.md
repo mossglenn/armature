@@ -27,6 +27,11 @@ questions (`docs/research/dq-questionbank-mapping.md` §4.1). Still binding; not
 exist before it is aligned, and the alignment read lists items that assess nothing. The minimum on
 `LearningActivity.targets` stands until a client shows the activity case (ADR-0060 decision 4).
 
+**Amended by ADR-0076** (2026-12-11, accepted, not yet built): the minimum on `LearningActivity.targets` goes, as the note of
+2026-12-07 on ADR-0060 decided, and the field becomes a `Set<AlignmentTarget>` (ADR-0076 decision 4);
+constraint 2 is withdrawn (ADR-0076 decision 8). That minimums are the schema's stands for every other
+field.
+
 ## Context
 ADR-0006 established that minimum cardinality constraints on `Set` fields — specifically `AssessmentItem.assesses` and `LearningActivity.targets` must each contain at least one element — are enforced by the API because TerminusDB's `Set` type does not support minimum cardinality at the schema level.
 
