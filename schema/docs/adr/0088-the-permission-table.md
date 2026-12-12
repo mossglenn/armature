@@ -24,6 +24,10 @@ Proposed (2026-12-11), drafted at Amos's request after the review of 2026-12-08 
 findings G6-10, G6-05, G6-08). No schema change, route or client revision: it restates rules
 accepted and built.
 
+**Annotated by ADR-0090** (2026-12-12): the window's close is built, by the rule of item 8, and one row
+joins the table: putting an `InstanceRule` in force is an Administrator's (`write_rule`). Notes on §2
+note 6, §4 and item 8 say so.
+
 On acceptance it **supersedes in part**, each with a dated note pointing here:
 
 - **ADR-0068 decision 4**: the table and the four notes beneath it (later change of 2026-10-30,
@@ -121,6 +125,11 @@ decision 2). "Window" is note 6. In the last column, "0068 d4" is ADR-0068 decis
    acting for one, and a merge request may be opened from it or closed into it; a requirement on it
    is not (`ownerless` in `refusal`). `GET /discover` says so: `armature/authorization` with
    `ownerlessBranches: "writable"` (`AUTHORIZATION_SETTINGS`). Closing the window is not built (§4).
+
+   > **Later change (2026-12-12):** this holds only until an Administrator closes the window with an
+   > `InstanceRule` on `main`; a new instance starts closed (ADR-0090). Then the table holds as written
+   > for such a branch, and discovery says `closed`.
+
 7. **Authority comes before the link.** A write or merge to a workspace's branch is judged here first,
    then held to the linked installation, 409 `held_elsewhere` or `not_linked` (ADR-0072 decision 3;
    `requireLink`). So a maintainer of every branch has authority over a workspace's branch, and the
@@ -155,7 +164,8 @@ decision 1's note) and checks these instead:
 
 ### 4. Not built, and where it will change
 
-- **The window's close** (ADR-0068 decision 3, later change of 2026-10-30): its rule is item 8.
+- **The window's close** (ADR-0068 decision 3, later change of 2026-10-30): its rule is item 8. *Built
+  2026-12-12 (ADR-0090).*
 - **ADR-0085's removal** (accepted, not built) becomes a row: whoever may write the branch.
 
 ## Where the records and the code differed
@@ -198,7 +208,7 @@ decision 1's note) and checks these instead:
    giving roles (note 5); Amos decides on acceptance or when the close is built. **Decided
    (2026-12-11, Amos), as recommended:** once the window closes, a branch with no owner is written,
    merged and deleted only by a maintainer of every branch; an Administrator gives themselves that
-   role first, a commit on record. Not built.
+   role first, a commit on record. Not built. **Built (2026-12-12),** ADR-0090.
 9. **A workspace is written by its owner.** ADR-0072 decision 1 (0072:214-216): "only its owner writes
    it". Built: authority over its branch is the *write* row, so maintainers of it or of every branch
    have it; the link (409 `held_elsewhere`) and the workspace hub's owner rule (§3, 4) keep the
@@ -279,7 +289,7 @@ relied on: every rule here is the hub's.
   ADR-0070 and ADR-0072 gain the notes the Status lists.
 - Items 1 to 7, 9 and 10 make no change to the code. Item 8 is decided and waits to be built with the window's
   close. Item 11 was fixed on acceptance in `routes/export.ts`, with a test; `schema.json`'s `GrantRole` comment is
-  corrected at the next schema change (item 1).
+  corrected at the next schema change (item 1). *Corrected 2026-12-12, with ADR-0090's schema change.*
 - `docs/api.md`'s Authorization paragraph still says a workspace hub warns at creation, removed with
   ADR-0072; that belongs to the documents' annotation pass, not this record.
 
