@@ -153,6 +153,10 @@ notes and the rows the Status notes of 2026-11-12 to 2026-11-20 add; decision 3'
 acting on its own; and open question 1's narrowing. Decision 3's rule after the window closes is
 decided there (item 8). Each place has a note.
 
+**Choices open to overrule, closed** (2026-12-11, Amos, the review of 2026-12-08, step 7, G5-15 and
+G6-27): every choice made in building that this record left open to overrule stands as built, and none
+is overruled. Its two were already settled by ADR-0088 (its notes 1 and 5).
+
 ## Context
 
 ADR-0032 decision 1 has the hub resolve identity and never authenticate; ADR-0015 leaves database

@@ -137,6 +137,11 @@ gives to ADR-0068, went to ADR-0067 decision 10.
 what order the queues are taken (decision 6, note of 2026-11-11; ADR-0087 decisions 5 and 7, items 1
 and 2).
 
+**Choices open to overrule, closed** (2026-12-11, Amos, the review of 2026-12-08, step 7, G5-15 and
+G6-27): every choice made in building that this record left open to overrule stands as built, and none
+is overruled. Of its five, three are confirmed and two, the pairing key's header and variable names, were
+already kept by the vocabulary (ADR-0073, note of 2026-11-18).
+
 ## Context
 
 Every client today is a client of one hub, over the network. Quiver, the local-first item manager

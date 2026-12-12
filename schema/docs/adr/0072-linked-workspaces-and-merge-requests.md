@@ -155,6 +155,19 @@ accepted, restating rules built): decision 6 by ADR-0088; decision 5's place amo
 and its "same marked commit" by ADR-0089; §Context's lost race by ADR-0087 and decision 1 by ADR-0088,
 each with a note.
 
+**Choices open to overrule, closed** (2026-12-11, Amos, the review of 2026-12-08, step 7, G5-15 and
+G6-27): every choice made in building that this record left open to overrule stands as built, and none
+is overruled. Of its twenty-nine, ten are confirmed, sixteen were already settled by ADR-0088 and ADR-0089, and
+three stand with a correction: the notes under decisions 3 and 4, and the list of constraints below.
+
+**Constraints 27 to 33, as built** (2026-12-11, closing G5-14 with the choice of the note of
+2026-11-20, item 9): 27, `Workspace` and `MergeRequest` live on `main` and are the hub's alone to write
+(400 `workspaces_live_on_main`, `merge_requests_live_on_main`); 28, one `Active` record per branch
+(`workspace_exists`); 29, a workspace's `parent` is no workspace (`parent_is_workspace`); 30, a link
+comes whole (`link_incomplete`); 31, one `Open` request per source and target (`request_open`); 32, a
+request's target is no workspace (`target_is_workspace`); 33, a decision comes whole
+(`decision_incomplete`).
+
 ## Context
 
 **A workspace is two things in two places.** ADR-0065 made a workspace a branch on the remote,
@@ -275,6 +288,11 @@ checks (ADR-0070 decision 6), and the event feed tells a client when either bran
    the header on its push, its bring-in and its removal. An agent acting for the owner reaches the
    remote only through that push (ADR-0067 decision 10), so it carries the link too.
 
+   > **Note (2026-12-11), closing a choice left open to overrule (the review of 2026-12-08, step 7):**
+   > the deletion of an *unlinked* workspace's branch needs no link: whoever may delete the branch
+   > deletes it, so a workspace whose owner has gone is not left to the operator tools (Status, note of
+   > 2026-11-20, item 1; `requireLink` with `allowUnlinked`). Kept as built.
+
 4. **Moving a workspace is two steps: unlink, then link.**
 
    - **Unlink from this computer.** From the linked program, once nothing is unpushed (the program
@@ -303,6 +321,11 @@ checks (ADR-0070 decision 6), and the event feed tells a client when either bran
    the local copy goes, and the branch is deleted on the remote when another branch holds its head,
    its record then `Closed`. Otherwise the branch is kept, now as an unlinked workspace that can be
    linked again. **Discard and remove** clears the link as well.
+
+   > **Note (2026-12-11), closing a choice left open to overrule (the review of 2026-12-08, step 7):**
+   > discard, and a removal that leaves the branch, clear the remote's link only when it is this
+   > computer's; a link to another computer is left alone (Status, note of 2026-11-20, item 10). Kept as
+   > built.
 
 5. **Merge requests.** A `MergeRequest` document on `main`, category `infrastructure`:
 

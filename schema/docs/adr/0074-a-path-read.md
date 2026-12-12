@@ -52,6 +52,10 @@ moves to `AlignmentTarget`, and it now reaches the need behind any target (ADR-0
 > noted there the same day: the refusal of a step to a person (decision 3) is a second
 > non-aggregation guard beside the list route's.
 
+**Choices open to overrule, closed** (2026-12-11, Amos, the review of 2026-12-08, step 7, G5-15 and
+G6-27): every choice made in building that this record left open to overrule stands as built, and none
+is overruled. Of its seven, six are confirmed and one stands with a correction: the note under decision 2.
+
 ## Context
 
 **There is no query route, and there will not be one.** ADR-0062 decision 6 refuses a raw query
@@ -124,6 +128,12 @@ would need an exception in both.
    from (backward); a filter's field must be an enumeration field of the class reached, its values
    that enumeration's. A path that fails is 400 `bad_path`, naming the step and why. Repetitions do
    not nest, and there is no "no such step" condition (§Open questions 6).
+
+   > **Note (2026-12-11), closing a choice left open to overrule (the review of 2026-12-08, step 7):**
+   > a backward step is taken when the field's declared target and the walk's class are related either
+   > way, the walk's class inheriting from the target or the target from it; only documents that name
+   > the node come back, so no wrong class can (Status, note of 2026-11-30; `parsePath` in
+   > `intelligence/paths.ts`). Kept as built; no test holds the wider case yet.
 
    For example, `from=LearningObjective&path=(<PrerequisiteRecord.objective >prerequisite){1,10}` is
    every objective's prerequisites to ten levels, and

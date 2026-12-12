@@ -136,6 +136,10 @@ not built.
 and its eight notes by ADR-0087, and the merge gate's place in decision 5, with that decision's notes of
 2026-11-12, 2026-11-19 and 2026-11-20, by ADR-0089. Each decision has a note at its head.
 
+**Choices open to overrule, closed** (2026-12-11, Amos, the review of 2026-12-08, step 7, G5-15 and
+G6-27): every choice made in building that this record left open to overrule stands as built, and none
+is overruled. Its three are confirmed.
+
 ## Context
 
 The position paper's third principle (plan §1 P3) promises version control modeled on Git:
