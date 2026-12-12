@@ -7,10 +7,13 @@
  * loaded by the operator's steps (ADR-0062) as the workspace clone loads one
  * (platform check AN), and deleted afterwards.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Hono } from 'hono';
 import { app, createApp } from './app';
+import { refusalAsked } from './authorization';
 import { configFromEnv } from './config';
+import type { GrantDocument } from './grants';
+import { RULE_KEPT_MS } from './routes/discover';
 import { createOperatorStore, storeConfigFromEnv, type TerminusDocument } from './store';
 import { writeDocuments } from './write';
 import { checkBranch } from '../operator/check';
@@ -353,15 +356,6 @@ describe('permissions (ADR-0068 decisions 4, 7 and 8)', () => {
     expect((await on('GET', `/branches/${A}`)).status).toBe(404);
   });
 
-  it('a branch with no owner is writable by any registered User while the migration window is open, as discovery says', async () => {
-    const OWNERLESS = `test-authz-ownerless-${stamp}`;
-    await scratch('main').createBranch(OWNERLESS, { branch: 'main' });
-    expect((await reviewer('PUT', `/documents/LearningNeed/o1-${stamp}?branch=${OWNERLESS}`, need('o1'))).status).toBe(200);
-    const discover = (await json(await on('GET', '/discover'))).body;
-    expect(discover.capabilities['armature/authorization']).toEqual({ fallback: 'reject', ownerlessBranches: 'writable' });
-    expect(capabilitiesOf('workspace').map(([id]) => id)).not.toContain('armature/authorization');
-  });
-
   it('a grant past its expiry is not in force; Maintainer of main opens main and its revocation closes it', async () => {
     const E = `test-authz-expired-${stamp}`;
     expect((await on('POST', '/branches', { name: E })).status).toBe(201);
@@ -387,6 +381,120 @@ describe('permissions (ADR-0068 decisions 4, 7 and 8)', () => {
     const refused = await json(await on('GET', `/documents/LearningNeed?createdBy=${DESIGNER}`));
     expect(refused.status).toBe(400);
     expect(refused.body.error).toBe('person_filter_refused');
+  });
+});
+
+describe('the migration window and its close (ADR-0090; ADR-0088 item 8)', () => {
+  const OWNERLESS = `test-authz-ownerless-${stamp}`;
+  const RULE = { '@type': 'InstanceRule', rule: 'BranchesNeedOwners' };
+  const reviewer = (method: string, path: string, body?: unknown) =>
+    hub.request(`/api/v1${path}`, {
+      method,
+      headers: { 'Content-Type': 'application/json', 'Armature-User': 'demo-reviewer@example.edu' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  const forbidden = async (res: Response, details: Record<string, unknown>) => {
+    const body = await res.json();
+    expect(res.status, JSON.stringify(body)).toBe(403);
+    expect(body).toMatchObject({ error: 'forbidden', ...details });
+  };
+  const need = (label: string) => ({ message: `Need ${label}`, document: { label, rationale: 'r' } });
+  const ruleRecords = async () => (await scratch('main').queryDocuments('InstanceRule', {})).documents;
+  /** Discovery keeps the rule for RULE_KEPT_MS, so a change is said within it. */
+  const discoverySays = (value: string) =>
+    vi.waitFor(
+      async () => {
+        const { capabilities } = (await json(await on('GET', '/discover'))).body;
+        expect(capabilities['armature/authorization']).toEqual({ fallback: 'reject', ownerlessBranches: value });
+      },
+      { timeout: RULE_KEPT_MS * 3, interval: 200 }
+    );
+  /** What the window decided, each as the reviewer, who holds no grant: the five rows of ADR-0088's table it opens. */
+  const tries = async (label: string) => {
+    const doomed = `test-authz-doomed-${label}-${stamp}`;
+    await scratch('main').createBranch(doomed, { branch: 'main' });
+    const write = await reviewer('PUT', `/documents/LearningNeed/${label}-${stamp}?branch=${OWNERLESS}`, need(label));
+    const merge = await reviewer('POST', `/branches/${OWNERLESS}/merge`, { from: 'main', message: 'Main into it', dryRun: true });
+    const open = await reviewer('POST', '/merge-requests', { source: OWNERLESS, target: 'main', message: label });
+    // A request someone else opened into it, from a branch that is not the reviewer's: closing it is the target's to allow.
+    const opened = await json(await on('POST', '/merge-requests', { source: BRANCH, target: OWNERLESS, message: label }));
+    expect(opened.status, JSON.stringify(opened.body)).toBe(201);
+    const close = await reviewer('POST', `/merge-requests/${opened.body['@id'].split('/')[1]}/close`);
+    if (close.status !== 200) expect((await on('POST', `/merge-requests/${opened.body['@id'].split('/')[1]}/close`)).status).toBe(200);
+    if (open.status === 201) expect((await reviewer('POST', `/merge-requests/${(await open.json())['@id'].split('/')[1]}/close`)).status).toBe(200);
+    const gone = await reviewer('DELETE', `/branches/${doomed}`);
+    return { write: write.status, merge: merge.status, open: open.status, close: close.status, delete: gone.status };
+  };
+
+  beforeAll(async () => {
+    await scratch('main').createBranch(OWNERLESS, { branch: 'main' });
+    expect((await on('PUT', `/documents/LearningNeed/owned-${stamp}?branch=${BRANCH}`, need('owned'))).status).toBe(200);
+  });
+
+  it('a seeded instance starts closed: a branch with no owner is refused to everyone but a maintainer of every branch, and discovery says so', async () => {
+    expect(await ruleRecords()).toHaveLength(1);
+    await discoverySays('closed');
+    expect(capabilitiesOf('workspace').map(([id]) => id)).not.toContain('armature/authorization');
+    expect(await tries('closed')).toEqual({ write: 403, merge: 403, open: 403, close: 403, delete: 403 });
+    await forbidden(await reviewer('PUT', `/documents/LearningNeed/c1-${stamp}?branch=${OWNERLESS}`, need('c1')), { permission: 'write', branch: OWNERLESS });
+    // The designer maintains every branch.
+    expect((await on('PUT', `/documents/LearningNeed/c2-${stamp}?branch=${OWNERLESS}`, need('c2'))).status).toBe(200);
+    const report = await checkBranch(scratch('main'));
+    expect(report.violations.find((v) => v.code === 'branch_without_owner' && v.message.includes(OWNERLESS))!.message).toContain('only a maintainer of every branch');
+  });
+
+  it('with no such record the window is open, as on an instance older than it, until an Administrator closes it', async () => {
+    const [{ '@id': id }] = await ruleRecords();
+    await scratch('main').deleteDocument(id, { author: DESIGNER, message: 'An instance older than the rule' });
+    await discoverySays('writable');
+    expect(await tries('open')).toEqual({ write: 200, merge: 200, open: 201, close: 200, delete: 200 });
+    const report = await checkBranch(scratch('main'));
+    expect(report.violations.find((v) => v.code === 'branch_without_owner' && v.message.includes(OWNERLESS))!.message).toContain('any registered person');
+
+    // Shape and place first, then who.
+    const bare = await json(await write([RULE], 'No reason given'));
+    expect([bare.status, bare.body.error]).toEqual([400, 'invalid_document']);
+    const elsewhere = await json(await write([{ ...RULE, rationale: 'r' }], 'Where it does not belong', BRANCH));
+    expect([elsewhere.status, elsewhere.body.error]).toEqual([400, 'rules_live_on_main']);
+    const closing = { message: 'Close the window', documents: [{ ...RULE, rationale: 'Every branch has an owner now' }] };
+    await forbidden(await reviewer('POST', '/documents', closing), { permission: 'write_rule', rule: 'BranchesNeedOwners' });
+    // Maintaining every branch is not enough; administering is, alone.
+    expect((await write([grant({ user: REVIEWER, role: 'Maintainer' })], 'For the test')).status).toBe(200);
+    await forbidden(await reviewer('POST', '/documents', closing), { permission: 'write_rule', rule: 'BranchesNeedOwners' });
+    expect((await write([grant({ user: REVIEWER, role: 'Maintainer', status: 'Revoked' }), grant({ user: REVIEWER, role: 'Administrator' })], 'For the test')).status).toBe(200);
+    const closed = await json(await reviewer('POST', '/documents', closing));
+    expect(closed.status, JSON.stringify(closed.body)).toBe(200);
+    expect((await scratch('main').log({ count: 1 }))[0]).toMatchObject({ author: REVIEWER, message: 'Close the window' });
+
+    // In force at the next request, for the Administrator who closed it too: they grant themselves Maintainer first.
+    expect(await tries('reclosed')).toEqual({ write: 403, merge: 403, open: 403, close: 403, delete: 403 });
+    await discoverySays('closed');
+    // Written again, it is the same record with another reason.
+    const again = await json(await write([{ ...RULE, rationale: 'Every branch made since has one' }], 'Say why better'));
+    expect(again.body.ids).toEqual(closed.body.ids);
+    expect(await ruleRecords()).toEqual([expect.objectContaining({ rationale: 'Every branch made since has one' })]);
+    expect((await write([grant({ user: REVIEWER, role: 'Administrator', status: 'Revoked' })], 'The test is over')).status).toBe(200);
+  });
+
+  it('a branch whose owner is revoked opens to no one once the window is closed', async () => {
+    const LOST = `test-authz-lost-${stamp}`;
+    expect((await on('POST', '/branches', { name: LOST })).status).toBe(201);
+    expect((await write([grant({ user: DESIGNER, role: 'Owner', branch: LOST, status: 'Revoked', rationale: 'Left' })], 'The owner left')).status).toBe(200);
+    await forbidden(await reviewer('PUT', `/documents/LearningNeed/l1-${stamp}?branch=${LOST}`, need('l1')), { permission: 'write', branch: LOST });
+  });
+
+  it('asks whether the window is open only when that decides, and passes on a failure to learn it', async () => {
+    const who = { id: REVIEWER, user: { '@id': REVIEWER, '@type': 'User', externalId: 'demo-reviewer@example.edu' } as unknown as UserDocument };
+    const owner = [{ '@id': 'Grant/o', '@type': 'Grant', user: DESIGNER, role: 'Owner', branch: 'b', status: 'Active' }] as unknown as GrantDocument[];
+    const asked = vi.fn(async () => true);
+    expect(await refusalAsked(who, { permission: 'write', branch: 'b' }, owner, asked)).toContain('needs its Owner');
+    expect(await refusalAsked(who, { permission: 'write', branch: 'main' }, [], asked)).toContain('needs Maintainer');
+    expect(await refusalAsked(who, { permission: 'create', branch: 'b' }, [], asked)).toBeUndefined();
+    expect(asked).not.toHaveBeenCalled();
+    expect(await refusalAsked(who, { permission: 'write', branch: 'b' }, [], asked)).toBeUndefined();
+    expect(asked).toHaveBeenCalledTimes(1);
+    expect(await refusalAsked(who, { permission: 'write', branch: 'b' }, [], async () => false)).toContain('needs its Owner');
+    await expect(refusalAsked(who, { permission: 'write', branch: 'b' }, [], () => Promise.reject(new Error('the store')))).rejects.toThrow('the store');
   });
 });
 

@@ -1,6 +1,6 @@
 import type { ArmatureClient, MergeResult, RequestHealth } from '@armature/client';
 import type { Grant, MergeRequest } from '@armature/types';
-import { refusal } from '../authorization';
+import { refusalAsked } from '../authorization';
 import { storeOf, type HubConfig } from '../config';
 import { ApiError } from '../errors';
 import { isActive, type GrantDocument } from '../grants';
@@ -55,12 +55,17 @@ async function openRequestOf(hub: HubConfig, remote: ArmatureClient, record: Wor
   return (await fromRemote(hub, () => remote.mergeRequests.list({ source: record.branch, target: parentOf(record), status: 'Open' }))).data[0];
 }
 
-/** Whether the owner may merge into `branch` on the remote, judged by the remote's own rule from the grants it shows. */
+/**
+ * Whether the owner may merge into `branch` on the remote, judged by the remote's own rule from the grants it shows
+ * and, where the branch has no owner, from what its discovery says of one (ADR-0090 decision 3): a remote that does
+ * not say `writable` is taken as closed, since the merge itself is the remote's to allow.
+ */
 async function mayMergeInto(hub: HubConfig, remote: ArmatureClient, branch: string): Promise<boolean> {
   const me = (await fromRemote(hub, () => remote.users.me())).data as UserDocument & { grants?: Grant[] };
   const theirs = (await fromRemote(hub, () => remote.documents.list('Grant', { filter: { branch } }))).data as unknown as GrantDocument[];
   const inForce = [...((me.grants ?? []) as GrantDocument[]), ...theirs.filter((grant) => isActive(grant))];
-  return refusal({ id: me['@id'], user: me }, { permission: 'merge', branch }, inForce) === undefined;
+  const windowOpen = async () => (await fromRemote(hub, () => remote.discover())).data.capabilities['armature/authorization']?.ownerlessBranches === 'writable';
+  return (await refusalAsked({ id: me['@id'], user: me }, { permission: 'merge', branch }, inForce, windowOpen)) === undefined;
 }
 
 export async function requestState(hub: HubConfig, record: WorkspaceRecord): Promise<RequestState> {

@@ -229,6 +229,26 @@ describe('grants on main through put (ADR-0068 decision 6)', () => {
   });
 });
 
+describe('the rule that closes the migration window (ADR-0090 decisions 4 and 5)', () => {
+  it('is taken back by the operator alone, in a marked commit with a reason, and put in force again the same way', async () => {
+    const main = () => createStore({ branch: 'main' });
+    const [rule] = (await main().queryDocuments('InstanceRule', {})).documents;
+    expect(rule).toMatchObject({ rule: 'BranchesNeedOwners' });
+    const { '@id': id, ...record } = rule;
+    try {
+      await deleteDocument({ id, branch: 'main', as: OPERATOR, reason: 'Open the window again' });
+      expect((await main().queryDocuments('InstanceRule', {})).documents).toEqual([]);
+      const [commit] = await main().log({ count: 1 });
+      expect(commit.message).toBe('Open the window again');
+      expect(commit.metadata).toEqual(operatorMetadata({ tool: 'delete', rulesSkipped: false }));
+    } finally {
+      // The seed's own record back, which the other suites read: the key mints the same id.
+      const back = await putDocuments({ branch: 'main', documents: [record], as: OPERATOR, reason: 'Close the window' });
+      expect(back.ids).toEqual([id]);
+    }
+  });
+});
+
 describe("a User on main is one person's, and is edited only where no merge would then conflict (the 2026-11-09 review's Q4, decided 2026-11-16)", () => {
   const post = (name: string) => app.request('/api/v1/branches', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Armature-User': OPERATOR }, body: JSON.stringify({ name }) });
   const person = (label: string) => ({ '@type': 'User', '@id': `User/q4-${label}-${stamp}`, displayName: `Q4 ${label}`, externalId: `q4-${label}-${stamp}@example.edu` });

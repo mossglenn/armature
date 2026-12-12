@@ -72,6 +72,8 @@ import { checkReferences } from './references';
  *  31  one open request per pair mergeRequest.ts (at most one Open MergeRequest names a source and a target)
  *  32  a target is a branch      mergeRequest.ts (an Open request's target is no workspace, nor its own source)
  *  33  a decision comes whole    mergeRequest.ts (decidedBy, decidedAt and mergeCommit suit the status)
+ *  34  rules live on main        the write pipeline, 400 rules_live_on_main before anything is read
+ *                                (InstanceRule; ADR-0090 decision 2)
  *
  * A validator sees the whole batch and the branch being written, never main
  * by default. Every violation is collected and reported at once as a 422.

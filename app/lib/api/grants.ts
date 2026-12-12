@@ -1,4 +1,4 @@
-import type { Grant } from '@armature/types';
+import type { Grant, InstanceRule } from '@armature/types';
 import { principalOf, REGISTRY_BRANCH, type ResolvedUser } from './identity';
 import type { DocumentReader, Store, TerminusDocument } from './store';
 import { closingsNaming } from './workspaces';
@@ -21,6 +21,17 @@ export const isActive = (grant: GrantDocument, now = Date.now()): boolean =>
 export async function grantsAt(main: DocumentReader): Promise<{ grants: GrantDocument[]; commit: string }> {
   const { documents, commit } = await main.queryDocuments('Grant', {});
   return { grants: documents as GrantDocument[], commit };
+}
+
+/**
+ * Whether `rule` is in force for the instance at the reader's ref (ADR-0090
+ * decision 1): its record's existence is the whole answer. A store whose
+ * schema lacks the class refuses the question (check BD1), and the refusal is
+ * the caller's to pass on: a read that failed never means the rule is absent.
+ */
+export async function ruleInForce(main: DocumentReader, rule: InstanceRule['rule']): Promise<boolean> {
+  const { documents } = await main.queryDocuments('InstanceRule', {});
+  return documents.some((doc) => doc.rule === rule);
 }
 
 /** The grants in force that are scoped to one branch (not those over every branch). */

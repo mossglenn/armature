@@ -15,6 +15,35 @@ them in full. It is updated whenever a change reaches `main` that a client would
 
 ---
 
+## 2026-12-12 · An instance's administrator can close branches with no owner
+
+On a remote hub (ADR-0090). A branch with no `Owner` grant in force, one made before 2026-11-01 or
+whose owner's grant was revoked or expired, could be written, merged into and deleted by any
+registered person. An administrator now ends that for the whole instance with one record on `main`:
+
+```json
+{ "@type": "InstanceRule", "rule": "BranchesNeedOwners", "rationale": "Every branch has an owner now" }
+```
+
+- **Once it exists**, only a maintainer of every branch writes to such a branch, merges into it,
+  deletes it, or opens or closes a merge request by the right to do so; anyone else is **403**
+  `forbidden`, the refusal they already meet on a branch someone owns.
+- **`GET /discover`** says which holds: `ownerlessBranches` under `armature/authorization` is
+  `"writable"` or, new, `"closed"`. It is left out when the store did not answer: not known.
+- **`InstanceRule` is a new class**, in the `full` export slice. It is written through the document
+  routes, by an administrator only (**403** `forbidden`, `permission: "write_rule"`, with `rule`), on
+  `main` only (**400** `rules_live_on_main`). No route removes one.
+
+An existing instance stays open until its administrator acts; a new one starts closed. An instance
+loads the schema before it runs a hub at this revision ([`deployment.md`](deployment.md)). A
+workspace hub needs no instance at this revision.
+
+**What a tool does differently.** Nothing, if it already treats a 403 as an answer and reads the
+caller's grants to decide what to offer. A tool that offers to change a branch because it has no
+owner should first read `ownerlessBranches`, and offer it only on `"writable"`.
+
+**CoQui:** nothing to do; a review round's branch is made through the API and has an owner.
+
 ## 2026-12-01 · A record both sides made: both copies in the report, and the same record merged
 
 On a remote hub (Quiver's `docs/asks.md` §3). When two branches create a document with the same

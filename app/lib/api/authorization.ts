@@ -2,7 +2,7 @@ import type { Context } from 'hono';
 import type { GrantRole } from '@armature/types';
 import { hubOf, type HubConfig } from './config';
 import { ApiError } from './errors';
-import { grantsAt, isActive, type GrantDocument } from './grants';
+import { grantsAt, isActive, ruleInForce, type GrantDocument } from './grants';
 import { isAgentExternalId, principalOf, registry, REGISTRY_BRANCH, resolveUser, type ResolvedUser } from './identity';
 import type { DocumentReader, TerminusDocument } from './store';
 import { findExisting } from './write';
@@ -22,6 +22,7 @@ import { findExisting } from './write';
  *   delete B                 B's Owner, or a Maintainer of B or of every branch
  *   grant Maintainer on B    B's Owner, or an Administrator
  *   grant anything else      an Administrator
+ *   put a rule in force      an Administrator (ADR-0090 decision 2)
  *   register an agent        any person
  *   register a person        an Administrator
  *   list users               under `oidc`, a Maintainer of main or an Administrator; a full
@@ -51,8 +52,11 @@ import { findExisting } from './write';
  *                            workspace it held before this)
  *
  * A branch with no Owner in force is writable, mergeable and deletable by any
- * registered User, as before this decision: the migration window of decision
- * 3's note is open, and `GET /discover` says so (`ownerlessBranches`). A
+ * registered User until the instance's administrator closes the migration
+ * window of decision 3's note, by the `InstanceRule` `BranchesNeedOwners` on
+ * `main` (ADR-0090); from then on the table holds as written, so a Maintainer
+ * of every branch alone changes such a branch. `GET /discover` says which
+ * (`ownerlessBranches`). A
  * requirement for such a branch is not in that window: it binds what reaches
  * the branch by merge, and no one has yet claimed the branch, so only a
  * maintainer writes one (chosen 2026-11-13; an Owner grant on the branch
@@ -73,6 +77,8 @@ export type Operation =
   | { permission: 'merge'; branch: string }
   | { permission: 'delete'; branch: string }
   | { permission: 'grant'; role: GrantRole; branch?: string }
+  /** Putting an `InstanceRule` in force (ADR-0090 decision 2). */
+  | { permission: 'write_rule'; rule: string }
   | { permission: 'register'; agent: boolean }
   | { permission: 'list_users' }
   /** A `CheckRequirement` for merges into `branch` (`main` when the record names none); `locked` when the record written or replaced is. */
@@ -108,15 +114,20 @@ export async function activeGrants(c: Context): Promise<GrantDocument[]> {
   return active;
 }
 
-/** Why `who` may not perform `op` given the grants in force; undefined when they may. */
-export function refusal(who: ResolvedUser, op: Operation, grants: GrantDocument[]): string | undefined {
+/**
+ * Why `who` may not perform `op` given the grants in force; undefined when
+ * they may. `windowOpen` is whether a branch with no Owner in force is open to
+ * any registered User (ADR-0090); `refusalAsked` asks for it only where the
+ * answer turns on it.
+ */
+function refusal(who: ResolvedUser, op: Operation, grants: GrantDocument[], windowOpen: boolean): string | undefined {
   const mine = grants.filter((grant) => grant.user === who.id);
   const has = (role: GrantRole, branch?: string): boolean =>
     mine.some((grant) => grant.role === role && (branch === undefined ? grant.branch === undefined : grant.branch === branch));
   const admin = mine.some((grant) => grant.role === 'Administrator');
   const maintains = (branch: string): boolean => has('Maintainer', branch) || has('Maintainer');
   const owns = (branch: string): boolean => has('Owner', branch);
-  const ownerless = (branch: string): boolean => !grants.some((grant) => grant.role === 'Owner' && grant.branch === branch);
+  const open = (branch: string): boolean => windowOpen && !grants.some((grant) => grant.role === 'Owner' && grant.branch === branch);
 
   switch (op.permission) {
     case 'create':
@@ -127,12 +138,12 @@ export function refusal(who: ResolvedUser, op: Operation, grants: GrantDocument[
       if (op.branch === REGISTRY_BRANCH) {
         return maintains(REGISTRY_BRANCH) ? undefined : `${verb} ${REGISTRY_BRANCH} needs Maintainer of ${REGISTRY_BRANCH} or of every branch`;
       }
-      return owns(op.branch) || maintains(op.branch) || ownerless(op.branch)
+      return owns(op.branch) || maintains(op.branch) || open(op.branch)
         ? undefined
         : `${verb} branch ${op.branch} needs its Owner, or Maintainer of it or of every branch`;
     }
     case 'delete':
-      return owns(op.branch) || maintains(op.branch) || ownerless(op.branch)
+      return owns(op.branch) || maintains(op.branch) || open(op.branch)
         ? undefined
         : `deleting branch ${op.branch} needs its Owner, or Maintainer of it or of every branch`;
     case 'grant':
@@ -143,6 +154,8 @@ export function refusal(who: ResolvedUser, op: Operation, grants: GrantDocument[
     case 'register':
       if (op.agent) return isAgentExternalId(who.user.externalId) ? 'registering an agent needs a person' : undefined;
       return admin ? undefined : 'registering a person needs an Administrator';
+    case 'write_rule':
+      return admin ? undefined : `putting the rule ${op.rule} in force for the instance needs an Administrator`;
     case 'list_users':
       return maintains(REGISTRY_BRANCH) || admin ? undefined : `listing users needs Maintainer of ${REGISTRY_BRANCH} or an Administrator`;
     case 'override_check':
@@ -163,13 +176,13 @@ export function refusal(who: ResolvedUser, op: Operation, grants: GrantDocument[
       if (op.branch === REGISTRY_BRANCH) {
         return maintains(REGISTRY_BRANCH) ? undefined : `opening a merge request from ${REGISTRY_BRANCH} needs Maintainer of ${REGISTRY_BRANCH} or of every branch`;
       }
-      return owns(op.branch) || maintains(op.branch) || ownerless(op.branch)
+      return owns(op.branch) || maintains(op.branch) || open(op.branch)
         ? undefined
         : `opening a merge request from branch ${op.branch} needs the right to write it: its Owner, or Maintainer of it or of every branch`;
     }
     case 'close_request': {
       if (who.id === op.openedBy || who.id === op.owner || owns(op.source)) return undefined;
-      const mayMerge = op.branch === REGISTRY_BRANCH ? maintains(REGISTRY_BRANCH) : owns(op.branch) || maintains(op.branch) || ownerless(op.branch);
+      const mayMerge = op.branch === REGISTRY_BRANCH ? maintains(REGISTRY_BRANCH) : owns(op.branch) || maintains(op.branch) || open(op.branch);
       return mayMerge ? undefined : `closing this merge request needs its opener, the owner of ${op.source}, or whoever may merge into ${op.branch}`;
     }
     case 'link_workspace':
@@ -182,6 +195,23 @@ export function refusal(who: ResolvedUser, op: Operation, grants: GrantDocument[
       return owns(op.branch) ? undefined : `recording branch ${op.branch} as a workspace needs its Owner`;
   }
 }
+
+/**
+ * `refusal`, reading whether the migration window is open only when that
+ * decides: when the grants alone refuse what an open window would allow. Read
+ * after the grants, never before: a window closed and then a grant revoked
+ * cannot be seen as the revocation alone, which would open the branch to
+ * everyone. `windowOpen` is the remote's `InstanceRule` here and its discovery
+ * on a workspace hub (workspace/requests.ts).
+ */
+export async function refusalAsked(who: ResolvedUser, op: Operation, grants: GrantDocument[], windowOpen: () => Promise<boolean>): Promise<string | undefined> {
+  const why = refusal(who, op, grants, false);
+  if (why === undefined || refusal(who, op, grants, true) !== undefined) return why;
+  return (await windowOpen()) ? undefined : why;
+}
+
+/** Whether a branch with no Owner is open to any registered User on this hub: until the administrator closes the window (ADR-0090). */
+const windowOpenOn = (main: DocumentReader) => async (): Promise<boolean> => !(await ruleInForce(main, 'BranchesNeedOwners'));
 
 /**
  * The read ADR-0068 decision 4's note keeps for maintainers of `main` and
@@ -212,7 +242,7 @@ export async function mayListUsers(c: Context): Promise<boolean> {
   const who = await resolveUser(c);
   if (isAgentExternalId(who.user.externalId) && !who.onBehalfOf) return false;
   if (who.relayedBy) return false;
-  return refusal(principalOf(who), { permission: 'list_users' }, await activeGrants(c)) === undefined;
+  return refusal(principalOf(who), { permission: 'list_users' }, await activeGrants(c), false) === undefined;
 }
 
 /** Refuses with 403 `forbidden` when `who` may not perform `op` on this hub. */
@@ -263,7 +293,7 @@ export async function requirePermission(c: Context, who: ResolvedUser, op: Opera
     }
   }
   const principal = principalOf(who);
-  const why = refusal(principal, op, grants);
+  const why = await refusalAsked(principal, op, grants, windowOpenOn(registry(c)));
   if (why === undefined) return;
   throw new ApiError(403, 'forbidden', `${principal.user.externalId} may not: ${why} (ADR-0068 decision 4)`, { permission, ...rest });
 }
@@ -301,6 +331,7 @@ async function requireWorkspaceOwner(hub: HubConfig, who: ResolvedUser, op: Oper
  */
 const OPERATION_FOR: Record<string, (doc: TerminusDocument, main: DocumentReader | undefined) => Operation | Promise<Operation>> = {
   Grant: (doc) => ({ permission: 'grant', role: doc.role as GrantRole, branch: doc.branch as string | undefined }),
+  InstanceRule: (doc) => ({ permission: 'write_rule', rule: String(doc.rule) }),
   // A requirement's `locked` is not in its key, so the record it replaces is read: unlocking needs what locking did (ADR-0070 decision 5).
   CheckRequirement: async (doc, main) => {
     const replaced = main ? await findExisting(main, doc) : undefined;
@@ -329,5 +360,8 @@ export async function requireWrite(c: Context, who: ResolvedUser, branch: string
   if (needsBranch) await requirePermission(c, who, { permission: 'write', branch });
 }
 
-/** What `GET /discover` says about authorization on a remote hub: the migration window is open. */
-export const AUTHORIZATION_SETTINGS = { ownerlessBranches: 'writable' } as const;
+/** What `GET /discover` says of a branch with no Owner on a remote hub (ADR-0090 decision 3). */
+export type OwnerlessBranches = 'writable' | 'closed';
+
+export const ownerlessBranches = async (main: DocumentReader): Promise<OwnerlessBranches> =>
+  (await windowOpenOn(main)()) ? 'writable' : 'closed';

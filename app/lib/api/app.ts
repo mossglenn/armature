@@ -40,7 +40,7 @@ import { requireLocalToken } from './localToken';
 import { guardRemoteOnly } from './role';
 import { branches } from './routes/branches';
 import { checks } from './routes/checks';
-import { discover } from './routes/discover';
+import { discoverRoutes } from './routes/discover';
 import { documents } from './routes/documents';
 import { events } from './routes/events';
 import { exportRoutes } from './routes/export';
@@ -115,7 +115,7 @@ export function createApp(config: () => HubConfig = configFromEnv): Hono {
   app.route('/workspaces', workspaces);
   app.route('/merge-requests', mergeRequests);
   app.route('/health', healthRoutes());
-  app.route('/', discover);
+  app.route('/', discoverRoutes());
 
   /**
    * Maps errors to responses. Hub errors render themselves; store errors are

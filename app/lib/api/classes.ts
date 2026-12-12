@@ -15,12 +15,13 @@ export const isKnownType = (type: string): boolean => Object.prototype.hasOwnPro
 
 /**
  * Writable through the document routes: the artifact and relationship
- * categories, and the one infrastructure class clients write, `Grant`.
+ * categories, and the infrastructure classes clients write: `Grant`,
+ * `CheckRequirement` and `InstanceRule` (ADR-0068, ADR-0070, ADR-0090).
  * Fragments are parts of a document; the rest of infrastructure (`User`, the
  * abstract roots, the embedded coordinates) has its own routes or none.
  */
 export const isWritable = (type: string): boolean =>
-  categories[type] === 'artifact' || categories[type] === 'relationship' || type === 'Grant' || type === 'CheckRequirement';
+  categories[type] === 'artifact' || categories[type] === 'relationship' || type === 'Grant' || type === 'CheckRequirement' || type === 'InstanceRule';
 
 /**
  * Writable by the operator's `put` (ADR-0062 decision 5.3): what a client may
@@ -39,7 +40,8 @@ export const isOperatorWritable = (type: string): boolean => isWritable(type) ||
 /**
  * Classes kept on `main` only, whatever branch a request names, because they
  * are read there for every request: `Grant` (ADR-0068 decision 2; constraint
- * 21), `CheckRequirement` (ADR-0070 decision 5; constraint 23), `Workspace`
+ * 21), `InstanceRule` (ADR-0090 decision 2; constraint 34),
+ * `CheckRequirement` (ADR-0070 decision 5; constraint 23), `Workspace`
  * and `MergeRequest` (ADR-0072 decisions 2 and 5; constraint 27), which the
  * hub alone writes, and `User` (ADR-0032 decision 2), which only the
  * operator's `put` writes through the pipeline. Each with the code a write
@@ -49,13 +51,14 @@ const MAIN_ONLY: Record<string, { code: string; why: string }> = {
   Grant: { code: 'grants_live_on_main', why: 'whatever branch the work is on; write this one there (ADR-0068 decision 2; ADR-0032 decision 2 for a User)' },
   User: { code: 'grants_live_on_main', why: 'whatever branch the work is on; write this one there (ADR-0068 decision 2; ADR-0032 decision 2 for a User)' },
   CheckRequirement: { code: 'requirements_live_on_main', why: 'whatever branch they bind; name the merge target in branch and write this one there (ADR-0070 decision 5)' },
+  InstanceRule: { code: 'rules_live_on_main', why: 'since each holds for the whole instance; write this one there (ADR-0090 decision 2)' },
   Workspace: { code: 'workspaces_live_on_main', why: 'whatever branch they name (ADR-0072 decision 2)' },
   MergeRequest: { code: 'merge_requests_live_on_main', why: 'whatever branches they name (ADR-0072 decision 5)' },
 };
 
 export const livesOnMain = (type: string): boolean => Object.hasOwn(MAIN_ONLY, type);
 
-/** The code a write of a `livesOnMain` class elsewhere is refused with: constraint 21's, 23's or 27's. */
+/** The code a write of a `livesOnMain` class elsewhere is refused with: constraint 21's, 23's, 27's or 34's. */
 export const mainOnlyCode = (type: string): string => MAIN_ONLY[type]?.code ?? 'grants_live_on_main';
 
 /** Why the class is kept there, as the refusal ends. */
