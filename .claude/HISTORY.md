@@ -6,6 +6,42 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-11, night (#2731 recorded; ADR-0071, 0081 and 0083 accepted; the ADR review's steps 4 to 7; ADR-0087 to 0089 accepted with three fixes; PRs #236 to #242)
+
+**Where things stood at the close.** **Phase 8, 2026-12-11, night; `main` at `3886c8f`, client revision 2026-12-01.** The core breaking release and ADR-0071, 0081 and 0083 are accepted and not built; building waits on 12.1.0 being pinned (item 34). ADR-0087 to 0089 are the rules in force for writes, permissions and a merge's refusals. The ADR review of 2026-12-08 is done through step 7 but the rule-in-force passages for ADR-0065, 0067, 0031 and 0007. CI is green on `main`. **Next: those four passages, or building the migration window's close (item 31, decided); a reply from the A4L team comes first when it arrives.**
+
+### Done
+
+- **PR #236** (`10d5281`): terminusdb/terminusdb#2731 recorded in `docs/development-plan.md` §9, a dated note on ADR-0086 decision 6 and check BA's header.
+- **PR #237** (`97233a5`, `c70432d`): ADR-0071, 0081 and 0083 revised to the accepted core and accepted, decisions A to F as recommended.
+- **PR #238** (`8dd533c`): G3-02, ADR-0031's note on what a `full` export carries under `oidc`.
+- **PR #239** (`a88e58b`, `d0f4b69`, `04dd207`): review steps 4 and 5, dated notes on 54 accepted ADRs and every relation paired on both index rows (the scratchpad's `pairs.py` found none left).
+- **PR #240** (`90e70ea`, `80cdef3`, `c16cb7b`): G3-06, "**Amended by ADR-0068**" on ADR-0015, 0021, 0025 and 0065 (decision 2 only); step 6, ADR-0087 (write concurrency), 0088 (the permission table) and 0089 (the order of a merge's refusals) proposed, drafted by three agents.
+- **PR #241** (six commits ending `b239f9b`): three fixes, each with a test shown failing first: opening a merge request from `main` deadlocked on `main`'s own queue (`routes/mergeRequests.ts`; the test timed out at 60 s); an override the merge did not use spared `bring_in_first` (`routes/branches.ts`; 200 before); a `full` export through an agent dropped the person's own `User` (`routes/export.ts`). Then ADR-0087 to 0089 accepted, their notes mirrored on ADR-0025, 0065, 0067, 0068, 0070 and 0072; CLAUDE.md's merge order, queue list and ADRs to read first; `docs/api.md`. Full suite 873 of 873.
+- **PR #242** (`9aa739a`, `f6cd070`, `3886c8f`): step 7, 115 choices open to overrule in nine ADRs on a decision page (artifact `13197c9a-7bc7-48e9-9ddd-b39aeb1bc226`): 65 confirmed, 39 already closed, 11 kept with a correction note, none overruled; each record's Status carries "Choices open to overrule, closed (2026-12-11)"; `invariants/grant.ts`'s comment on `Owner` corrected.
+
+### Session notes
+
+- Amos took every recommendation: A to F, "amends" for G3-06, three new ADRs for step 6, the four acceptance questions, and the whole decision page.
+- The drafting agents for ADR-0087 to 0089 found three real defects by comparing the records with the code; each was confirmed by reading it before the failing test was written, and none needed a decision.
+- The relay faults the cards raised (0067-16, a `User` with an issuer relayed; 0067-17, no `relayed` mark) were kept as built; only ADR-0067's record was corrected.
+- Two of step 7's generated closing lines read badly ("Of its 1, 1 kept"; a wrong attribution on ADR-0073) and all nine were rewritten by hand.
+
+### Facts from 2026-12-11, night, worth keeping
+
+- `Store.exclusive` is not reentrant, so a route that already writes `main` must not wrap that work in `main`'s queue again; a hang at the test timeout is the sign. Home: ADR-0087 and CLAUDE.md's queue rule.
+- CLAUDE.md sits at 43,005 of 43,008 bytes; any addition needs a move first.
+
+### Decisions taken
+
+- ADR-0071, 0081 and 0083: A to F as recommended (the three records, PR #237).
+- G3-06: ADR-0068 amends ADR-0015, 0021, 0025 and 0065 (their headers and index rows, PR #240).
+- Step 6 as three new ADRs, ADR-0087 to 0089 (PR #240), accepted with the 18 differences settled as built; opening a request from `main` takes `main`'s queue once; `bring_in_first` spared only by an override the merge uses; G6-16, after the window closes only a maintainer of every branch writes an ownerless branch, not built (ADR-0088, ADR-0089, PR #241).
+- Step 7: every recommendation accepted, the choices recorded as open to overrule in ADR-0025, 0065, 0067, 0068, 0069, 0070, 0072, 0073 and 0074 closed as built (each record's Status line, PR #242).
+- The three fixes are fixes, not revisions: each brings the code to the documented contract, so `docs/client-changes.md` has no entry.
+
+---
+
 ## 2026-12-11, later (ADR-0085 rewritten; the core release's records revised, reviewed and accepted; terminusdb#2731 filed; PRs #233 to #235)
 
 **Where things stood at the close.** **Phase 8, 2026-12-11, later; `main` at `3d1955c`, client revision 2026-12-01.** The core breaking release is decided and not built: ADR-0076, 0077, 0079, 0080, 0082 and 0085 were accepted together (PR #235), beside ADR-0086; ADR-0075 and ADR-0078 are Superseded. Building it waits on 12.1.0 being pinned (item 34), with check BD. The `MoveClass` report is filed as terminusdb/terminusdb#2731. CI is green on `main`. **Next: #2731's number into the development plan's §9 and a dated note on ADR-0086 decision 6; then ADR-0071, 0081 and 0083 (item 53); a reply from the A4L team comes first when it arrives.**
