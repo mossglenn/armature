@@ -1510,11 +1510,11 @@ All API (application programming interface) routes are under `/api/v1`. Reads ac
 | `GET /discover` | The hub's role (`remote` or `workspace`), the API revisions it serves, how to authenticate, the instance's name and public address, its capabilities with their settings (on a workspace hub, the routes it leaves to its remote), and where the schema is (takes no ref and needs no identity) |
 | `GET /schema` | The schema graph at a ref, in its reloadable form |
 | `GET /workspace` | On a workspace hub only: the workspaces it holds |
-| `POST /workspace` | On a workspace hub only: create a branch on the remote and clone it (`{ name, from? }`), or clone one the remote has (`{ existing }`) |
+| `POST /workspace` | On a workspace hub only: create a workspace on the remote and copy it here (`{ name, from? }`), or link one of your own that is on no computer and copy it here (`{ link }`) |
 | `GET /health/live`, `GET /health/ready` | Two probes for whatever watches a hub: the process answers, and the store can be read |
 | `GET /workspace/:name/status` | On a workspace hub only: the workspace's base, local commits since the clone, and the remote branch's head |
 | `POST /workspace/:name/push` | On a workspace hub only: replay each local commit on the remote, in order, after the person's own required checks pass (`{ overrides? }`) |
-| `POST /workspace/:name/bring-in` | On a workspace hub only: have the remote merge `main` into the workspace's branch and read the result back |
+| `POST /workspace/:name/bring-in` | On a workspace hub only: have the remote merge the workspace's parent into its branch and read the result back |
 | `GET /workspace/:name/merge-request`, `POST …/merge-request`, `…/merge`, `…/close` | On a workspace hub only: the workspace's merge request into its parent, read with its health, opened (`{ message }`), merged (`{ overrides?, deleteWorkspace? }`) or closed, each through the remote, which gates the merge |
 | `GET /workspace/elsewhere`, `POST /workspace/:name/unlink` | On a workspace hub only: the owner's workspaces that are not on this computer; unlink one from this computer, or with `{ elsewhere: true }` from the other |
 | `DELETE /workspace/:name` | On a workspace hub only: remove a workspace with nothing left to push, or with `?discard=<n>` give up n local commits, their files set aside first |
