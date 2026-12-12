@@ -13,6 +13,28 @@
 > (ADR stands for Architecture Decision Record.)
 
 ## Status
+> **Rule in force (2026-12-12), gathering the entries below and the notes under Decision, which are
+> out of date order (the review of 2026-12-08, G1-13); it decides nothing new.** Until ADR-0077 is
+> built:
+>
+> - **What the record is.** `ModuleObjective` is a design record: a module (`module`) declares an
+>   objective (`references`), with the objective's `role` and, where given, `roleRationale` and
+>   `sequence`. Its Hash key is the module and the objective, so a second declaration of the same
+>   objective in the same module replaces the first.
+> - **Who writes it.** Any client, through the generic document routes, like every other type (the
+>   later change of 2026-10-18 under Decision). The hub creates none itself. On a remote hub the
+>   caller needs the right to write the branch (ADR-0088).
+> - **Coverage is never stored.** A write carrying `coverageStatus` is refused as an unknown field
+>   (400). `GET /api/v1/intelligence/coverage/:moduleId` computes coverage at the commit asked for
+>   (ADR-0056; ADR-0029 decisions 1 to 3).
+>
+> When ADR-0077 is built, `Declaration` replaces this record whole, and only the second point carries
+> over (its decision 6).
+>
+> No longer in force: "programmatic" and "computed fields" in the title and in the entry just below;
+> under Decision, the first paragraph and the list of recompute triggers; and the second to fourth
+> Consequences.
+
 Accepted for `ModuleObjective` as the reified, programmatic declaration carrying `role`,
 `roleRationale` and `sequence`. **Superseded in part by ADR-0056 (2026-10-08):** `coverageStatus`
 is no longer a field. Coverage is computed at read time by the intelligence routes from the

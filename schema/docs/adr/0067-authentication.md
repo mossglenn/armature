@@ -67,6 +67,10 @@ issuer's own metadata; the settings read in `config.ts` on every request like ev
 token source the host supplies for the workspace hub; a service told from a person by the absence
 of a `name` claim; and discovery's `identity` entry as decision 9's note has it.
 
+> **Later change (2026-11-12; noted here 2026-12-12, the review of 2026-12-08, G6-12):** a service is
+> told from a person by `ARMATURE_OIDC_SERVICES`, which lists its client, and no longer by the absence
+> of `name` alone (decision 4, note of 2026-11-12).
+
 **Note 2026-10-30:** a prerequisite of the workspace hub (ADR-0065). Decision 7 is built first;
 decisions 3, 6 and 8, with the client's `agent` option, before the workspace hub's push; the rest
 (decisions 1, 2, 4, 5 and 9) before its release (`docs/workspace-hub-plan.md` §14).
@@ -186,6 +190,39 @@ plugin, outside the browser engine, so an origin rule does not touch it.
 > origins (the note there).
 
 ## Decision
+
+> **Rule in force (2026-12-12), decisions 1 and 4: whom a request resolves to under `oidc`, gathering
+> the notes beneath them (the review of 2026-12-08, G6-12); it decides nothing new.** As built in
+> `oidc.ts` and `identity.ts`. The first row that fits applies:
+>
+> | The request | Resolves to |
+> |---|---|
+> | carries no token | 401 `identity_required`; only `GET /discover` and the health probes are open |
+> | carries a token the hub cannot verify | 401 `invalid_token` with a `reason`; 503 `issuer_unreachable` when the fault is the provider's |
+> | carries a token whose client (`azp`, else `client_id`) `ARMATURE_OIDC_SERVICES` lists, and which has no `name` | the service's agent, `agent:<client id>`; 401 `unknown_user` until a person registers it |
+> | carries any other token, and a `User` with its issuer and `sub` is registered | that person, whatever the admission list says |
+> | the same, unregistered and not admitted | 403 `not_registered`; an administrator registers them |
+> | the same, unregistered and admitted, with a `name` | that person, registered now |
+> | the same, unregistered and admitted, without a `name` | 401 `unknown_user`, naming the missing claim |
+>
+> - **Admitted** means that `ARMATURE_OIDC_ADMIT` lists the token's issuer, or the domain of its
+>   `email` where the token says `email_verified: true`. An empty list admits no one.
+> - **A missing `name` alone never makes a token a service's.** Only the list does, and a listed
+>   client's token that carries a `name` is a person's.
+> - **A `User` registered without an issuer is no token's person.** `POST /users` under `oidc` gives a
+>   person the hub's own issuer when none is named.
+> - **Two headers beside a token.** `Armature-Agent` beside a person's token makes the agent the author,
+>   acting for that person (decision 3). `Armature-User` is a relay's claim, for a service holding a
+>   `Relay` grant (decision 5), and is refused beside a person's token.
+> - **What each may then do** is ADR-0088's table. A service's own credential reads and posts check
+>   runs, and writes nothing to the graph (decision 10).
+>
+> A workspace hub never runs `oidc`: it resolves its owner under `header`, and its host holds the token
+> for the remote (decision 2).
+>
+> No longer in force: in decision 1, registration for any token that carries `name`; in decision 4's
+> note of 2026-11-05 and in Status, a service told from a person by the absence of `name`; and in
+> decision 8 and Consequences, writes by an agent named directly in `Armature-User` on a remote hub.
 
 1. **The `oidc` resolver verifies a signed token.** A request carries `Authorization: Bearer
    <token>`, a JSON Web Token (JWT) the hub verifies with the `jose` library against the issuer's
@@ -323,6 +360,9 @@ plugin, outside the browser engine, so an origin rule does not touch it.
    credentials grant). The resolver maps such a token, which names a client rather than a person,
    to the agent `User` whose `externalId` is `agent:` followed by the token's client id; that
    `User` is registered by a person as any agent is.
+
+   > **Note (2026-12-12):** the rule in force, which tokens are a service's included, is the table at the
+   > head of Decision.
 
    > **Later change (2026-10-30):** a service credential grants reads. A write under it alone,
    > the service's own work with no person present, is refused with 403 `forbidden` (ADR-0068);
@@ -728,6 +768,9 @@ how an instance runs.
 - A relayed write is visible as relayed, and only services an administrator named can make one.
 - Quiver changes how it pushes agent commits (`Armature-Agent` with the person's credential); the
   old form keeps working under `header` until it moves.
+  > **Later change (2026-11-01; noted 2026-12-12, the review of 2026-12-08, G6-12):** the old form, an
+  > agent named directly in `Armature-User`, still reads, and has been refused every write on a remote
+  > hub since that date, under every resolver (decision 10; ADR-0088, item 4).
 - Every hub refuses unexpected `Host` and `Origin` values, which also closes the DNS rebinding
   route on a developer's machine running the hub today.
 - The viewer needs its own credentials once its hub runs under `oidc`; its readers still sign in
