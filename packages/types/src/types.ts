@@ -164,6 +164,12 @@ export const VALID_GrantStatus = [
 
 export type GrantStatus = typeof VALID_GrantStatus[number];
 
+export const VALID_InstanceRuleName = [
+  "BranchesNeedOwners",
+] as const;
+
+export type InstanceRuleName = typeof VALID_InstanceRuleName[number];
+
 export const VALID_CheckLevel = [
   "Required",
   "Advisory",
@@ -235,6 +241,11 @@ export interface Grant extends TerminusDocument {
   rationale?: string;
   relayedUsers: string[];  // User @id[]
   expires?: string;  // ISO 8601 datetime
+}
+
+export interface InstanceRule extends TerminusDocument {
+  rule: InstanceRuleName;
+  rationale: string;
 }
 
 export interface CheckRequirement extends TerminusDocument {
@@ -494,6 +505,7 @@ export interface Attestation extends DesignRecord {
 export const CLASS_CATEGORY = {
   User: "infrastructure",
   Grant: "infrastructure",
+  InstanceRule: "infrastructure",
   CheckRequirement: "infrastructure",
   Workspace: "infrastructure",
   MergeRequest: "infrastructure",
@@ -536,6 +548,7 @@ export type ClassCategory = typeof CLASS_CATEGORY[ClassName];
 export interface ClassMap {
   User: User;
   Grant: Grant;
+  InstanceRule: InstanceRule;
   CheckRequirement: CheckRequirement;
   Workspace: Workspace;
   MergeRequest: MergeRequest;
@@ -584,6 +597,7 @@ export const SUBDOCUMENT_CLASSES = [
 export const CLASS_ANCESTORS = {
   User: [],
   Grant: [],
+  InstanceRule: [],
   CheckRequirement: [],
   Workspace: [],
   MergeRequest: [],
@@ -623,6 +637,7 @@ export const CLASS_ANCESTORS = {
 export const CLASS_KEY = {
   User: {"type":"Random"},
   Grant: {"type":"Hash","fields":["user","role","branch"]},
+  InstanceRule: {"type":"Hash","fields":["rule"]},
   CheckRequirement: {"type":"Hash","fields":["check","branch","fromPrefix"]},
   Workspace: {"type":"Random"},
   MergeRequest: {"type":"Random"},
@@ -683,6 +698,10 @@ export const CLASS_FIELDS: Record<ClassName, Record<string, FieldShape>> = {
     rationale: {"type":"xsd:string","kind":"primitive","optional":true,"many":false},
     relayedUsers: {"type":"User","kind":"reference","optional":true,"many":true},
     expires: {"type":"xsd:dateTime","kind":"primitive","optional":true,"many":false},
+  },
+  InstanceRule: {
+    rule: {"type":"InstanceRuleName","kind":"enum","optional":false,"many":false},
+    rationale: {"type":"xsd:string","kind":"primitive","optional":false,"many":false},
   },
   CheckRequirement: {
     check: {"type":"xsd:string","kind":"primitive","optional":false,"many":false},
