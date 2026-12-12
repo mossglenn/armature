@@ -7,9 +7,9 @@
 > it; only a maintainer may merge into `main`; an administrator grants the rest. Separately, it
 > fixes who may be named as the author of a change: the person asking, or an AI tool working for
 > them, never another person. Accepted on 2026-10-30 and not yet built.
-> As of 11 December 2026 it is built and still holds, with permissions later decisions added, except
-> for one step not yet built: closing the transition period after which a branch with no owner is no
-> longer open to everyone.
+> As of 12 December 2026 it is built whole and still holds, with permissions later decisions added.
+> The last step, closing the transition period after which a branch with no owner is no longer open to
+> everyone, is ADR-0090.
 
 ## Status
 
@@ -153,6 +153,11 @@ notes and the rows the Status notes of 2026-11-12 to 2026-11-20 add; decision 3'
 acting on its own; and open question 1's narrowing. Decision 3's rule after the window closes is
 decided there (item 8). Each place has a note.
 
+**Amended by ADR-0090** (2026-12-12): decision 3's migration window is closed by an Administrator, with a
+record on `main`, the `InstanceRule` `BranchesNeedOwners`, and a new instance starts closed. Built that
+day, so the notes above that say the close is not built are history. The schema's documentation of
+`GrantRole` was corrected with it (the note of 2026-12-11, G6-05).
+
 **Choices open to overrule, closed** (2026-12-11, Amos, the review of 2026-12-08, step 7, G5-15 and
 G6-27): every choice made in building that this record left open to overrule stands as built, and none
 is overruled. Its two were already settled by ADR-0088 (its notes 1 and 5).
@@ -228,6 +233,10 @@ answers for, and not for another person, who never consented.
    > credential creates no branch on a remote hub (ADR-0088, accepted that day, item 1). And the rule once
    > the window closes, which the later change below gives to an administrator or a maintainer of every
    > branch, is decided: a maintainer of every branch only (ADR-0088, item 8). Not built.
+
+   > **Later change (2026-12-12):** built. An Administrator closes the window by writing the
+   > `InstanceRule` `BranchesNeedOwners` on `main`, with a reason; the API cannot undo it, and a new
+   > instance starts with it (ADR-0090).
 
    > **Later change (2026-10-30, decided):** three bounds, since the branch and its grant are two
    > commits on two branches and cannot be one. **Order.** Creation writes the `Owner` grant on
