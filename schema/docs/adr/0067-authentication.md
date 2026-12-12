@@ -133,6 +133,12 @@ record's decisions 2, 3 and 8, noted there the same day (G3-05).
 **Annotated by ADR-0088** (2026-12-11, accepted): decisions 8 and 10, and the Verification's sentence on
 the full export, each with a note; who may do what is ADR-0088's table.
 
+**Choices open to overrule, closed** (2026-12-11, Amos, the review of 2026-12-08, step 7, G5-15 and
+G6-27): every choice made in building that this record left open to overrule stands as built, and none
+is overruled. Of its seventeen, eleven are confirmed, four were already settled (two by ADR-0088, two by the
+vocabulary of ADR-0073), and two stand with a correction to the text: the note under decision 5's
+note of 2026-11-05.
+
 ## Context
 
 The hub resolves identity and never authenticates (ADR-0032 decision 1). Its one built resolver,
@@ -398,6 +404,15 @@ plugin, outside the browser engine, so an origin rule does not touch it.
    > reviewer registered before the instance moved to `oidc` can still be relayed; every refusal
    > of a relay is the one code and reason with `relayed` naming the person, so a client treats
    > them alike. `GET /users/me` under a relay answers the person with `relayedBy`.
+
+   > **Note (2026-12-11), closing a choice left open to overrule (the review of 2026-12-08, step 7):**
+   > two of the choices above are stated otherwise than built, and Amos kept both as built. The person is
+   > looked up by the hub's issuer first and then by the identifier alone, whatever provider registered
+   > it, not only as registered under `header` (`resolveRelay` in `identity.ts`); one provider per
+   > instance makes the difference moot for now (open question 1). And the refusals are not all one
+   > answer: `Armature-Agent` beside a relay is 403 `forbidden` with `reason: relay` and no `relayed`, a
+   > person the hub does not know is 401 `unknown_user`, and an agent named as the person is 400
+   > `not_a_person`.
 
    > **Note (2026-11-12), from the code review of 2026-11-09** (its A2): a relay reads no registry.
    > `requirePermission` already refused a relayed request everything but a document write, but

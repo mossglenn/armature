@@ -108,6 +108,11 @@ vocabulary is not a capability under ADR-0059, since no hub serves it (§Alterna
 > 2026-11-20 (ADR-0072, its note of that day), the day decision 2's example identifier
 > `POST /workspace/:name/deliver` was withdrawn.
 
+**Choices open to overrule, closed** (2026-12-11, Amos, the review of 2026-12-08, step 7, G5-15 and
+G6-27): every choice made in building that this record left open to overrule stands as built, and none
+is overruled. Of its sixteen, twelve are confirmed, one was overtaken by this record's own note of 2026-11-19
+(later), and three stand with a correction: the notes under decisions 2 and 3.
+
 ## Context
 
 **One concept goes by several names.** The working document found 23 collisions across the
@@ -177,6 +182,11 @@ else.
    | `until` | For a name that waits on a decision not yet built, the name to use until then and the decision it waits on (`{ "name": "Merge into main", "adr": "0072" }`) |
    | `row` | Where the working document argues it: its section and its concept cell |
 
+   > **Note (2026-12-11), closing a choice left open to overrule (the review of 2026-12-08, step 7):**
+   > `until` may name its condition in words (`until.when`, such as "an undo is built") instead of a
+   > record, and may give no name at all, the concept then having none until it is built (Status, note
+   > of 2026-11-19). Both kept as built.
+
    A refusal code's words are a term whose `identifiers` name the code, so the words shown for
    `bring_in_first` are kept as any other name is. The terms cover the concepts Armature defines and
    no others: a tool's own concepts stay out. The vocabulary is English; a translation would key on
@@ -192,6 +202,11 @@ else.
    audience (`operator`, who runs the server, for administrators and developers, and avoided for
    people under decision 4). A tool may use a reserved word
    only in the meaning it is reserved for.
+
+   > **Note (2026-12-11), closing a choice left open to overrule (the review of 2026-12-08, step 7):**
+   > the words held for a planned concept (`proposal`, `Revert`, `level`) are terms, not reserved
+   > entries, so an avoided word can point at one; the reserved list is the enumeration values a person
+   > reads (Status, note of 2026-11-19). Kept as built.
 
 4. **Avoided words: words deliberately not used, with the reason.** Each entry is:
 

@@ -263,6 +263,12 @@ ADR-0066, ADR-0067 and ADR-0068 (2026-11-12). They annotate:
 > hub's reader as 422 `personal_checks_invalid`, a message about the file, where the form now
 > says which row has no name and saves nothing.
 
+> **Note (2026-12-11), closing a choice left open to overrule (the review of 2026-12-08, step 7):**
+> (f)'s refresh reads four things of the remote, not three: the schema, the owner's record, every
+> registered agent rather than only those a requirement names, and the requirements; and it runs
+> before a push and before a merge request is opened or merged, deliver being gone (`mirrorMain`,
+> `workspace/clone.ts`). Kept as built.
+
 It answers `.claude/SESSION.md` What's Next item 18's second half ("reacting to changes ... merge-time
 checks an administrator can register") and `docs/demo-coverage.md`'s "a gate has no mechanism in
 the hub". It does not touch item 18's first half, the path read.
@@ -323,6 +329,12 @@ the hub". It does not touch item 18's first half, the path read.
 4's row and decision 5's table of who may write a requirement by ADR-0088; decision 6's place and
 order in the merge route and decision 8's third bullet and trailer name, with the Status notes that
 state them, by ADR-0089. Each decision has a note at its head.
+
+**Choices open to overrule, closed** (2026-12-11, Amos, the review of 2026-12-08, step 7, G5-15 and
+G6-27): every choice made in building that this record left open to overrule stands as built, and none
+is overruled. Of its thirty-five, twenty are confirmed, fourteen were already settled (most by ADR-0089, the
+ungated merges by Amos on 2026-11-15 and 2026-12-08), and one stands with a correction: the note
+under the Status note of 2026-11-15 (night), item (f).
 
 ## Context
 

@@ -19,6 +19,9 @@ the spike of 2026-11-05 and 06, Verification). Not built: the program is the pla
 work without them; the names in them (`armature-node`) are chosen without a separate decision and
 open to overrule.
 
+**Note (2026-12-11), closing a choice left open to overrule (the review of 2026-12-08, step 7):**
+the name `armature-node` is in decision 2, not decisions 4 and 6, and it stands as built.
+
 It answers `docs/workspace-hub-plan.md` §16 question 1 (the first release candidate is a desktop
 program, decided 2026-10-30) in the form the desktop program's plan recommends. It depends on
 ADR-0065 (the workspace hub, which this program hosts), ADR-0066 (its folder, the one local store),
@@ -144,6 +147,11 @@ the parent and the merge request. Released as `desktop-v0.2.0` on 2026-11-20 (pu
 #188 to #190), the first release that removes actions and needs its instance at a new revision
 (2026-11-20); rehearsed on the Mac and the Windows PC against the Raspberry Pi's instance, updated that
 day with its schema loaded first (`docs/desktop-program-plan.md`, its status line and §14 step 5).
+
+**Choices open to overrule, closed** (2026-12-11, Amos, the review of 2026-12-08, step 7, G5-15 and
+G6-27): every choice made in building that this record left open to overrule stands as built, and none
+is overruled. Its one, the name `armature-node`, stands with a correction to where the Status places it: the note
+under the first paragraph above.
 
 ## Context
 
