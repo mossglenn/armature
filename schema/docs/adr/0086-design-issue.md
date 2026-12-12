@@ -173,6 +173,11 @@ the enum is renamed by `MoveClass` in the release's one migration, and the four 
 > state. Reported as terminusdb/terminusdb#2731 (`docs/development-plan.md` §9). A release passes
 > BA1 only when it rewrites the values or refuses the migration.
 
+> **Note (2026-12-12):** a TerminusDB collaborator answered #2731 on 2026-12-11: they expect to take it
+> up after the first 12.1.0 release and judge it non-critical for now. So 12.1.0 is expected to fail BA1
+> as rc7 does, and the migration is planned with BA3's four commits. BA1 is still run on 12.1.0 before
+> it is pinned.
+
 ### 7. What a client must change
 
 - **Every client that writes or reads the record:** the class, enum and field names. CoQui (its findings
