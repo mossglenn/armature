@@ -1,6 +1,6 @@
 # Armature Schema Reference
 
-_Schema snapshot · Generated 2026-11-20_
+_Schema snapshot · Generated 2026-12-12_
 
 ---
 
@@ -40,6 +40,11 @@ classDiagram
     +string? rationale
     +Set<User> relayedUsers
     +dateTime? expires
+  }
+
+  class InstanceRule {
+    +InstanceRuleName rule
+    +string rationale
   }
 
   class CheckRequirement {
@@ -373,7 +378,7 @@ classDiagram
 
 ## Infrastructure
 
-_Non-artifact types that underpin the design process: the user, the grants of authority recorded on main (ADR-0068), the checks a merge requires, also on main (ADR-0070), the records that make a branch a workspace and that ask for a merge (ADR-0072), and the abstract roots every record inherits._
+_Non-artifact types that underpin the design process: the user, the grants of authority recorded on main (ADR-0068), the rules in force for the whole instance, also on main (ADR-0090), the checks a merge requires, also on main (ADR-0070), the records that make a branch a workspace and that ask for a merge (ADR-0072), and the abstract roots every record inherits._
 
 ### `User`
 _category: infrastructure · key: Random_
@@ -402,6 +407,16 @@ _category: infrastructure · key: Hash(user, role, branch)_
 | `rationale` | `string?` | optional |
 | `relayedUsers` | `Set<User>` | required |
 | `expires` | `dateTime?` | optional |
+
+### `InstanceRule`
+_category: infrastructure · key: Hash(rule)_
+
+> A rule in force for the whole instance, recorded on main so that putting it in force is a commit with an author and a reason, as a Grant is for one person's authority (ADR-0090). The record's existence is the rule: there is no status, since the API offers no way to take one back. No route deletes a document, so ending a rule is operator work, a marked commit (ADR-0062). Who put it in force and when are the commit's (ADR-0025). Infrastructure, outside DesignRecord as Grant is (ADR-0017): a rule is not a design decision and cannot be the subject of a note, a finding or an attestation. Identity is a Hash over rule, so an instance holds at most one record of each; a client never supplies the @id, and a second write replaces the rationale alone. Written through the generic document API on main, by an Administrator only. A new instance is given BranchesNeedOwners with its first administrator. A workspace hub reads none and authorizes nothing; it learns what it needs from the remote's GET /discover. API CONSTRAINT 34: main only. See ADR-0068, ADR-0088, ADR-0090.
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `rule` | `InstanceRuleName` | required |
+| `rationale` | `string` | required |
 
 ### `CheckRequirement`
 _category: infrastructure · key: Hash(check, branch, fromPrefix)_
@@ -829,7 +844,7 @@ _category: relationship · extends `DesignRecord` · key: Hash(subject, fragment
 
 ### `GrantRole`
 
-> The authority a Grant confers (ADR-0068 decision 4). Owner: whoever created the branch, a person or an agent acting on its own; writes to it, merges into it, deletes it and grants Maintainer on it. Written by the hub when the branch is created, never asked for; main has no owner. Maintainer: writes to and merges into the branch named, or every branch when none is; a maintainer of main is who delivers a workspace or a review round into shared history. Administrator: grants and revokes every role, registers people, and reads what a maintainer of main may (a full export, the user list). Relay: lets a service deliver a person's earlier work with the person as author, bounded by relayedUsers and expires (ADR-0067 decision 5). Persons hold Maintainer and Administrator; agents hold Relay (API constraint 22). An instance that wants no gate grants each person Maintainer of every branch.
+> The authority a Grant confers (ADR-0068 decision 4). Owner: whoever created the branch, the person when an agent creates it for them (an agent's own credential creates none on a remote hub; ADR-0088 item 1); writes to it, merges into it, deletes it and grants Maintainer on it. Written by the hub when the branch is created, never asked for; main has no owner. Maintainer: writes to and merges into the branch named, or every branch when none is; a maintainer of main is who delivers a workspace or a review round into shared history. Administrator: grants and revokes every role, registers people, and reads what a maintainer of main may (a full export, the user list). Relay: lets a service deliver a person's earlier work with the person as author, bounded by relayedUsers and expires (ADR-0067 decision 5). Persons hold Maintainer and Administrator; agents hold Relay (API constraint 22). An instance that wants no gate grants each person Maintainer of every branch.
 
 - `Owner`
 - `Maintainer`
@@ -842,6 +857,12 @@ _category: relationship · extends `DesignRecord` · key: Hash(subject, fragment
 
 - `Active`
 - `Revoked`
+
+### `InstanceRuleName`
+
+> The rules an instance's administrator may put in force with an InstanceRule (ADR-0090). BranchesNeedOwners: a branch with no Owner grant in force is written, merged into and deleted only by a maintainer of every branch; until it is in force any registered person may do so, the migration window of ADR-0068 decision 3. One value today; a later rule is a new value and its own ADR.
+
+- `BranchesNeedOwners`
 
 ### `CheckLevel`
 

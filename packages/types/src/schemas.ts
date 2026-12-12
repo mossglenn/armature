@@ -7,7 +7,7 @@
 // Phase 3). Shape only: cross-document rules live in the invariants engine.
 
 import { z } from 'zod';
-import { VALID_BloomsLevel, VALID_ObjectiveState, VALID_ItemType, VALID_ItemStatus, VALID_EvidenceMethod, VALID_ObjectiveRole, VALID_ActivityType, VALID_PrerequisiteType, VALID_ConfidenceLevel, VALID_NeedPriority, VALID_DesignNoteCategory, VALID_FindingStatus, VALID_AttestationVerdict, VALID_GrantRole, VALID_GrantStatus, VALID_CheckLevel, VALID_WorkspaceStatus, VALID_MergeRequestStatus, VALID_ExternalSystem, VALID_AttachmentStore } from './types';
+import { VALID_BloomsLevel, VALID_ObjectiveState, VALID_ItemType, VALID_ItemStatus, VALID_EvidenceMethod, VALID_ObjectiveRole, VALID_ActivityType, VALID_PrerequisiteType, VALID_ConfidenceLevel, VALID_NeedPriority, VALID_DesignNoteCategory, VALID_FindingStatus, VALID_AttestationVerdict, VALID_GrantRole, VALID_GrantStatus, VALID_InstanceRuleName, VALID_CheckLevel, VALID_WorkspaceStatus, VALID_MergeRequestStatus, VALID_ExternalSystem, VALID_AttachmentStore } from './types';
 
 /**
  * A reference to another document: its id, or { "@ref": "<capture>" } naming a
@@ -93,6 +93,14 @@ export const GrantSchema = z.strictObject({
   rationale: z.string().min(1).max(10_000).optional(),
   relayedUsers: z.array(ReferenceSchema).optional(),
   expires: z.iso.datetime().optional(),
+});
+
+export const InstanceRuleSchema = z.strictObject({
+  '@id': z.string().min(1).optional(),
+  '@type': z.literal('InstanceRule').optional(),
+  '@capture': z.string().min(1).optional(),
+  rule: z.enum(VALID_InstanceRuleName),
+  rationale: z.string().min(1).max(10_000),
 });
 
 export const CheckRequirementSchema = z.strictObject({
@@ -430,6 +438,7 @@ export const CourseSchema = z.strictObject({
 export const DOCUMENT_SCHEMAS = {
   User: UserSchema,
   Grant: GrantSchema,
+  InstanceRule: InstanceRuleSchema,
   CheckRequirement: CheckRequirementSchema,
   Workspace: WorkspaceSchema,
   MergeRequest: MergeRequestSchema,
