@@ -22,6 +22,11 @@ indented note directly beneath it:
 > **Later change (2026-10-08):** <what is true now, and which ADR or file made it so>.
 ```
 
+Where the notes on a decision have grown until the rule is hard to find, the record also gains one
+dated passage headed **Rule in force**, at the top of that decision, of the Decision section or of
+Status. It gathers the notes into what holds now, decides nothing new, and says which statements no
+longer hold. Read it first; the text and notes below it are the history.
+
 Every ADR also opens with a short **In brief** block, written for readers who are not software
 engineers, that says what question the decision answered, what was decided, and whether it still
 holds.

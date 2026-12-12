@@ -183,6 +183,93 @@ Three facts constrain the answer:
 
 ## Decision
 
+> **Rule in force (2026-12-12), decisions 2 to 7, gathering the notes beneath them and in Status (the
+> review of 2026-12-08, G5-02); it decides nothing new.** Decisions 1 and 8 stand as written, with
+> ADR-0066 as decision 8's choice. Where a sentence below disagrees with this passage, this passage
+> holds; the notes keep the reasons and the history. Who may do what is ADR-0088, what a write meets
+> beside another is ADR-0087, the order of a push's and a merge's refusals is ADR-0089, and
+> `docs/api.md` ("Workspace") is the reference for the routes.
+>
+> **What a workspace is (decision 2).**
+>
+> - A workspace is a branch on the remote with a `Workspace` record on the remote's `main`, which names
+>   its owner, its *parent* and the one computer (*installation*) it is linked to (ADR-0072 decisions 1
+>   and 2). The parent is the branch it was created from, `main` unless another was named, and is never
+>   a workspace.
+> - The branch is named `<handle>_<name>`. The handle is the local part of the owner's email, or of
+>   their external identifier when their record has no email. It is a label, not the ownership, which
+>   is the owner's `Owner` grant.
+> - A workspace comes to a computer in two ways: it is created there (`POST /workspace` with `name`),
+>   or it is one of the owner's own that is linked to no computer and is linked there (`link`). Nothing
+>   else is cloned; a colleague's branch is read on the remote.
+> - The remote enforces both halves: it refuses a write from anyone without the right (403
+>   `forbidden`), and a write that does not carry the link (409 `held_elsewhere` or `not_linked`).
+> - A clone is the branch's `full` export at its head, the *base*, with the remote's log and the older
+>   states its records name (`docs/workspace-hub-plan.md` §8). Beside it, the local `main` mirrors the
+>   remote's schema, its check requirements, the owner's `User` and every agent's, not everyone's.
+>
+> **How a workspace leaves a computer (decisions 2 and 6).**
+>
+> | Action | Needs | On the remote |
+> |---|---|---|
+> | Merge its request, deleting the workspace | nothing unpushed, and the right to merge into the parent | the branch is deleted |
+> | Unlink from this computer | nothing unpushed | the branch stays, linked to no computer |
+> | Remove | nothing unpushed | the branch is deleted when another branch holds its head; otherwise it stays, its link cleared if the remote answers |
+> | Discard | the number of unpushed commits given up, stated exactly | the branch stays with what was pushed; its link is cleared if the remote answers |
+>
+> A discard first copies the workspace's files to `_discarded/` in the hub's folder. A workspace
+> created from another remote than the hub's present one can only be removed or discarded, and the
+> present remote is not asked (409 `other_remote` for the other actions).
+>
+> **What a workspace hub refuses, and what it checks (decisions 3 and 4).** Creating, merging and
+> deleting a branch, registering a `User`, the workspace records, merge requests by the remote's own
+> routes, and any write to the mirror of `main` are 400 `remote_only` (`REMOTE_ONLY` in `role.ts`).
+> Writes to a workspace run the whole pipeline but no authorization, which is the remote's at push.
+> There is no warning at creation.
+>
+> **Push (decision 5)** stands as decided: each unpushed local commit, in order, is an ordinary write
+> on the remote, with `If-Match`, its `asOf` rewritten and its trailers. The main things added since:
+> the link on every request; a commit too large for one request sent as several; the owner's personal
+> checks as a gate (ADR-0070 decision 8); and the recovery of an interrupted push from the remote's
+> log.
+>
+> **Taking work in and sending it on (decision 6).** There is no delivery since 2026-11-20.
+>
+> - *In:* an update from the parent (`bring-in` in the routes). The remote merges the parent into the
+>   workspace, and the result is written here as one local commit. It needs nothing unpushed, and no
+>   required check gates it. A conflict comes back as the remote reports it; the owner resolves it by
+>   ordinary local writes, pushes them and asks again.
+> - *Out:* a merge request into the parent, opened with nothing unpushed. Whoever may merge into the
+>   parent merges it: the owner, in the same step, where they have that right, or someone else on the
+>   remote. The remote checks the merged state and applies its required checks. The workspace hub
+>   checks neither and has no preview of its own; it shows the request's health as the remote computes
+>   it.
+>
+> **Who reaches a workspace hub, and how (decision 7).** It runs under `header` alone. A workspace is
+> written by its owner, or by an agent acting for them (`Armature-Agent`); anyone else is 403
+> `forbidden`, or 401 `unknown_user` when the mirror does not hold them.
+>
+> | Kind of request | On the hub's own port |
+> |---|---|
+> | A read, a workspace's status and its merge request included | open, without the pairing key |
+> | A tool's write: a document, a check run, creating or linking a workspace | needs the pairing key, `Armature-Local-Token` |
+> | The program's own actions: push, update from the parent, opening, merging and closing the merge request, unlink, remove, discard | 403 `forbidden`, `reason: program_action`, unless the host set `ARMATURE_WORKSPACE_ACTIONS=routes`; then they need the key as any write does |
+>
+> So push is a route in the code and the program's own action in use. The desktop program leaves the
+> setting off and calls the same routes through a second app in its own process that listens on no
+> port. The `workspace` compose profile and the test suites, which have no program in front of them,
+> turn it on. No tool can move work to the remote while the program runs the hub.
+>
+> The pairing key is kept by the program in the system's keychain across its starts until the person
+> resets it. `app/server.ts`, which has no keychain, takes `ARMATURE_LOCAL_TOKEN` or draws a key at
+> each start. The credential for the remote is the host's, and no tool is given it.
+>
+> No longer in force: in decision 2, ownership by convention and the clone of any branch
+> (`{ existing }`); in decision 4, the warning; in decision 6, `main` as the only branch brought in,
+> the merge into `main` as the way out (`deliver`, with its dry run), and the check of the merged state
+> on the workspace hub; in decision 7, the refusal of agents' writes, the key drawn at every start of
+> the program, and the retirement of the actions setting.
+
 1. **A hub has one of two roles.** A *remote hub* is the hub as built: a host bound to a store,
    where branches are created, merged and deleted and where `User` documents are registered. A
    *workspace hub* is the same API, from the same code, in workspace mode, on one person's machine,
@@ -195,6 +282,9 @@ Three facts constrain the answer:
    resolution. The head it cloned is the workspace's *base*. A workspace has one owner, the person
    whose machine holds it; nothing else writes its branch on the remote by convention, and a push
    detects a breach of the convention (decision 5) rather than the remote preventing it.
+
+   > **Note (2026-12-12):** the rule in force is the passage at the head of Decision, "What a workspace
+   > is" and "How a workspace leaves a computer".
 
    > **Later change (2026-10-29):** ADR-0068 (Proposed) makes ownership a rule the remote
    > enforces: the person who creates a branch owns it, and only its owner, someone the owner
@@ -369,6 +459,9 @@ Three facts constrain the answer:
    merge the workspace hub runs the invariants engine over the merged state and reports what it
    finds, since the remote's merge route does not.
 
+   > **Note (2026-12-12):** the rule in force is the passage at the head of Decision, "Taking work in and
+   > sending it on": there is no delivery, and the remote checks the merged state.
+
    > **Note (2026-12-11):** the note of 2026-11-11 below names three actions that hold the workspace's write
    > queue, one of them a delivery that deletes. Delivery is gone since ADR-0072 (2026-11-20), and six
    > actions hold it as built; ADR-0087 (accepted that day) states which, decision 7 and its item 1.
@@ -518,6 +611,9 @@ Three facts constrain the answer:
    resolves only the owner's `externalId`. The workspace hub alone holds the credential for the
    remote. Writes by an agent identity are refused until the remote can tell an agent's push from
    its registrar's, so that no agent's work is silently credited to a person.
+
+   > **Note (2026-12-12):** the rule in force is the passage at the head of Decision, "Who reaches a
+   > workspace hub, and how", which says where push is a route and where it is the program's own action.
 
    > **Later change (2026-10-29):** ADR-0067 (Proposed) adds a `Host` check and an allow-list of
    > web origins, empty by default, to every hub, so a web page the person never chose cannot

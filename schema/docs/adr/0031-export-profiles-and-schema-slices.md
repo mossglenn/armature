@@ -173,6 +173,37 @@ reproduction.
 
 ### 3. Three profiles
 
+> **Rule in force (2026-12-12), what each profile rewrites, gathering this decision and the Status
+> notes of 2026-11-01 (authorization), 2026-11-08, 2026-11-15 and 2026-11-16 (the review of
+> 2026-12-08, G3-21); it decides nothing new.** As built in `applyProfile`
+> (`app/lib/api/export/exporter.ts`):
+>
+> | In the export | `full` | `pseudonymous` | `institutional` |
+> |---|---|---|---|
+> | A `User`, a person's or an agent's | as stored | `User/<token>`, its `externalId` the token, nothing else | the same, and `institution` where the record has one |
+> | A field whose declared target is `User`: `createdBy`, `attestedBy`, `Grant.user`, `Grant.relayedUsers`, `CheckRequirement.reporter`, and any added later | as stored | the token's id | the token's id |
+> | A branch name in `Grant.branch`, `CheckRequirement.branch` or `CheckRequirement.fromPrefix` | as stored | rewritten as below | rewritten as below |
+> | Everything else, free text and a requirement's `params` included | as stored | as stored | as stored |
+>
+> `<token>` is the first 32 hexadecimal digits of the HMAC this decision describes, and `<opaque>`
+> below is 16 digits of the same HMAC over the branch's name.
+>
+> **A branch name** is rewritten because a workspace's begins with its owner's handle,
+> `<handle>_<name>`. A handle is the local part of a `User`'s email or of their external identifier;
+> both are tried. The first case that fits applies:
+>
+> 1. An `Owner` grant names the branch, revoked or not, and the name begins with a handle its owner
+>    has now: `<token>_<name>`, the owner's token.
+> 2. The name has no `_`, so it is no workspace's: as stored.
+> 3. An `Owner` grant names the branch, but the name begins with no handle its owner has now:
+>    `<token>_<opaque>`.
+> 4. No `Owner` grant names it, as for most values of `fromPrefix`: the handle becomes the token when
+>    it is exactly one `User`'s, and otherwise the whole name becomes `branch-<opaque>`.
+>
+> This replaces the matching of a name against everyone's handles, which the notes of 2026-11-01 and
+> 2026-11-08 describe. The default profile, and which `User` documents a `full` export carries, depend
+> on the resolver: Status, "Annotated by ADR-0068".
+
 - **`full`.** People as stored. For reuse by another institution, where ADR-0015's
   interpretability is the point.
 - **`pseudonymous`.** Every `User` becomes `{ "@id": "User/<token>", "@type": "User",
