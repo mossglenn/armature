@@ -1719,6 +1719,10 @@ pinned docs commit and release), so future checks can diff rather than re-read.
   schema again with `full_replace=true` succeeds. With no documents the rename is correct. Reported as
   [terminusdb/terminusdb#2731](https://github.com/terminusdb/terminusdb/issues/2731), asking for either
   the values rewritten or the migration refused while any document holds one.
+- *Answered (2026-12-11, read 2026-12-12):* a TerminusDB collaborator agrees that it should do one or
+  the other, expects to take it up after the first 12.1.0 release, and judges it non-critical for now.
+  So 12.1.0 is expected to fail BA1, and the breaking release's migration is planned with the copy of
+  the values (BA3).
 
 **Removal in place of an ending mark** (2026-12-10, ADR-0085's open questions 5 and 6, before the
 choice between the mark and removal)
