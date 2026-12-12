@@ -173,6 +173,12 @@ aside at the same step. Neither moves a step.
    on the first commit replayed, the pusher's claim, which the remote keeps and does not refuse. The
    remote's own requirements do not bind a push: they meet the work at the request's merge.
 
+   > **Note (2026-12-12):** "before the remote is asked anything" is true of the gate, not of the route
+   > around it. Before the gate the route asks the remote where the workspace is linked
+   > (`requireLinkedHere`, whose 409s are listed above), so a push made offline is 502 `remote_unreachable`
+   > and its gate is not reached. Nothing is written to the remote before the gate has passed, except that
+   > a workspace made before 2026-11-20 is first recorded there as one (ADR-0072 decision 7).
+
 ## Where the records and the code differed
 
 ADR-0070's gate steps 1, 2 and 3 are steps 10 and 12 of decision 2 here.
