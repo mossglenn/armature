@@ -260,6 +260,10 @@
 //      sign-off), an Optional and a Set. A removal merged into a main where a new record names the
 //      unit (BC1), and such a record merged into a main that removed it (BC2), should each be
 //      refused with main unchanged
+//   BD. A typed read of a class the schema lacks is refused, 400 QueryTypeNotFound, never an empty
+//      list (BD1), so a hub that reads a new class before the schema is loaded fails rather than
+//      finding none; with the class loaded and no document of it, the same read is an empty list
+//      (BD2) (ADR-0090 decision 6)
 //
 // Usage: node scripts/platform_checks.js [--keep]
 // Env:   TERMINUS_URL, TERMINUS_USER, TERMINUS_PASS (defaults for local dev)
@@ -2037,6 +2041,14 @@ async function main() {
     `a removal merged into a main where a new record names the unit, by the kind of reference: ${bc1.map((x) => `${x.kind} ${x.said}`).join("; ")}`);
   record("BC2", bc2.every((x) => x.refused) ? "PASS" : "FAIL",
     `a new record naming the unit merged into a main that removed it, by the kind of reference: ${bc2.map((x) => `${x.kind} ${x.said}`).join("; ")}`);
+
+  // BD: what a hub asking for a class meets on a store whose schema is older than the hub (ADR-0090).
+  const bdRead = (type) => api("POST", docs("as_list=true"), { type, query: {} }, { "X-HTTP-Method-Override": "GET" });
+  const bd1 = await bdRead("NoSuchClass");
+  record("BD1", bd1.status === 400 && JSON.stringify(bd1.json).includes("QueryTypeNotFound") ? "PASS" : "FAIL", `a typed read of a class the schema lacks: ${bd1.status} ${short(bd1.json?.["api:error"] ?? bd1.json)}`);
+  await api("POST", docs(`graph_type=schema&${commit("bd a class with no document")}`), [{ "@type": "Class", "@id": "BdEmpty", "@key": { "@type": "Random" }, text: "xsd:string" }]);
+  const bd2 = await bdRead("BdEmpty");
+  record("BD2", bd2.status === 200 && Array.isArray(bd2.json) && bd2.json.length === 0 ? "PASS" : "FAIL", `the same read once the class is there and holds nothing: ${bd2.status} ${short(bd2.json)}`);
 
   console.log("\nSummary:");
   for (const x of results) console.log(`  ${x.verdict.padEnd(4)} ${x.id}`);
