@@ -2,10 +2,13 @@
  * The health probes (ADR-0067 decision 7, note; routes/health.ts): live
  * without a store, ready with one, both open without a token under `oidc`.
  */
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
 import { app, createApp } from './app';
 import { configFromEnv } from './config';
+import { RULE_WAIT_MS } from './routes/discover';
 import { healthRoutes, READY_KEPT_MS } from './routes/health';
 import { storeConfigFromEnv } from './store';
 
@@ -58,6 +61,28 @@ describe('GET /api/v1/health', () => {
     expect(await ready(true)).toBe(503);
     clock += READY_KEPT_MS + 1;
     expect(await ready(true)).toBe(200);
+  });
+
+  it('discovery answers all the same when the store cannot, without saying whether a branch with no owner is open (ADR-0090 decision 3)', async () => {
+    const entry = async (hub: Hono) => {
+      const res = await hub.request('/api/v1/discover');
+      expect(res.status).toBe(200);
+      return (await res.json()).capabilities['armature/authorization'];
+    };
+    expect(await entry(app)).toEqual({ fallback: 'reject', ownerlessBranches: 'closed' });
+    expect(await entry(createApp(() => ({ ...configFromEnv(), store: () => ({ ...storeConfigFromEnv(), url: 'http://127.0.0.1:9' }) })))).toEqual({ fallback: 'reject' });
+    // A store that takes the connection and never answers holds it up no longer than RULE_WAIT_MS.
+    const silent = createServer(() => undefined);
+    await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve));
+    try {
+      const url = `http://127.0.0.1:${(silent.address() as AddressInfo).port}`;
+      const since = Date.now();
+      expect(await entry(createApp(() => ({ ...configFromEnv(), store: () => ({ ...storeConfigFromEnv(), url, timeoutMs: 10_000 }) })))).toEqual({ fallback: 'reject' });
+      expect(Date.now() - since).toBeLessThan(RULE_WAIT_MS + 1500);
+    } finally {
+      silent.closeAllConnections();
+      silent.close();
+    }
   });
 
   it('needs no token under oidc, as a probe cannot sign in', async () => {

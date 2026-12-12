@@ -28,7 +28,7 @@
 import type { CheckRequirement, ClassMap, ClassName, Grant, MergeRequest, TerminusDocument, User, Workspace } from '@armature/types';
 
 /** The contract revision this client was written against (a dated entry of docs/client-changes.md). */
-export const CLIENT_REVISION = '2026-12-01';
+export const CLIENT_REVISION = '2026-12-12';
 
 // ── Options and results ──────────────────────────────────────────────────────
 

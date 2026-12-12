@@ -1,7 +1,7 @@
 import type { MiddlewareHandler } from 'hono';
 import { hubOf, type HubConfig, type HubRole } from './config';
 import { ApiError } from './errors';
-import { AUTHORIZATION_SETTINGS } from './authorization';
+import type { OwnerlessBranches } from './authorization';
 import { CONCLUSIONS, RUNS_KEPT } from './checks';
 import { EVENT_TYPES, EVENTS_BACKLOG, EVENTS_PAGE, EVENTS_WAIT } from './events';
 import { tokenMatches } from './localToken';
@@ -26,7 +26,7 @@ import type { InstanceProfile } from './workspace/records';
  * list against that file's headings. Revisions under /api/v1 are additive, so
  * a hub at the newest serves every earlier one.
  */
-export const REVISIONS = ['2026-12-01', '2026-11-30', '2026-11-25', '2026-11-21', '2026-11-20', '2026-11-16', '2026-11-15', '2026-11-13', '2026-11-12', '2026-11-07', '2026-11-06', '2026-11-05', '2026-11-03', '2026-11-02', '2026-11-01', '2026-10-31', '2026-10-30', '2026-10-22', '2026-10-21', '2026-10-20', '2026-10-18', '2026-10-08', '2026-10-07'] as const;
+export const REVISIONS = ['2026-12-12', '2026-12-01', '2026-11-30', '2026-11-25', '2026-11-21', '2026-11-20', '2026-11-16', '2026-11-15', '2026-11-13', '2026-11-12', '2026-11-07', '2026-11-06', '2026-11-05', '2026-11-03', '2026-11-02', '2026-11-01', '2026-10-31', '2026-10-30', '2026-10-22', '2026-10-21', '2026-10-20', '2026-10-18', '2026-10-08', '2026-10-07'] as const;
 
 export const CURRENT_REVISION = REVISIONS[0];
 const OLDEST_REVISION = REVISIONS[REVISIONS.length - 1];
@@ -93,8 +93,8 @@ export const CAPABILITIES: Record<string, Capability> = {
   /** `localToken` and `actions` are set by `discovery` from the hub's configuration (./localToken.ts). */
   /** Since 2026-11-20 `link`: a workspace is linked to this hub's installation (ADR-0072 decision 2), and `delivery`: its work leaves by a merge request. */
   'armature/workspace': { fallback: 'reject', routes: ['/api/v1/workspace'], settings: { profile: 'full', localToken: 'required', link: 'installation', delivery: 'merge-request' }, roles: ['workspace'] },
-  /** The hub authorizes (ADR-0068 decision 7): a 403 `forbidden` is possible, and `GET /users/me` carries the caller's grants. No route of its own. */
-  'armature/authorization': { fallback: 'reject', routes: [], settings: AUTHORIZATION_SETTINGS, roles: ['remote'] },
+  /** The hub authorizes (ADR-0068 decision 7): a 403 `forbidden` is possible, and `GET /users/me` carries the caller's grants. No route of its own. `ownerlessBranches` is set by `discovery` from the instance's rule (ADR-0090). */
+  'armature/authorization': { fallback: 'reject', routes: [], settings: {}, roles: ['remote'] },
 };
 
 /** The capabilities a hub of this role serves. */
@@ -189,7 +189,7 @@ async function recordedOwner(hub: HubConfig): Promise<string | undefined> {
   return owners.size === 1 ? [...owners][0] : undefined;
 }
 
-export async function discovery(hub: HubConfig, hostname: string, sentToken?: string) {
+export async function discovery(hub: HubConfig, hostname: string, sentToken?: string, ownerless?: OwnerlessBranches) {
   const capabilities: Record<string, Record<string, unknown>> = {};
   for (const [id, cap] of capabilitiesOf(hub.role)) {
     capabilities[id] = { fallback: cap.fallback, ...cap.settings };
@@ -200,6 +200,8 @@ export async function discovery(hub: HubConfig, hostname: string, sentToken?: st
   }
   // What the required checks gate on this hub (ADR-0070 decisions 6 and 8): a merge on a remote, where merges happen; a push on a workspace hub.
   capabilities['armature/checks'].gate = hub.role === 'workspace' ? ['push'] : ['merge'];
+  // What the instance's rule says of a branch with no owner (ADR-0090 decision 3); left out when the store did not say.
+  if (capabilities['armature/authorization'] && ownerless) capabilities['armature/authorization'].ownerlessBranches = ownerless;
   // A workspace hub says whether push, bring in and deliver are routes here or the program's own actions (since 2026-11-03).
   if (capabilities['armature/workspace']) capabilities['armature/workspace'].actions = hub.actionRoutes ? 'routes' : 'program';
   const instance = await instanceEntry(hub, hostname);

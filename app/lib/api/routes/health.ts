@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { storeFor } from '../config';
 import { REGISTRY_BRANCH } from '../identity';
+import { keptFor } from '../kept';
 
 /**
  * Health (ADR-0067 decision 7, note of 2026-10-30, built 2026-11-05): two
@@ -16,25 +17,24 @@ import { REGISTRY_BRANCH } from '../identity';
  *                       for READY_KEPT_MS
  */
 /**
- * How long an answer of `/ready` is kept. The probe is open to anyone who can
- * reach the hub, through the proxy too under `oidc`, and each read of it was a
- * read of the store (the 2026-11-09 review's A7); kept this long, a caller
- * asking in a loop costs the store one read per period, and requests that
- * arrive together share the one in flight. Short against every probe's own
- * interval, so a store that goes or comes back is said within a period.
+ * How long an answer of `/ready` is kept (../kept.ts). The probe is open to
+ * anyone who can reach the hub, through the proxy too under `oidc`, and each
+ * read of it was a read of the store (the 2026-11-09 review's A7). Short
+ * against every probe's own interval, so a store that goes or comes back is
+ * said within a period.
  */
 export const READY_KEPT_MS = 2000;
 
 /** The health routes of one app, which keeps its own last answer: two hubs in one process never answer for each other. */
 export function healthRoutes(now: () => number = Date.now): Hono {
   const health = new Hono();
-  let kept: { until: number; ready: Promise<boolean> } | undefined;
+  const kept = keptFor<boolean>(READY_KEPT_MS, now);
 
   health.get('/live', (c) => c.json({ live: true }));
 
   health.get('/ready', async (c) => {
-    if (!kept || kept.until <= now()) {
-      const ready = storeFor(c, { branch: REGISTRY_BRANCH })
+    const ready = await kept(() =>
+      storeFor(c, { branch: REGISTRY_BRANCH })
         .head()
         .then(
           () => true,
@@ -42,12 +42,9 @@ export function healthRoutes(now: () => number = Date.now): Hono {
             console.error('Not ready: the store did not answer', err instanceof Error ? err.message : err);
             return false;
           }
-        );
-      const mine = (kept = { until: Number.POSITIVE_INFINITY, ready });
-      // The period runs from the store's answer, so a slow store is not asked again while it is still answering.
-      void ready.then(() => (mine.until = now() + READY_KEPT_MS));
-    }
-    if (await kept.ready) return c.json({ ready: true });
+        )
+    );
+    if (ready) return c.json({ ready: true });
     c.header('Retry-After', '5');
     return c.json({ error: 'not_ready', message: 'The store did not answer; the hub is up and will serve once it does' }, 503);
   });

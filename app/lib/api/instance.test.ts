@@ -5,6 +5,8 @@
  * entry comes from its settings and the request, a workspace hub's from its
  * records, held in memory. The clone's copy of the remote's entry is in
  * workspace.test.ts, against a real remote.
+ * Most remote hubs here have no store configured at all, so these also hold
+ * discovery to answering without one (ADR-0090 decision 3).
  */
 import { describe, expect, it } from 'vitest';
 import { createApp } from './app';

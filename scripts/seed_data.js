@@ -43,6 +43,8 @@
  *   2 Grants (ADR-0068 decision 6): the designer as Administrator and as
  *     Maintainer of every branch, so the demonstration and the tests run as
  *     they did before authority was checked; the reviewer holds none
+ *   1 InstanceRule (ADR-0090): a branch with no owner is changed only by a
+ *     maintainer of every branch, as on every new instance
  *
  * Every rule the hub enforces holds over the seed: CI runs the operator's
  * `check` after seeding (ADR-0062).
@@ -742,6 +744,14 @@ const documents = [
     "rationale": "Maintains every branch, so the demonstration needs no further grants.",
   },
 
+  // A new instance has no branch older than ownership, so it starts with the
+  // migration window closed (ADR-0090 decision 5). Hash-keyed over rule.
+  {
+    "@type": "InstanceRule",
+    "rule": "BranchesNeedOwners",
+    "rationale": "A new instance: every branch made through the API has an owner.",
+  },
+
 ];
 
 // The reviewer affirmed the key of the bias item (ADR-0028). It is written in a
@@ -945,7 +955,7 @@ async function main() {
   );
 
   console.log(`  → Done.\n`);
-  console.log(`GraphQL endpoint: http://127.0.0.1:6363/api/graphql/admin/armature`);
+  console.log(`GraphQL endpoint: ${TERMINUS_URL}/api/graphql/admin/${TERMINUS_DB}`);
 }
 
 main().catch(err => {

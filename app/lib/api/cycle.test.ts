@@ -16,6 +16,7 @@ import { startHub, type RunningHub } from '../hub';
 import { app, createApp } from './app';
 import { paramsHash } from './checks';
 import { configFromEnv, type HubConfig } from './config';
+import { RULE_KEPT_MS } from './routes/discover';
 import { changed } from './notifier';
 import { handleOf } from './routes/workspace';
 import { createOperatorStore, storeConfigFromEnv, type TerminusDocument } from './store';
@@ -700,6 +701,25 @@ describe('over the file-backed store in memory', () => {
       const child = await json(await on('POST', '/workspace', { name: `${NAME}-child`, from: branch }));
       expect(child.status).toBe(409);
       expect(child.body).toMatchObject({ error: 'parent_is_workspace', remote: true });
+    });
+
+    it("says whether the owner may merge by the remote's rule on a branch with no owner: closed, open, and closed again (ADR-0090 decision 3)", async () => {
+      const ownerless = `cycle-ownerless-${stamp}`;
+      await remoteStore('main').createBranch(ownerless, { branch: 'main' });
+      const made = await json(await on('POST', '/workspace', { name: `${NAME}-ownerless`, from: ownerless }, REVIEWER));
+      expect(made.status, JSON.stringify(made.body)).toBe(201);
+      const mayMerge = async () => (await json(await on('GET', `/workspace/${made.body.branch}/merge-request`, undefined, REVIEWER))).body;
+      expect(await mayMerge()).toMatchObject({ parent: ownerless, mayMerge: false });
+      const main = remoteStore('main');
+      const [{ '@id': id, ...rule }] = (await main.queryDocuments('InstanceRule', {})).documents;
+      await main.deleteDocument(id, { author: 'User/demo-designer', message: 'An instance older than the rule' });
+      try {
+        // The remote's discovery keeps its answer for RULE_KEPT_MS.
+        await vi.waitFor(async () => expect(await mayMerge()).toMatchObject({ mayMerge: true }), { timeout: RULE_KEPT_MS * 3, interval: 250 });
+      } finally {
+        await onMain.documents.batch({ message: 'Close the window', documents: [rule] as never });
+      }
+      await vi.waitFor(async () => expect(await mayMerge()).toMatchObject({ mayMerge: false }), { timeout: RULE_KEPT_MS * 3, interval: 250 });
     });
 
     it("a request's health follows the workspace: a conflict once its parent moves against it, clean again after the update, the resolution and the push", async () => {

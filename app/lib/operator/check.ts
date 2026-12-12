@@ -144,6 +144,9 @@ async function checkOwnership(store: Store, documents: TerminusDocument[]): Prom
       });
     }
   }
+  // Whom a branch with no owner is open to meanwhile (ADR-0090): the documents are main's, the rule's record among them.
+  const closed = documents.some((doc) => doc['@type'] === 'InstanceRule' && doc.rule === 'BranchesNeedOwners');
+  const meanwhile = closed ? 'until then only a maintainer of every branch may change it' : 'until then any registered person may change it';
   for (const name of names) {
     if (name === REGISTRY_BRANCH) continue;
     if (!active.some((grant) => grant.role === 'Owner' && grant.branch === name)) {
@@ -151,7 +154,7 @@ async function checkOwnership(store: Store, documents: TerminusDocument[]): Prom
         code: 'branch_without_owner',
         index: -1,
         field: 'branch',
-        message: `Branch ${name} has no Owner grant in force; an administrator assigns one (ADR-0068 decision 3)`,
+        message: `Branch ${name} has no Owner grant in force; an administrator assigns one, and ${meanwhile} (ADR-0068 decision 3, ADR-0090)`,
       });
     }
   }
