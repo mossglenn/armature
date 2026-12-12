@@ -10,7 +10,9 @@ import type { Violation, WriteContext } from './index';
  *     is one grant from `main` otherwise (ADR-0067 decision 10's reasons)
  *   - `Relay` is held by agents only: it lets a service deliver a person's
  *     earlier work, and a person needs no grant to write their own
- *   - `Owner` is either: an agent acting on its own owns the branch it made
+ *   - `Owner` is either kind here, though the hub writes one only for a
+ *     person: an agent's own credential creates no branch on a remote hub
+ *     (ADR-0088 item 1; ADR-0067 decision 10)
  *   - `relayedUsers` narrows a `Relay` grant to the persons the service may
  *     speak for, so it is refused on any other role and may name no agent
  *
