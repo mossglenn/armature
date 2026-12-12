@@ -43,8 +43,8 @@ import { GroupTooLarge, PART_LIMITS, splitIntoParts, type PartLimits } from './s
  * marker, settled before anything is replayed (`./merged.ts`).
  *
  * **The gate** (ADR-0070 decision 8; since 2026-11-15). Before anything is
- * replayed, and before the remote is asked anything, the owner's personal
- * requirements (`checks.json` in the hub's folder, ../checks.ts) are held to
+ * replayed, the owner's personal requirements (`checks.json` in the hub's
+ * folder, ../checks.ts) are held to
  * the workspace's head against the runs this hub holds: a run with the
  * requirement's current `paramsHash` must exist there (409 `checks_pending`)
  * and conclude `pass` or `neutral` (422 `checks_failed`), the codes and the
@@ -239,7 +239,8 @@ export async function pushWorkspace(hub: HubConfig, records: WorkspaceRecords, r
   if (running.has(branch)) throw new ApiError(409, 'push_in_progress', `A push of ${branch} is already running on this hub`);
   running.add(branch);
   try {
-    // The owner's own gate first: it reads this machine alone, and stops the push before the remote is asked anything.
+    // The owner's own gate first: it reads this machine alone, and stops the push before anything is sent. The route has
+    // already asked the remote where the workspace is linked (requireLinkedHere), so an offline push never gets here.
     const checks = await gateOf(hub, records, record, gate);
     let claims = localOverrideTrailers(checks);
     // Under a token, the remote must take this hub for the owner before anything is replayed as them.
