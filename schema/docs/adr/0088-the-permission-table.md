@@ -28,6 +28,10 @@ accepted and built.
 joins the table: putting an `InstanceRule` in force is an Administrator's (`write_rule`). Notes on §2
 note 6, §4 and item 8 say so.
 
+**Amended by ADR-0092** (2026-12-12, accepted, not yet built): one row joins the table, ending and
+restoring a registration, an Administrator's (`end_registration`), never one's own; and every row gains
+a refusal, 403 `registration_ended`, for anyone whose registration has ended, reading included.
+
 On acceptance it **supersedes in part**, each with a dated note pointing here:
 
 - **ADR-0068 decision 4**: the table and the four notes beneath it (later change of 2026-10-30,
