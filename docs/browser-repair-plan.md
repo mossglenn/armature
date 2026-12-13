@@ -1,6 +1,6 @@
 # Repair and administration in the browser: plan
 
-*Status: drafted and accepted 2026-12-12 (Amos), its five questions decided as recommended (§7); nothing built. Amos chose that day to plan this now rather than wait for an instance with real sign-in to ask for it. It says what an administrator still needs a server shell for, what has to be built to change that, and in what order (§6). The decisions are noted on ADR-0062; ending a registration (§3.3) still needs a decision record of its own.*
+*Status: drafted and accepted 2026-12-12 (Amos), its five questions decided as recommended (§7); nothing built. Amos chose that day to plan this now rather than wait for an instance with real sign-in to ask for it. It says what an administrator still needs a server shell for, what has to be built to change that, and in what order (§6). The decisions are noted on ADR-0062; ending a registration (§3.3) has a record of its own, ADR-0092.*
 
 Abbreviations: ADR (Architecture Decision Record, `schema/docs/adr/`), API (application programming interface), OIDC (OpenID Connect), PKCE (Proof Key for Code Exchange, the sign-in flow for an app that can keep no secret).
 
@@ -37,7 +37,7 @@ Each is an ordinary route: the caller is a signed-in person, the permission is a
 
 1. **The check as a read.** The operator's `check` over `main` or a named branch, for an Administrator. It writes nothing and the code exists (`app/lib/operator/check.ts`); a merge already runs it inside the hub. It reads the whole branch and takes seconds, so its answer is kept by commit, as a merge's dry run is. That part must not be kept for the rules that compare records with the branches that exist, since a branch can go without a commit on `main`.
 2. **Correcting a person.** `PUT /users/:id`, which ADR-0062 decision 8 foresaw "when a client needs it". It carries over both refusals the operator's tool makes: no second record under one identity, and no edit while another branch holds a carried copy of the person, since every merge of that branch would then conflict. The second will surprise people, so the answer names the branches. Changing `externalId` or `issuer` changes who signs in as that person, so those two stay in the shell (§7, question 4).
-3. **Ending a registration.** Needs a record of its own. The question is what "ended" stops: the person's token still verifies, their `User` must stay because their work names it, and they must not be registered again on the next request. The likely shape is a state that identity resolution reads, refusing every request but `GET /discover`, set and lifted by an Administrator. It is worth having without any page.
+3. **Ending and restoring a registration.** Designed in ADR-0092 (accepted 2026-12-12, not built). `POST /users/:id/end` refuses the person everything, reading included, through any tool; `POST /users/:id/restore` brings back only the grants it names. The page shows the person's grants when restoring, each ticked or not. It is worth having without any page.
 4. **Closing a workspace record whose branch is gone.** One route, or the existing unlink route extended. Small, and only if the case is ever met outside a test.
 
 ## 4. Where the authority comes from
@@ -64,12 +64,14 @@ Both need an instance under `oidc`: under `header` the hub believes whatever nam
 
 **Decided: the browser**, as pages the viewer serves and the administrator's own browser runs. An administrator may never write a design and should not need the app to add a person. One thing must be checked before relying on it: that the provider gives a browser client a token with the hub's audience (Keycloak can be tried in the rehearsal; no other has been).
 
+> **Note (2026-12-12):** by ADR-0092 decision 8 the viewer is off the public address unless an instance sets `ARMATURE_VIEWER_PUBLIC=1`. Step 4 therefore has to publish the sign-in page and the administrator's pages apart from the design's pages, or have the viewer sign in all its readers, and that decision is looked at again then.
+
 ## 6. Order of work
 
 Each step is useful if the next is never taken.
 
 1. **The check as a read** (§3.1), in `@armature/client` too. Test closing a merge request whose branch is gone, and correct the deployment guide if it works.
-2. **Ending a registration** (§3.3): the decision record, then the build. First if an instance is about to hold a project's work.
+2. **Ending a registration** (§3.3): the decision record (ADR-0092, done 2026-12-12), then the build. First if an instance is about to hold a project's work.
 3. **Correcting a person** (§3.2).
 4. **Sign-in in the browser,** on one page that only shows who the hub says you are and which grants you hold. Rehearsed on a fresh virtual machine with the Keycloak profile, since authentication changes.
 5. **The pages:** People (register, correct, end), Access (grants, required checks, the ownerless window), Health (what `check` finds, each with its repair or the shell command for it).
