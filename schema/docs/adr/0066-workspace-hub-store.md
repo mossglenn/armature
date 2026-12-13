@@ -66,6 +66,10 @@ does not hold (ADR-0085 decision 8). The classes it names change in the breaking
 > option (a) as a warning (`docs/desktop-program-plan.md` §9, "The folder"; `app/lib/desktop/folder.ts`,
 > since 2026-11-07). Option (c), pinning the folder to the device, has no later word.
 
+> **Note (2026-12-12, Amos):** option (c) is declined: the program does not pin the folder to the
+> device. The default folder outside synced directories and the warning are enough. It reopens if
+> someone meets `store_unreadable` outside a rehearsal.
+
 ## Context
 
 ADR-0065 decision 8 admits two stores under a workspace hub, TerminusDB beside it or a file-backed

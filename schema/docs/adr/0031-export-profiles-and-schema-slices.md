@@ -164,6 +164,16 @@ objectives, prerequisites, items, placements, assessments, modules and their dec
 course, datasets, metrics, users), and `review` (items with the findings, notes and attestations
 about them). A slice that a study needs is a new entry, not code.
 
+> **Later change (2026-12-12, Amos), from the review of 2026-12-08 (G3-03):** what belongs in `full`
+> has a rule, since five names are in it now (`DesignRecord`, `User`, `Grant`, `InstanceRule`,
+> `CheckRequirement`) and two classes on `main` are not. `full` holds the design and whatever a
+> reloaded instance needs to be governed as the first one was: its people, its grants, its rules and
+> its required checks. The records of work under way, `Workspace` and `MergeRequest`, stay out: a
+> workspace is linked to one computer and a request names branches, and an export carries neither.
+> The test for a new class is whether the copy would let someone do the wrong thing without it. The
+> cost is that an export does not say who asked for a merge, nor which requests were closed unmerged;
+> a study of how design work is reviewed would declare a slice of its own.
+
 A slice is not closed under references, because a `DesignRecord`-typed field (a metric's
 `subject`, a note's `subject`) can name any record. The export reports every reference from a
 document in it to a document not in it as `armature.unresolved` (`{ id, field, target }`), and

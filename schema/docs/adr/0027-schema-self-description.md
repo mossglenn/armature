@@ -34,6 +34,11 @@ now has nine classes there: `User`, `DesignRecord`, `ArmatureDocument`, `Externa
 `Attachment` (ADR-0030, the note under the table), and those four. `relationship` has nine too, the
 table's seven junctions with `Attestation` (ADR-0028) and `ActivityItemLink` (ADR-0061).
 
+**Note (2026-12-12), from the review of 2026-12-08 (G3-09, G3-10; decided by Amos):** what
+`infrastructure` means is restated under decision 1's table, and the two things decision 5 puts off
+are settled under it. `InstanceRule` (ADR-0090, the same day) is one more class there, so the count
+of nine above is out of date; `docs/SCHEMA_APPENDIX.md` is generated and lists them as they stand.
+
 ## Context
 
 Armature distinguished artifacts from relationships, but the distinction lived in two hand-maintained
@@ -72,6 +77,13 @@ metadata one level, which the `armature` namespace does.
    > `artifact` is a thing a person or tool authors; "or the API computes about them" no longer
    > describes any stored record.
 
+   > **Later change (2026-12-12, Amos):** `infrastructure` means *not part of the design*. It holds
+   > the identity type, the abstract roots, the embedded references that point out of the graph
+   > (`ExternalRef`, `Attachment`), and the instance's own records on `main` (`Grant`,
+   > `InstanceRule`, `CheckRequirement`, `Workspace`, `MergeRequest`). A fifth category for that last
+   > group is declined as ADR-0030 declined one: until something reading the schema needs the
+   > distinction.
+
 2. **Generators derive everything from the metadata.** `generate-types.js` groups output by category,
    emits inheritance as declared (`@inherits`, or `TerminusDocument`), inlines `@subdocument` types,
    and exports a `CLASS_CATEGORY` map and `SUBDOCUMENT_CLASSES` list so the app can ask the same
@@ -97,6 +109,21 @@ metadata one level, which the `armature` namespace does.
    list of retired property names enforced by CI. Both are recorded as the natural next use of this
    mechanism and wait for a second consumer (ADR-0027's own two-client test): the first is the
    research exporter's need to say which relations a slice includes.
+
+   > **Later change (2026-12-12, Amos):** the two are settled apart.
+   >
+   > *The registry keeps waiting.* The need named above did not arise: the exporter's slices list
+   > classes (ADR-0031), the path read works from the generated `CLASS_FIELDS` (ADR-0074), and the
+   > coverage read planned in ADR-0079 needs none. What would call for it is the first export that
+   > writes the relationships in an outside vocabulary (the `@context` ADR-0031 leaves open). Only
+   > the outside names are built then, unless something has asked for the rest. ADR-0071 decision 2
+   > keeps its SKOS terms (Simple Knowledge Organization System) in `@documentation` and needs no
+   > registry.
+   >
+   > *The list of retired names is built with the breaking release* of ADR-0080 decision 9, which
+   > retires more names at once than every change before it: a short list beside the schema, filled
+   > from the rename tables (ADR-0076 decision 8, ADR-0077 decision 8, ADR-0080 decision 9, ADR-0086
+   > decision 5). The type generator fails when a class or a field takes a retired name back.
 
 ## Consequences
 

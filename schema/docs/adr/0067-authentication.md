@@ -679,9 +679,25 @@ plugin, outside the browser engine, so an origin rule does not touch it.
 2. **The provider for a hosted demonstration.** *Recommendation:* CILogon for institutional
    research logins; a hosted provider otherwise; the ADR names none, since any standard issuer
    works.
+
+   > **Closed (2026-12-12, Amos):** none is named. A provider is chosen when an instance is set up,
+   > against what the hub needs of one: the hub's audience in its access tokens, a native client on
+   > any loopback port, `offline_access`, and a client for the viewer's client credentials grant
+   > (`docs/deployment.md`, "An instance under `oidc`", step 1). CILogon and the hosted services have
+   > not been checked against that list, so the recommendation above is not evidence that one fits.
 3. **Revocation.** A token is valid until it expires; short lifetimes (minutes) with refresh are
    the usual answer, and a revoked person's refresh fails at the provider. *Recommendation:*
    rely on the provider; no hub-side deny list until one is needed.
+
+   > **Closed (2026-12-12, Amos):** as recommended; the hub relies on the provider and keeps no list
+   > of its own. What that leaves open is stated here so that it is known. `ARMATURE_OIDC_ADMIT` is
+   > asked only at a person's first encounter: a registered person is found before it is looked at
+   > (`identity.ts`). So someone who leaves a project and keeps the institution's login can, with
+   > every grant revoked, still read and export the design and create branches of their own, none of
+   > which needs a grant (ADR-0088). Deleting their `User` does not help: the store refuses while a
+   > record names it, and an admitted person is registered again on the next request. **Condition:**
+   > before an instance with real sign-in holds a project's work to keep, a way to end a person's
+   > registration is designed.
 
 ## Verification
 
