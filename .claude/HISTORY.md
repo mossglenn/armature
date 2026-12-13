@@ -6,6 +6,38 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-12 (the rule-in-force passages; ADR-0090, closing the window on branches with no owner; officepi updated and closed; PRs #243 and #244)
+
+**Where things stood at the close.** **Phase 8, 2026-12-12; `main` at `6a671b4`, client revision 2026-12-12.** ADR-0068 is built whole: an administrator ends the period in which a branch with no owner is open to anyone registered by writing one `InstanceRule` on `main` (ADR-0090, PR #244). The core breaking release and ADR-0071, 0081 and 0083 are accepted and not built; building waits on 12.1.0 being pinned (item 34), as does ADR-0084's migration. The ADR review of 2026-12-08 is done but the small decisions its step 4 left (item 53). CI is green on `main`. **Next: the platform check's letter (item 34, a clash made today), then item 53's decisions; a reply from the A4L team comes first when it arrives.**
+
+### Done
+
+- **PR #243** (five commits, `2660abe` to `bda29a7`): a passage headed "Rule in force" at the head of the decision concerned in ADR-0007, 0031, 0065 and 0067 (G1-13, G3-21, G5-02, G6-12), each checked against the code; ADR-0089 decision 7 corrected by a dated note (a push asks the remote for the workspace's link before the gate, so an offline push is 502 `remote_unreachable`); the answer to terminusdb/terminusdb#2731 in the development plan's §9 and ADR-0086; `docs/api.md`'s workspace reference and the explainer's route table brought up to ADR-0072.
+- **PR #244** (six commits, `cbe304e` to `6a671b4`): ADR-0090 accepted and built, revision 2026-12-12. The class `InstanceRule` with one rule, `BranchesNeedOwners`; constraint 34 (`rules_live_on_main`); `write_rule` for an administrator alone; `refusalAsked` in `authorization.ts`; `ownerlessBranches` in `GET /discover` read from `main`; `kept.ts`, moved out of the health probe; the seed starts closed (72 documents, 71 before), and its closing message names the database it seeded; `GrantRole`'s comment corrected. `REMOTE_REVISION` did not move.
+- **The instances:** `load_schema.js` run on the local `armature` (84 documents before and after) and on officepi; officepi updated to `6a671b4` (56 s, `check` clean on 90 documents), then its window closed as `demo-designer` with "Every branch here has an owner; this is a test instance."
+- **Ten stopped Lima VMs deleted**, every `armature-*` one (31 GB freed). `coqui-rehearsal` was kept: CoQui's `SESSION.md` leaves its deletion to Amos.
+
+### Session notes
+
+- Amos chose a record on `main` over a server setting for the window, then took the recommendation on ADR-0090's three questions (its shape, no undoing through the API, a new instance closed).
+- Tests: with the window forced shut as a probe, 872 of 873 passed, the one failure being the test of the open window, so nothing else leaned on it. On the build 873 of 879: the six were one bug, discovery answering 500 on a hub with no store configured, since `storeFor` threw before the promise's `.catch`. After the fix the six files most affected passed, then CI ran the whole suite. CI's browser test then failed on the seed's record count, 69 to 70 with the rule.
+- Rehearsed on a fresh Lima VM under `header`: the upgrade in both orders, the close, the reopening, the first administrator's `put`, discovery with the store stopped and frozen, a fresh seed. Not rehearsed under `oidc`.
+- Found at the close: PR #244 gave its platform check the letter BD, which ADR-0025, ADR-0085 and the index had already promised to the unwritten check of commit `metadata` on 12.1.0. Left to the next session (item 34), since it touches code and an ADR.
+
+### Facts from 2026-12-12 worth keeping
+
+- An existing instance loads the schema before its new hub starts; the other way round, a request on a branch with no owner that no grant allows is 500 until it is loaded. Home: `docs/deployment.md`, ADR-0090 decision 6.
+- `npm run build:hub` is the `app` workspace's script: from the root, `npm run build:hub --workspace app`. With `-s` at the root the missing script fails without a message and a stale bundle is used. Home: this entry.
+- Before taking a check letter, search the ADRs for it as well as `platform_checks.js`: a letter can be promised to a check not yet written. Home: item 34 until the clash is fixed.
+
+### Decisions taken
+
+- The window closes by a record on `main`, an `InstanceRule` an administrator writes with a required reason; no route takes it back, the operator's `delete` does; a new instance starts closed (ADR-0090; notes on ADR-0068 decision 3 and ADR-0088; PR #244).
+- Chosen in building and recorded in ADR-0090's Status: the record is read only where it decides the answer, and discovery keeps what it read for two seconds.
+- officepi's window closed, with the reason above (its commit on `main`).
+
+---
+
 ## 2026-12-11, night (#2731 recorded; ADR-0071, 0081 and 0083 accepted; the ADR review's steps 4 to 7; ADR-0087 to 0089 accepted with three fixes; PRs #236 to #242)
 
 **Where things stood at the close.** **Phase 8, 2026-12-11, night; `main` at `3886c8f`, client revision 2026-12-01.** The core breaking release and ADR-0071, 0081 and 0083 are accepted and not built; building waits on 12.1.0 being pinned (item 34). ADR-0087 to 0089 are the rules in force for writes, permissions and a merge's refusals. The ADR review of 2026-12-08 is done through step 7 but the rule-in-force passages for ADR-0065, 0067, 0031 and 0007. CI is green on `main`. **Next: those four passages, or building the migration window's close (item 31, decided); a reply from the A4L team comes first when it arrives.**
