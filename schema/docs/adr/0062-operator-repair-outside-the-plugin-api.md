@@ -335,6 +335,11 @@ earlier check T2:
 - Operators need store credentials and a shell; there is no browser surface for repair, by design,
   until a deployment with an authenticated identity resolver exists.
 
+  > **Later change (2026-12-12, Amos):** such a deployment has been possible since the `oidc` resolver
+  > (ADR-0067, 2026-11-05), and a browser surface is to be planned now. The plan is
+  > `docs/browser-repair-plan.md`, a draft that decides nothing. Until a decision says otherwise,
+  > repair is the operator's, in a shell, as this record has it.
+
 **Neutral**
 
 - The dashboard discussed on 2026-10-20 splits cleanly: the visualizer and the editor are clients

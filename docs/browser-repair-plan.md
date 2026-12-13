@@ -1,0 +1,92 @@
+# Repair and administration in the browser: plan
+
+*Status: draft 2026-12-12, nothing decided. Amos chose that day to plan this now rather than wait for an instance with real sign-in to ask for it (ADR-0062, note of that date). It says what an administrator still needs a server shell for, what would have to be built to change that, and which decisions come first (§7). Whatever is decided goes into ADR-0062 as a note, or into a record of its own.*
+
+Abbreviations: ADR (Architecture Decision Record, `schema/docs/adr/`), API (application programming interface), OIDC (OpenID Connect), PKCE (Proof Key for Code Exchange, the sign-in flow for an app that can keep no secret).
+
+## 1. In brief
+
+**Most of what an administrator does needs no new power, only a page.** Registering people, granting and revoking, requiring a check and closing the ownerless window are all API routes today, with permissions and tests. No page in the viewer or the desktop app offers them, so in practice they are `curl` commands.
+
+**Three things do need something new in the hub:** seeing what is wrong with an instance (`check`), correcting a person's record, and ending a person's registration. The last is already a condition on keeping a real project's work (ADR-0067 open question 3).
+
+**Recommendation:** build those three as administrator-only hub operations, put the pages in the browser as a client that signs the administrator in and calls the hub as any tool does, and leave everything that bypasses a rule in the shell. No web page ever holds the store's credentials.
+
+## 2. What sends an administrator to a shell today
+
+| Situation | Today | What would put it in a browser |
+|---|---|---|
+| Register a person; grant or revoke; require a check; close branches with no owner | A route | A page only |
+| A grant or a required check naming a branch that is gone; a branch with no owner | Found by `check`; repaired by a route (revoke, or grant an owner) | Seeing it (§3.1) and a page |
+| A merge request naming a branch that is gone | Found by `check`; documented as the operator's `put`. From reading the code, `POST /merge-requests/:id/close` should do it, since it never looks at the branches. *To be tested first.* | Seeing it, and a page |
+| A workspace record whose branch was never made | Found by `check`; closes itself if the name is used again, else the operator's `put` | Seeing it, and one small route (§3.4) |
+| A person's name, email or issuer is wrong | The operator's `put` on `main` | A route (§3.2) |
+| A person has left the project | Nothing ends their registration | To be designed (§3.3) |
+| A record made by mistake, or written under the wrong class | The operator's `delete` | ADR-0085's removals (accepted, built with the breaking release), and a page |
+| A record that breaks a rule it predates | An ordinary write that fixes it; `put --unchecked` when the fix needs a state the rules refuse | The first needs a tool's page; the second stays in the shell |
+| Two records for one person | The operator's `delete` or `put` | Stays in the shell |
+| A scratch or crashed branch holding commits nobody else has | `delete --scratch-branch` | Stays in the shell |
+| Undoing the close of the ownerless window | The operator's `delete`, by decision (ADR-0090) | Stays in the shell |
+| The first administrator; loading or migrating the schema; backup and restore | Shell | Stays in the shell |
+
+The first row is where the everyday cost is. The last four are rare, and each is in the shell because no route may do it, or because there is no administrator yet to ask.
+
+## 3. What the hub would gain
+
+Each is an ordinary route: the caller is a signed-in person, the permission is a grant in force on `main` (ADR-0068), and every change is a commit by that person with a reason.
+
+1. **The check as a read.** The operator's `check` over `main` or a named branch, for an Administrator. It writes nothing and the code exists (`app/lib/operator/check.ts`); a merge already runs it inside the hub. It reads the whole branch and takes seconds, so its answer is kept by commit, as a merge's dry run is. That part must not be kept for the rules that compare records with the branches that exist, since a branch can go without a commit on `main`.
+2. **Correcting a person.** `PUT /users/:id`, which ADR-0062 decision 8 foresaw "when a client needs it". It carries over both refusals the operator's tool makes: no second record under one identity, and no edit while another branch holds a carried copy of the person, since every merge of that branch would then conflict. The second will surprise people, so the answer names the branches. Changing `externalId` or `issuer` changes who signs in as that person, so those two stay in the shell unless §7 question 4 says otherwise.
+3. **Ending a registration.** Needs a record of its own. The question is what "ended" stops: the person's token still verifies, their `User` must stay because their work names it, and they must not be registered again on the next request. The likely shape is a state that identity resolution reads, refusing every request but `GET /discover`, set and lifted by an Administrator. It is worth having without any page.
+4. **Closing a workspace record whose branch is gone.** One route, or the existing unlink route extended. Small, and only if the case is ever met outside a test.
+
+## 4. Where the authority comes from
+
+| | A. The hub's routes, under grants | B. A page over the operator's tools |
+|---|---|---|
+| How | The page is a client; the hub decides from grants on `main` | A separate service beside the hub, holding the store's credentials, running `check`, `put` and `delete` |
+| Covers | §2 down to the removals row | Everything the tools do, `--unchecked` included |
+| Pros | One permission table, one write pipeline, one kind of commit; any tool can use the routes; ADR-0062 stands unchanged | No new routes; nothing left over but migration and bootstrap |
+| Cons | New routes to write and keep; the rare repairs stay in a shell | A web page with the power to skip every rule; a second place that decides who is an administrator; one more container to update and defend |
+
+**Recommendation: A.** ADR-0062 allows B in principle ("an admin tab over the three tools, deployed only where store credentials are"), but what B adds over A is the rare and dangerous half, and that is the half a deliberate step onto the server protects.
+
+## 5. Where the pages live
+
+Both need an instance under `oidc`: under `header` the hub believes whatever name a request gives, so a page there would protect nothing.
+
+| | In the browser | In the desktop app |
+|---|---|---|
+| Sign-in | New: the page signs the person in with PKCE and calls the hub at `api.<site>` directly. The hub already answers a listed web origin and accepts its bearer token (`ARMATURE_ALLOWED_ORIGINS`, `boundary.ts`) | Built: PKCE, the refresh token in the keychain |
+| Server side | None, if the token stays in the page's memory. The viewer keeps its own read-only credential and never sees the person's | None |
+| Pros | Nothing to install; works from any computer; the sign-in could later serve other pages | Least to build; a token never in a web page |
+| Cons | The first Armature page that can write, so its scripts, headers and sign-out matter; the provider needs one more client registered | An administrator must install a designer's program; the app is about one person's workspaces; a release for every change |
+
+**Recommendation: the browser**, as pages the viewer serves and the administrator's own browser runs. An administrator may never write a design and should not need the app to add a person. One thing must be checked before relying on it: that the provider gives a browser client a token with the hub's audience (Keycloak can be tried in the rehearsal; no other has been).
+
+## 6. Order of work
+
+Each step is useful if the next is never taken.
+
+1. **The check as a read** (§3.1), in `@armature/client` too. Test closing a merge request whose branch is gone, and correct the deployment guide if it works.
+2. **Ending a registration** (§3.3): the decision record, then the build. First if an instance is about to hold a project's work.
+3. **Correcting a person** (§3.2).
+4. **Sign-in in the browser,** on one page that only shows who the hub says you are and which grants you hold. Rehearsed on a fresh virtual machine with the Keycloak profile, since authentication changes.
+5. **The pages:** People (register, correct, end), Access (grants, required checks, the ownerless window), Health (what `check` finds, each with its repair or the shell command for it).
+6. **Removals,** once the breaking release has built them.
+
+Steps 1 to 3 wait for nothing. The breaking release renames no class these pages use, so it blocks only step 6.
+
+## 7. Open questions, for Amos
+
+1. **Does the authority come from grants (A) or the store's credentials (B)?** *Recommendation:* A (§4).
+2. **Browser or desktop app first?** *Recommendation:* the browser (§5).
+3. **How far does this go?** Only repair (Health), or the everyday administration as well (People, Access)? *Recommendation:* both. The sign-in is most of the work either way, and the everyday pages are the ones that will be used.
+4. **May an administrator change who signs in as a person** (`externalId`, `issuer`) from a page? *Recommendation:* no. It hands one person's authorship and grants to another account, so it stays in the shell.
+5. **When?** *Recommendation:* step 2 before any instance holds a project's work; step 1 whenever convenient; steps 4 and 5 after the breaking release, unless an instance has an administrator without shell access sooner.
+
+## 8. What stays as it is
+
+- The operator's tools stay, in the hub's container, for everything (ADR-0062).
+- No route or page skips a rule (ADR-0091), and none can reopen the ownerless window (ADR-0090).
+- A workspace hub has no administration: its remote does (ADR-0065).
