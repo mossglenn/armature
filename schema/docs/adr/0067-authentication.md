@@ -798,5 +798,5 @@ how an instance runs.
 - The viewer needs its own credentials once its hub runs under `oidc`; its readers still sign in
   to nothing.
   > **Later change (2026-12-12):** so anyone who can reach its address reads the design. ADR-0092 decision
-  > 8 (accepted, not yet built) leaves the viewer unpublished unless the instance sets
+  > 8 (built the same day) leaves the viewer unpublished unless the instance sets
   > `ARMATURE_VIEWER_PUBLIC=1`.

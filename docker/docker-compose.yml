@@ -33,7 +33,9 @@
 #
 # What the machine publishes, and to whom:
 #   caddy   80 and 443 everywhere     the public face (profile `public`): HTTPS for
-#                                     ARMATURE_SITE, proxied to the viewer on the network;
+#                                     ARMATURE_SITE, proxied to the viewer on the network
+#                                     only under ARMATURE_VIEWER_PUBLIC=1, which shows the
+#                                     design to anyone (ADR-0092 decision 8), else a 403;
 #                                     under `oidc` also ARMATURE_API_HOST, proxied to the
 #                                     hub, every request carrying a verified token
 #   viewer  3000 on loopback only     its pages only read; ARMATURE_VIEWER_BIND widens it
@@ -163,8 +165,9 @@ services:
   caddy:
     # The front door of a hosted instance: TLS with a certificate it obtains and
     # renews itself for ARMATURE_SITE (a domain whose DNS points at this machine),
-    # proxying to the viewer by its service name. `:80` serves plain HTTP on any
-    # address, for a rehearsal without a domain. Under `oidc` it also proxies the
+    # proxying to the viewer by its service name when ARMATURE_VIEWER_PUBLIC=1 and
+    # answering 403 otherwise (ADR-0092 decision 8; since 2026-12-12). `:80` serves
+    # plain HTTP on any address, for a rehearsal without a domain. Under `oidc` it also proxies the
     # hub at ARMATURE_API_HOST (`api.<site>` by default; ARMATURE_API_SCHEME `http`
     # for a rehearsal), the snippet in docker/caddy/ chosen by ARMATURE_IDENTITY
     # (ADR-0067 decision 7, note; since 2026-11-05).
@@ -177,7 +180,7 @@ services:
       - "443:443/udp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      # The hub's site under `oidc`, nothing under `header` (docker/caddy/).
+      # The hub's site under `oidc`, nothing under `header`; and the viewer published or not (docker/caddy/).
       - ./caddy:/etc/caddy/profile:ro
       # Other sites on this server, one file each (docker/sites/README.md).
       - ./sites:/etc/caddy/sites:ro
@@ -186,6 +189,7 @@ services:
       - caddy-config:/config
     environment:
       - ARMATURE_SITE=${ARMATURE_SITE:-localhost}
+      - ARMATURE_VIEWER_PUBLIC=${ARMATURE_VIEWER_PUBLIC:-0}
       - ARMATURE_IDENTITY=${ARMATURE_IDENTITY:-header}
       - ARMATURE_API_HOST=${ARMATURE_API_HOST:-api.${ARMATURE_SITE:-localhost}}
       - ARMATURE_API_SCHEME=${ARMATURE_API_SCHEME:-https}
@@ -208,11 +212,14 @@ services:
     # Since 2026-11-12 it refuses `oidc` with ARMATURE_API_SCHEME=http, which
     # would publish the hub for bearer tokens in the clear, unless
     # ARMATURE_REHEARSAL=1 says this is a rehearsal (the hub refuses the same).
+    # Since 2026-12-12 it refuses an ARMATURE_VIEWER_PUBLIC that is neither 1 nor 0,
+    # so `true` or `yes` is told apart from a choice rather than read as one.
     image: caddy:2.10.2-alpine
     profiles: [public]
     network_mode: none
     environment:
       - PASS=${TERMINUSDB_ADMIN_PASS:-}
+      - VIEWER_PUBLIC=${ARMATURE_VIEWER_PUBLIC:-0}
       - IDENTITY=${ARMATURE_IDENTITY:-header}
       - ISSUER=${ARMATURE_OIDC_ISSUER:-}
       - AUDIENCE=${ARMATURE_OIDC_AUDIENCE:-}
@@ -227,6 +234,13 @@ services:
           echo 'The public profile needs TERMINUSDB_ADMIN_PASS in docker/.env, set to something other than admin' >&2
           exit 1
         fi
+        case "$$VIEWER_PUBLIC" in
+          0|1) ;;
+          *)
+            echo "ARMATURE_VIEWER_PUBLIC is 1, which shows the design to anyone with the address, or 0, the default; it is '$$VIEWER_PUBLIC'" >&2
+            exit 1
+            ;;
+        esac
         case "$$IDENTITY" in
           header) ;;
           oidc)

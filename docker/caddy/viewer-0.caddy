@@ -1,0 +1,8 @@
+# Imported into ARMATURE_SITE's block by the Caddyfile unless ARMATURE_VIEWER_PUBLIC=1
+# (ADR-0092 decision 8): the viewer is not published. Its pages read the hub with the
+# viewer's own credential and sign no one in, so published they show the design to
+# anyone with the address. The address says so, and nothing about the design; the
+# viewer itself stays on the server's loopback (docs/deployment.md, "Who can read the
+# pages").
+header Cache-Control no-store
+respond "This Armature instance does not publish its pages. If you work on it, use your tools or the desktop app, or ask whoever runs it." 403
