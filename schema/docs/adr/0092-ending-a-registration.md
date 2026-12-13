@@ -9,8 +9,8 @@
 > administrator can restore it. They are shown the permissions the person had, and either confirm
 > them or remove them all. The work the person did stays, under their name. It cannot take back
 > copies already on someone's computer. The web viewer, which shows the design to anyone who has its
-> address, is no longer public unless an instance chooses that. Accepted on 12 December 2026; not
-> yet built.
+> address, is no longer public unless an instance chooses that. Accepted on 12 December 2026; the
+> part about the viewer is built, the rest not yet.
 > (ADR stands for Architecture Decision Record.)
 
 ## Status
@@ -19,7 +19,7 @@ Accepted (2026-12-12, Amos). Proposed the same day at his request, after he deci
 registration stops **everything, reading included**, and not changes alone. He then answered the
 draft's four questions (§The four questions): two as recommended, and two with more than was
 recommended, which changed decision 3 and added decision 8. Later that day he settled how a restore
-asks about the grants (decision 3; question 1). Not built.
+asks about the grants (decision 3; question 1). Decision 8 is built (the same day); the rest is not.
 
 It is step 2 of `docs/browser-repair-plan.md` and answers the condition on ADR-0067's open question 3:
 before an instance with real sign-in holds a project's work to keep, a way to end a person's
@@ -173,6 +173,12 @@ Under `header` it runs only where a route needs an identity, and a plain read ne
    An instance that sets it has chosen that its design is public, and ending a registration then stops
    everything but what anyone may see. When the viewer can sign its readers in (the browser plan's step
    4), this setting is looked at again.
+
+   > **Note (2026-12-12): built.** Caddy imports `docker/caddy/viewer-0.caddy` or `viewer-1.caddy` by the
+   > setting. The address of an unpublished viewer answers 403 with one line of text, on every path. A
+   > value that is neither `1` nor `0` is refused by the guard, so Caddy does not start. The setting
+   > governs Caddy alone: widening `ARMATURE_VIEWER_BIND`, or a site of one's own, still publishes the
+   > viewer. Rehearsed on a fresh virtual machine (`docs/deployment.md`, "Who can read the pages").
 
 ## What ending does not do
 

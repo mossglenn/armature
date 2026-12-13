@@ -426,6 +426,30 @@ jobs:
           grep -q '"hub:3100"' /tmp/caddy-oidc.json && ! grep -q '"hub:3100"' /tmp/caddy-header.json
           grep -q '"api.example.org"' /tmp/caddy-oidc.json
           jq -e '[.apps.http.servers[].routes[] | select(.match[]?.host[]? == "api.example.org") | .. | objects | select(.handler? == "encode")] | length == 0' /tmp/caddy-oidc.json
+      - name: The viewer is published only where ARMATURE_VIEWER_PUBLIC=1 says so (ADR-0092 decision 8)
+        # Under each resolver: unset and 0 name no viewer in Caddy's configuration, 1 does, and any
+        # other value is no configuration at all. The compose file passes 0 when it is unset or empty.
+        run: |
+          adapted() {
+            docker run --rm -e ARMATURE_SITE=example.org -e ARMATURE_API_HOST=api.example.org "$@" \
+              -v "$PWD/docker/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$PWD/docker/caddy:/etc/caddy/profile:ro" -v "$PWD/docker/sites:/etc/caddy/sites:ro" \
+              caddy:2.10.2-alpine caddy adapt --config /etc/caddy/Caddyfile
+          }
+          for identity in header oidc; do
+            adapted -e ARMATURE_IDENTITY=$identity > /tmp/unset.json
+            adapted -e ARMATURE_IDENTITY=$identity -e ARMATURE_VIEWER_PUBLIC=0 > /tmp/closed.json
+            adapted -e ARMATURE_IDENTITY=$identity -e ARMATURE_VIEWER_PUBLIC=1 > /tmp/public.json
+            for closed in /tmp/unset.json /tmp/closed.json; do
+              if grep -q '"viewer:3000"' $closed; then echo "$closed publishes the viewer under $identity"; exit 1; fi
+              grep -q 'does not publish its pages' $closed
+            done
+            grep -q '"viewer:3000"' /tmp/public.json
+          done
+          if adapted -e ARMATURE_VIEWER_PUBLIC=yes > /dev/null 2>&1; then echo "ARMATURE_VIEWER_PUBLIC=yes was taken"; exit 1; fi
+          passed() { env "$@" docker compose -f docker/docker-compose.yml --profile public config --format json | jq -r .services.caddy.environment.ARMATURE_VIEWER_PUBLIC; }
+          test "$(passed A=b)" = 0
+          test "$(passed ARMATURE_VIEWER_PUBLIC=)" = 0
+          test "$(passed ARMATURE_VIEWER_PUBLIC=1)" = 1
       - name: The compose file derives the hub's public address, and a set one wins
         run: |
           derived() { env "$@" docker compose -f docker/docker-compose.yml --profile hub config --format json | jq -r .services.hub.environment.ARMATURE_PUBLIC_URL; }
