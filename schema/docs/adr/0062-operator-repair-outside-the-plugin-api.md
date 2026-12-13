@@ -52,6 +52,12 @@ repaired on the remote, where the registry and the rules of record are, and clon
 > the write is for, which is how an instance's first administrator arrives (ADR-0068 decision 6).
 > The operator tools stay outside the permission check, as decision 4's table has it.
 
+**Annotated by ADR-0072** (built 2026-11-20; noted 2026-12-12): `check` on `main` has two more
+whole-store rules. `workspace_without_branch` is an `Active` workspace whose branch the store lacks,
+which a creation that fails between its steps leaves behind; `request_without_branch` is an `Open`
+merge request whose source or target the store lacks. The repair of each is `put` on the record
+(`app/lib/operator/check.ts`; `docs/deployment.md`, "Repair").
+
 **Note 2026-10-22, built.** The three tools of decision 5 are `check`, `delete` and `put` in
 `app/lib/operator/`, with a command-line entry in `app/operator.ts`, tested in
 `app/lib/operator/operator.test.ts`. Three things differ from the text below, which is left as

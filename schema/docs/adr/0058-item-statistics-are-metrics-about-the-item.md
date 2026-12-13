@@ -33,6 +33,11 @@ statistic are listed apart. Capability `armature/intelligence.item-statistics`, 
 **Annotates ADR-0001** (noted there 2026-12-11 after the review of 2026-12-08, G1-27): a `LearningMetric` names the
 design record it measures in `subject`, so evidence is no longer only about what learners need.
 
+**Annotated by ADR-0080** (2026-12-11, accepted, not yet built; noted 2026-12-12): in the breaking
+release the item-statistics read's `?module=` becomes `?scope=<unitId>`, which takes in the units
+inside that one. `?unit=` keeps its meaning here, a unit of measure (ADR-0080 decision 10, note of
+2026-12-12).
+
 ## Context
 
 ADR-0009 added `difficultyIndex` and `discriminationIndex` to `AssessmentItem` as classical item

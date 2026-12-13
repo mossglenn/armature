@@ -181,10 +181,18 @@ This also avoids a structural problem. `PrerequisiteRecord` is simultaneously a 
 
 **Does `createdBy` move to `DesignRecord`?** Provenance on relationships is arguably meaningful — *"who declared this objective belongs to this module?"* is a design decision with an author, even when the record is API-created (ADR-0007). But ADR-0015 placed `createdBy` on `ArmatureDocument` deliberately, and moving it expands the scope of this change without a demonstrated need. Left where it is; revisit if relationship provenance is actually queried.
 
+> **Closed (2026-12-12, Amos), from the review of 2026-12-08 (G1-15):** it does not move. Who made a
+> relationship is the author of the commit that wrote it, which the history read answers (ADR-0025);
+> ADR-0071 decision 1 says the same of `TargetAlignment`. This reopens when a study or a tool has to
+> know who made the relationships from an export alone, since an export carries no history.
+
 > **Later change (2026-10-08):** `ModuleObjective` is not created by the API itself; clients write it
 > through the generic document API like any other record.
 
 **Is `roleRationale` redundant once `ModuleObjective` is annotatable?** Possibly, but see the note in Context — it follows an existing inline-rationale pattern. Any change is a separate decision requiring migration of seeded values, and it should not ride along with this one.
+
+> **Closed (2026-12-11) by ADR-0077:** it is not redundant. The reason given with the choice is kept,
+> as `rationale` (Status).
 
 ## Verification
 

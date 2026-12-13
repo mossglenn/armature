@@ -324,6 +324,11 @@ weighed.
    *Recommendation:* revisit after the Chosen column is filled, when the document stops changing
    often.
 
+   > **Decided (2026-12-12, Amos), from the review of 2026-12-08 (G5-11):** both files stay kept by
+   > hand, with the check that holds them together. The question is looked at again after the breaking
+   > release of ADR-0080 decision 9, whose renames are the first large change to both; if keeping them
+   > in step went wrong there, the document's tables are generated from the file.
+
 ## Verification
 
 No platform check is needed: nothing here touches the store or a route. Tests on building, run with

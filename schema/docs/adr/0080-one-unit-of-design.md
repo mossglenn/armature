@@ -54,6 +54,8 @@ Accepted, it (each a dated note of 2026-12-11 on the record named, unless marked
 - annotates the records whose lists and examples name what it replaces: ADR-0003, ADR-0014, ADR-0016,
   ADR-0017, ADR-0061 and ADR-0066. One note in each says that this record is the key to the older
   names, as ADR-0064 did for its own;
+- annotates ADR-0058, whose item-statistics read takes a module (added 2026-12-12; decision 10's
+  correction of that date);
 - changes, when built, the documentation of `Course`, `Module` and `Lesson` in `schema/schema.json`, which go.
 
 ADR-0077 and ADR-0079 are revised with it. ADR-0081 is drafted with it.
@@ -325,6 +327,11 @@ what one unit takes on can be read against what the units above it take on (ADR-
   different classes (`Course/intro` and `Module/intro`) would collide, and the script would have to
   look for that first.
 
+> **Added to the release (2026-12-12, Amos):** the build also makes the list of retired names that
+> ADR-0027 decision 5 put off, filled from the rename table above and those of ADR-0076, ADR-0077 and
+> ADR-0086, and the type generator refuses a class or a field that takes one back (ADR-0027 decision
+> 5, note of this date).
+
 ### 10. The other reads that took a module
 
 Coverage has a record (ADR-0079). The rest change as little as the unit allows:
@@ -337,6 +344,12 @@ Coverage has a record (ADR-0079). The rest change as little as the unit allows:
 | Item statistics, impact, attestations, the path read | No module in the request | Unchanged, apart from the names of classes |
 
 The field names of the responses are settled in the build and listed in the client entry.
+
+> **Correction (2026-12-12, Amos):** the table's last row is wrong about item statistics: that read
+> takes `?module=` today (ADR-0058, note of 2026-10-22). It becomes `?scope=<unitId>`, as alignment's
+> does, and takes in the units inside that one. `?unit=` on the same read keeps its meaning, a unit of
+> measure (decision 9, "Two collisions"). The MCP server (Model Context Protocol) passes `module` and
+> changes with it.
 
 ## Alternatives considered
 

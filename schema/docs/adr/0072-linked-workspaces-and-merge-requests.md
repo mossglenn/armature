@@ -168,6 +168,13 @@ comes whole (`link_incomplete`); 31, one `Open` request per source and target (`
 request's target is no workspace (`target_is_workspace`); 33, a decision comes whole
 (`decision_incomplete`).
 
+**Annotates ADR-0062** (noted on both 2026-12-12): the operator's `check` on `main` reports an
+`Active` workspace whose branch the store lacks (`workspace_without_branch`), which a creation that
+fails between its steps leaves behind, and an `Open` merge request whose source or target the store
+lacks (`request_without_branch`). The repair of each is the operator's `put` on the record. Built
+2026-11-20 with the rest (`app/lib/operator/check.ts`; `workspaces.test.ts`; `docs/deployment.md`,
+"Repair").
+
 ## Context
 
 **A workspace is two things in two places.** ADR-0065 made a workspace a branch on the remote,

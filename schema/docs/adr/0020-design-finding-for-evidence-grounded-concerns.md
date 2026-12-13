@@ -141,6 +141,16 @@ Its justification is specific: it is the mechanism that made reifying `Assessmen
 
 But it is a general-purpose slot justified by one case, and general-purpose slots invite misuse. If it accumulates no second use, it should be removed rather than defended.
 
+> **Note (2026-12-12), from the review of 2026-12-08 (G2-08; decided by Amos):** it has, so
+> `regarding` stays, and its meaning is widened to what it is used for: *the other record this
+> concern is seen against*. Three uses exist. The seed names the other end of a disputed
+> relationship, the case above. Lint names the module in which a rule found the problem, and matches
+> earlier dismissals on it. The MCP server (Model Context Protocol) names the record whose change
+> raised the concern. The field's
+> `@documentation` in `schema.json` takes the wider wording with the next schema change; ADR-0086
+> renames the class and keeps the field. This reopens when a tool has to tell the uses apart, which
+> the field alone cannot say.
+
 ## Related
 
 - ADR-0003 — set vs. junction; applied here in the direction that avoids reification
