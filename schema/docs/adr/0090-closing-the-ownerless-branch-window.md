@@ -158,6 +158,9 @@ Against the running store (TerminusDB 12.0.7, 2026-12-12):
 - **Check BD** (`scripts/platform_checks.js`): a typed query for a class the schema lacks is refused,
   400 `api:QueryTypeNotFound` (BD1), where one for a class with no document is an empty list (BD2)
   (decision 6).
+  > **Note (2026-12-12):** this check is now **BE** (BE1, BE2). BD was already promised to a check not
+  > yet written, whether a write takes commit `metadata` on 12.1.0 (ADR-0025, note of 2026-12-10), and
+  > ADR-0085 cites it by that letter.
 - The whole test suite run with `ownerless` made to answer false for every branch, over a test
   database: 872 of 873 tests passed. The one that failed is the test that such a branch is writable
   while the window is open. So no other test relies on the window, and a seed that starts closed
