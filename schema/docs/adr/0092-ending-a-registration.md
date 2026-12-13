@@ -6,10 +6,11 @@
 > everything, export it and start branches of their own. The answer is one record on the shared
 > `main` branch that ends a person's registration. From then on the instance refuses them everything,
 > reading included, whichever tool they use. Only an administrator can end a registration, and an
-> administrator can restore it, naming each permission that comes back with it. The work the person did
-> stays, under their name. It cannot take back copies already on someone's computer. The web viewer,
-> which shows the design to anyone who has its address, is no longer public unless an instance chooses
-> that. Accepted on 12 December 2026; not yet built.
+> administrator can restore it. They are shown the permissions the person had, and either confirm
+> them or remove them all. The work the person did stays, under their name. It cannot take back
+> copies already on someone's computer. The web viewer, which shows the design to anyone who has its
+> address, is no longer public unless an instance chooses that. Accepted on 12 December 2026; not
+> yet built.
 > (ADR stands for Architecture Decision Record.)
 
 ## Status
@@ -17,7 +18,8 @@
 Accepted (2026-12-12, Amos). Proposed the same day at his request, after he decided that ending a
 registration stops **everything, reading included**, and not changes alone. He then answered the
 draft's four questions (§The four questions): two as recommended, and two with more than was
-recommended, which changed decision 3 and added decision 8. Not built.
+recommended, which changed decision 3 and added decision 8. Later that day he settled how a restore
+asks about the grants (decision 3; question 1). Not built.
 
 It is step 2 of `docs/browser-repair-plan.md` and answers the condition on ADR-0067's open question 3:
 before an instance with real sign-in holds a project's work to keep, a way to end a person's
@@ -88,32 +90,39 @@ Under `header` it runs only where a route needs an identity, and a plain read ne
    - **A failed read is never taken as "not ended".** The request fails instead, as ADR-0090 decision 6
      has it for its rule.
 
-3. **An Administrator ends and restores a registration, by two routes of the hub's own.** The class is
-   the hub's alone to write, as `Workspace` and `MergeRequest` are (ADR-0072), so no document write can
-   go round what follows. An agent acting for an Administrator may use both, as for a grant.
+3. **An Administrator ends and restores a registration, by routes of the hub's own.** The class is the
+   hub's alone to write, as `Workspace` and `MergeRequest` are (ADR-0072), so no document write can go
+   round what follows. An agent acting for an Administrator may use them, as for a grant.
 
    - **`POST /users/:id/end`**, with `{ message }`, writes the record. The answer lists the grants the
      person holds, which stay in force and confer nothing (decision 5).
-   - **`POST /users/:id/restore`**, with `{ message, grants }`, takes the end back. **`grants` names each
-     grant that comes back with the person, and nothing comes back that it does not name.** Every other
-     grant they hold in force is revoked in the same commit. An empty list restores them with no
-     authority.
-     - Without `grants` the answer is 409 `grants_unconfirmed`, and nothing is written. It carries the
-       person's grants in force, each with its role, branch and expiry, so that a person or a page
-       chooses from what is true then.
-     - A name in the list that is not one of them in force is 409 `grants_differ`, with the same list: a
-       grant was revoked or ran out since the administrator looked.
-     - A grant made while the registration was ended is among them, and is asked about like the rest.
-     - Both answers also name the services that may again write as the person, those whose `Relay` grant
-       names them or names no one in particular. Those are not the person's grants and are not changed.
-     - A role the person did not have is an ordinary grant afterwards. Restoring gives back, and leaves
-       out; it does not add.
+   - **`POST /users/:id/restore`** takes the end back. **The hub shows the administrator the grants it
+     kept, and the administrator either affirms them or removes them.** No one supplies a list.
+     - **What is shown.** `GET /users/:id/registration`, an Administrator's to read, gives whether the
+       registration is ended and, if so, every grant the person holds in force, each with its role,
+       branch and expiry. It also carries a short value that stands for exactly that list, `shown`.
+     - **Affirm**, with `{ message, grants: "affirm", shown }`: the person is restored and every grant
+       shown comes back. If the list has changed since it was shown, because a grant was made, revoked or
+       ran out, the answer is 409 `grants_changed` with the new one, and nothing is written. So nothing
+       is affirmed that was not seen.
+     - **Remove**, with `{ message, grants: "remove" }`: the person is restored, and every grant they hold
+       in force is revoked in the same commit. They come back as anyone newly registered is, and whatever
+       they should have is then granted the standard way.
+     - **Without a decision** the answer is 409 `grants_unconfirmed` with the same list, and nothing is
+       written, so a tool that does not know the rule cannot restore by accident. A person who holds no
+       grant in force has nothing to confirm, and is restored.
+     - **It is all of them or none.** To keep only some, the administrator revokes the others first, as
+       any grant is revoked, or removes all and grants anew.
+     - A grant made while the registration was ended is among those shown.
+     - The list also names the services that may again write as the person, those whose `Relay` grant
+       names them or names no one in particular. It is there to be known: those are not the person's
+       grants, and neither answer changes them.
 
-   The permission for both is `end_registration`, an Administrator's. The record lives on `main`
+   The permission for all three routes is `end_registration`, an Administrator's. The record lives on `main`
    (constraint 35, `registration_ends_live_on_main`), which only the operator's `put` could offend.
 
-4. **No one ends their own registration** (409 `own_registration`), an agent's principal included. Both
-   routes work in `main`'s queue, and the caller's own registration is read again there. So of two
+4. **No one ends their own registration** (409 `own_registration`), an agent's principal included. Ending
+   and restoring work in `main`'s queue, and the caller's own registration is read again there. So of two
    administrators ending each other at once, one succeeds, and ending registrations never leaves an
    instance without an administrator.
 
@@ -121,8 +130,8 @@ Under `header` it runs only where a route needs an identity, and a plain read ne
    attestations are unchanged and still name them.
 
    - **Their grants are left as they are.** They confer nothing while the person cannot be resolved, and
-     a restore asks about each (decision 3). An administrator who wants one gone sooner revokes it as
-     any grant is. A reader who lists grants should know that a holder may be ended.
+     a restore has them affirmed or removed (decision 3). An administrator who wants one gone
+     sooner revokes it as any grant is. A reader who lists grants should know that a holder may be ended.
    - **Their branches stay.** One they alone own can still be written by a maintainer of every branch,
      and an Administrator can give it another maintainer.
    - **An unmerged workspace** can be read by anyone else registered. Only its owner could send it on,
@@ -140,8 +149,8 @@ Under `header` it runs only where a route needs an identity, and a plain read ne
    - **Export.** The record joins the `full` slice, by the rule of ADR-0031 decision 2 (note of
      2026-12-12): a copy of the instance without it would let the person back in. The profiles rewrite
      `user` as they do every reference to a person.
-   - **The administrator's page** (`docs/browser-repair-plan.md`, step 5) shows the grants as a list with
-     each one ticked or not, and sends what was ticked.
+   - **The administrator's page** (`docs/browser-repair-plan.md`, step 5) shows the kept grants with two
+     choices, to confirm them or to remove them all.
    - **A workspace hub** checks none: it serves one person, on their own computer. A cloned branch may
      hold the record, as it holds whatever `main` held when the branch was cut, and nothing there
      reads it. Its remote refuses them, so it passes on the 403 at a push, an update or any read it
@@ -206,16 +215,22 @@ write a document, and an Administrator-only class fits it. It was set aside for 
 A document write has nowhere to say which grants come back, and a rule that held only in a page would
 not hold for another tool.
 
-**Restoring with no list, and the grants shown in the answer.** Simpler to call. But the administrator
-would learn what they gave back after giving it.
+**How a restore asks about the grants.**
+- *Restore them, and show them in the answer.* Simpler to call. But the administrator would learn what
+  they gave back after giving it.
+- *The administrator names each grant that comes back, and the rest are revoked.* This record had it for
+  some hours. It makes the administrator build a list the hub already holds, and it puts a second way of
+  choosing someone's permissions beside the ordinary one.
+- **Chosen (Amos): the hub shows what it kept, and the answer is to affirm or to remove.**
 
 ## The four questions
 
 Amos answered all four on 2026-12-12.
 
 1. **Are the person's grants revoked with the registration?** *Recommended:* leave them. *Decided:* they
-   are left, **and restoring must be explicit about which grants the person gets back**, with the chance
-   to change them there (decision 3).
+   are left, **and restoring must be explicit about which grants the person gets back**. *Decided later
+   that day:* the administrator is shown the grants that were kept and affirms them, or they are removed
+   and permissions are granted the standard way; no one is asked to write a list (decision 3).
 2. **Agents and services too, or people only?** *Decided, as recommended:* both (decision 6).
 3. **What about the viewer?** *Recommended:* a setting, unpublished by default for a new instance under
    `oidc`. *Decided:* a setting, and **unpublished for every instance until it is changed** (decision 8).
@@ -239,9 +254,10 @@ To be shown by tests when built, over a scratch database and under `oidc` with t
 - They are not registered again, whatever `ARMATURE_OIDC_ADMIT` says.
 - Ending and restoring are refused to a maintainer of every branch, and ending to anyone for themselves;
   the document routes refuse the class; two administrators ending each other at once leave one.
-- A restore without `grants` writes nothing and lists them; with some named, those are in force and the
-  rest are revoked in the same commit; with none, the person is served and holds nothing; with one that
-  has since been revoked or has expired, it is refused; a grant made in between is listed.
+- A restore with no decision writes nothing and lists the grants. Affirmed, every one shown is in force.
+  Affirmed after one was made, revoked or ran out, it is refused with the new list. Removed, the person
+  is served and holds nothing, in one commit. A person with no grants in force is restored without being
+  asked about any. The list is refused to anyone but an administrator.
 - It succeeds while a branch holds a carried copy of the person's `User`, and that branch then merges.
 - When the read of the record fails, the request fails.
 - The `full` export carries the record and reloads; `pseudonymous` rewrites `user`; a workspace hub
