@@ -56,3 +56,6 @@ app/playwright-report/
 
 # Other sites on an instance's server (docker/sites/README.md): the server's, not the repository's
 docker/sites/*.caddy
+
+# The tools an instance lists on its start page (docker/start/README.md): the server's too
+docker/start/tools.json

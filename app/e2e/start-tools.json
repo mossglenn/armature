@@ -1,0 +1,4 @@
+[
+  { "name": "Item review", "about": "Review assessment items with the rest of the project.", "where": "web", "link": "https://review.example.org" },
+  { "name": "Lint", "about": "Checks a design against the project's rules.", "where": "computer", "link": "https://tools.example.org/lint" }
+]

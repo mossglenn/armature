@@ -4,7 +4,7 @@
  * lens maps the read's answer onto the drawn nodes as a mark (a tinted fill
  * or a ring, always with its word, so color never carries the meaning alone)
  * and reports a legend whose counts are the read's own numbers. Pure: the
- * reads are made by the server page (app/app/graph/lensReads.ts) and the
+ * reads are made by the server page (app/app/(design)/graph/lensReads.ts) and the
  * outcomes lens needs none, since the export holds the metrics.
  *
  * Colors: the verdict, state and change marks use the viewer's status tones

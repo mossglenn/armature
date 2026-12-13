@@ -37,7 +37,7 @@ Each workspace is a branch on the instance with your name on it, linked to this 
 
 ## Installing it
 
-Download the app from your instance's "Work from your own computer" page, or from [the releases](https://github.com/mossglenn/armature/releases): the newest `Armature Desktop` release (`Armature desktop` up to 0.1.4), the file for your system.
+Download the app from your instance's start page, the page its web address opens, or from [the releases](https://github.com/mossglenn/armature/releases): the newest `Armature Desktop` release (`Armature desktop` up to 0.1.4), the file for your system.
 
 | System | File | Notes |
 |---|---|---|
@@ -54,7 +54,7 @@ Download the app from your instance's "Work from your own computer" page, or fro
 
 ## Connecting to your instance
 
-The app opens on **Connect**. Paste the address you were given (it usually begins `https://api.`) and choose **Look up**. If your instance shows its pages on the web, the link on its "Work from your own computer" page opens the app with the address filled in.
+The app opens on **Connect**. Paste the address you were given (it usually begins `https://api.`) and choose **Look up**. Or open your instance's start page and choose **Open in Armature Desktop**, which opens the app with the address filled in.
 
 The app shows the **instance details**: the instance's name, the address you gave, and who signs you in. Read them before you choose **Connect**: a link can come from anywhere, and the app connects to nothing until you confirm. The address shown is always the one you typed or the link brought; if the instance says its address is a different one, the app warns you, and you should connect only if the address you gave is the one you were given. Changing the address withdraws what was shown, and the app connects only to exactly what it showed you: an instance whose details have changed by the time you connect is refused (`profile_changed`), so look it up again.
 

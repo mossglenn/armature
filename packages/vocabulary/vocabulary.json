@@ -1,6 +1,6 @@
 {
   "$schema": "./vocabulary.schema.json",
-  "revision": "2026-11-20",
+  "revision": "2026-12-12",
   "terms": [
     {
       "id": "instance",
@@ -2978,13 +2978,28 @@
       }
     },
     {
+      "id": "start-page",
+      "name": "start page",
+      "status": "chosen",
+      "audience": [
+        "people",
+        "administrators",
+        "developers"
+      ],
+      "means": "The page at the instance's web address: the desktop app, the project's tools, and the design where it is published.",
+      "row": {
+        "section": 15,
+        "concept": "Start page"
+      }
+    },
+    {
       "id": "work-from-your-own-computer",
       "name": "Work from your own computer",
       "status": "chosen",
       "audience": [
         "people"
       ],
-      "means": "The viewer's page that links to Armature Desktop.",
+      "means": "The start page's section that links to Armature Desktop.",
       "row": {
         "section": 15,
         "concept": "Work from your own computer"

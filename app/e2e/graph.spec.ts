@@ -278,7 +278,7 @@ test('the branch picker names the branch on every page, with its head', async ({
 
 test("the History page lists the branch's commits in their own words, each opening the graph as it stood then", async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto('/');
+  await page.goto('/modules');
   await page.getByRole('navigation', { name: 'Armature' }).getByRole('link', { name: 'History' }).click();
   await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
   const list = page.getByRole('list', { name: 'History of main' });

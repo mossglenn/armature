@@ -1,5 +1,5 @@
 # Imported into ARMATURE_SITE's block by the Caddyfile under ARMATURE_VIEWER_PUBLIC=1:
-# the viewer's pages, read by anyone with the address and with no sign-in, under either
-# resolver (ADR-0092 decision 8).
+# the start page and the viewer's design pages, read by anyone with the address and with
+# no sign-in, under either resolver (ADR-0092 decision 8).
 encode zstd gzip
 reverse_proxy viewer:3000

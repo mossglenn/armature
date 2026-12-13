@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
   // repository's layout (app/ and packages/) inside .next/standalone.
   output: "standalone",
   outputFileTracingRoot: path.join(__dirname, ".."),
+  // The page that opened the desktop app was at /connect until 2026-12-12, when
+  // the start page took it in; links to it are in people's mail and documents.
+  redirects: async () => [{ source: "/connect", destination: "/", permanent: false }],
   // The two packages ship TypeScript source, not a build; Next compiles them
   // with the app (see packages/types/README.md). The pages are a client of the
   // hub through @armature/client, like any plugin.

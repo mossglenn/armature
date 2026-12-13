@@ -4,6 +4,11 @@ Every change of a name or a status in `vocabulary.json`, newest first. Each entr
 
 A term's `id` is never renamed. When a name is chosen differently, its entry here gives the id, the old name and the new one, so a tool keyed on ids changes only the word.
 
+## 2026-12-12
+
+- **`start-page`** is added: "start page", the page at an instance's web address, with the desktop app and the project's tools. Send people there by that name.
+- `work-from-your-own-computer` keeps its name and is a section of the start page; it was a page of its own.
+
 ## 2026-11-20
 
 ADR-0072 is built: workspaces are linked to one computer, and work leaves a workspace by a merge request. The names that waited on it are the names now.
