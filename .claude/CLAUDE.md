@@ -184,7 +184,7 @@ Relationships are first-class artifacts, not edges, named after both sides and H
 ## Development Principles
 
 1. **The API is the boundary.** Plugins never touch a store. The API is host-neutral (ADR-0054): every route is a Hono route in `app/lib/api/` against Web-standard `Request` and `Response`, served by `app/server.ts`.
-2. **Constraints belong in the API.** The store enforces types, required fields, enum values, minimum cardinality and reference existence; everything else is the invariants engine (ADR-0006's principle, ADR-0013 for the minimums). Derived values are not constraints to maintain: they are computed on read (ADR-0056).
+2. **Constraints belong in the API.** The store enforces types, required fields, enum values, minimum cardinality and reference existence; everything else is the invariants engine (ADR-0091; ADR-0013 for the minimums). Derived values are not constraints to maintain: they are computed on read (ADR-0056).
 3. **Design rationale is explicit.** Every non-obvious decision has a rationale in a code comment, an ADR or the schema documentation.
 4. **Schema changes require an ADR**, written first; the schema and the generated files are committed together.
 5. **Framework against plugin.** Ask of anything new: does it belong in the graph infrastructure or in a tool's experience? System-of-record concerns belong here; editing workflows, import and export formats and interface patterns belong in plugins.
