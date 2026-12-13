@@ -23,6 +23,10 @@ which has had no minimum since ADR-0060 (2026-10-20; constraint 1 retired). `Lea
 keeps its minimum (constraint 2) until the core release withdraws it (ADR-0076, accepted 2026-12-11,
 not yet built). The constraints in `.claude/CLAUDE.md` now run from 0 to 33.
 
+**Annotated by ADR-0091** (2026-12-12, accepted): the principle that outlived this decision has a
+record of its own, ADR-0091. The records listed above that cite ADR-0006 for it are read as citing
+ADR-0091.
+
 ## Context
 Two relationships in the diagram have mandatory minimum cardinality:
 - `AssessmentItem` must assess at least one `LearningObjective`
