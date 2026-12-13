@@ -64,7 +64,7 @@ Both need an instance under `oidc`: under `header` the hub believes whatever nam
 
 **Decided: the browser**, as pages the viewer serves and the administrator's own browser runs. An administrator may never write a design and should not need the app to add a person. One thing must be checked before relying on it: that the provider gives a browser client a token with the hub's audience (Keycloak can be tried in the rehearsal; no other has been).
 
-> **Note (2026-12-12):** by ADR-0092 decision 8 the viewer is off the public address unless an instance sets `ARMATURE_VIEWER_PUBLIC=1`. Step 4 therefore has to publish the sign-in page and the administrator's pages apart from the design's pages, or have the viewer sign in all its readers, and that decision is looked at again then.
+> **Note (2026-12-12):** by ADR-0092 decision 8 the design's pages are off the public address unless an instance sets `ARMATURE_VIEWER_PUBLIC=1`. The start page is there either way (`docs/deployment.md`), so step 4 has a page to put the sign-in on. It still has to publish the administrator's pages apart from the design's, each path named in `docker/caddy/viewer-0.caddy`, or have the viewer sign in all its readers, and that decision is looked at again then. Keeping the start page's list of tools in a record an administrator edits, in place of a file on the server, waits for those pages and an ADR (Amos, the same day).
 
 ## 6. Order of work
 

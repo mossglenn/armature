@@ -5,10 +5,10 @@
 # 443 open and the domain's DNS pointing at this machine. `:80` serves plain
 # HTTP for any address, for a rehearsal without a domain.
 #
-# The viewer is behind it only under ARMATURE_VIEWER_PUBLIC=1 (ADR-0092 decision 8;
-# since 2026-12-12): its pages show the design to anyone, with no sign-in, so an
-# instance says when it wants that. Otherwise the address answers 403 with a line of
-# text. The snippet is docker/caddy/viewer-<0 or 1>.caddy; any other value names no
+# The viewer's start page is behind it always; its design pages only under
+# ARMATURE_VIEWER_PUBLIC=1 (ADR-0092 decision 8; since 2026-12-12): they show the
+# design to anyone, with no sign-in, so an instance says when it wants that.
+# Otherwise every other path answers 403 with a line of text. The snippet is docker/caddy/viewer-<0 or 1>.caddy; any other value names no
 # file, and Caddy does not start. The hub is behind it only under the `oidc`
 # resolver, at its own name (ARMATURE_API_HOST, `api.<site>` by default): the
 # snippet imported below is chosen by ARMATURE_IDENTITY, and under `header`,

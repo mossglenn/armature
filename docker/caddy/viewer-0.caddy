@@ -1,8 +1,29 @@
 # Imported into ARMATURE_SITE's block by the Caddyfile unless ARMATURE_VIEWER_PUBLIC=1
-# (ADR-0092 decision 8): the viewer is not published. Its pages read the hub with the
-# viewer's own credential and sign no one in, so published they show the design to
-# anyone with the address. The address says so, and nothing about the design; the
-# viewer itself stays on the server's loopback (docs/deployment.md, "Who can read the
-# pages").
-header Cache-Control no-store
-respond "This Armature instance does not publish its pages. If you work on it, use your tools or the desktop app, or ask whoever runs it." 403
+# (ADR-0092 decision 8): the design is not published. The viewer's design pages read
+# the hub with the viewer's own credential and sign no one in, so published they show
+# the design to anyone with the address. Only the start page is let through, which
+# holds the instance's details and its list of tools and nothing of the design
+# (docs/deployment.md, "The start page"), with the files a page loads and /connect,
+# its address until 2026-12-12. A path is let through by being named here, so a page
+# added to the viewer stays closed. `path` matches the decoded path with its dots
+# resolved, so /_next/static/../graph is /graph.
+#
+# The header tells the start page to leave out its links to the design. Next.js's own
+# request headers, with which a browser asks for part of a page, are not passed on:
+# nothing here needs them.
+@start {
+	method GET HEAD
+	path / /connect /favicon.ico /_next/static/*
+}
+handle @start {
+	encode zstd gzip
+	reverse_proxy viewer:3000 {
+		header_up Armature-Design-Published 0
+		header_up -RSC
+		header_up -Next-*
+	}
+}
+handle {
+	header Cache-Control no-store
+	respond "This Armature instance does not publish its design. Its tools are on its start page, at this address with nothing after it." 403
+}

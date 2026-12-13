@@ -380,7 +380,8 @@ Gathered on 2026-11-17 from vendor documentation by two research passes, with Fi
 | Walkthrough | A step-by-step walk from a record back to its evidence | "Walkthrough", "Narrative 1, step by step" (viewer); "Exit the walk" | "Narrative 1" is a document's term | **Walkthrough**; its title says "From this record back to the evidence, step by step", dropping "Narrative 1" | Walkthrough |
 | Lens | A way of coloring the graph; the Changes lens shows what a branch gained since a commit | "Lens" (legend heading); "the Changes lens" | | **lens**; **Changes lens** | lens; Changes lens |
 | Figure | An exportable drawing with a stamp | "Figure", "Figure stamp", "Figure legend" (viewer) | | **figure** | figure |
-| Work from your own computer | The viewer's page linking to the desktop app | "Work from your own machine" (viewer, `/connect`) | Links to collision 22 | **Work from your own computer** | Work from your own computer |
+| Start page | The page at the instance's web address: the desktop app, the project's tools, and the design where it is published | New on 2026-12-12 | Open to anyone, so nothing of the design is on it | **start page** | start page |
+| Work from your own computer | The viewer's page linking to the desktop app; since 2026-12-12 a section of the start page | "Work from your own machine" (viewer, `/connect`) | Links to collision 22 | **Work from your own computer** | Work from your own computer |
 | Module content | A module's activities, lessons and assessments | "Module content", "Modules" (viewer) | | Kept | Module content, kept |
 | The raw record | The record as the hub returns it | "The document on the hub" (viewer title) | Collision 17 | **This record as the API returns it** | This record as the API returns it |
 

@@ -426,26 +426,47 @@ jobs:
           grep -q '"hub:3100"' /tmp/caddy-oidc.json && ! grep -q '"hub:3100"' /tmp/caddy-header.json
           grep -q '"api.example.org"' /tmp/caddy-oidc.json
           jq -e '[.apps.http.servers[].routes[] | select(.match[]?.host[]? == "api.example.org") | .. | objects | select(.handler? == "encode")] | length == 0' /tmp/caddy-oidc.json
-      - name: The viewer is published only where ARMATURE_VIEWER_PUBLIC=1 says so (ADR-0092 decision 8)
-        # Under each resolver: unset and 0 name no viewer in Caddy's configuration, 1 does, and any
-        # other value is no configuration at all. The compose file passes 0 when it is unset or empty.
+      - name: The design's pages are published only where ARMATURE_VIEWER_PUBLIC=1 says so (ADR-0092 decision 8)
+        # Asked of a running Caddy, with a stand-in for the viewer that answers every path: unset and 0
+        # let through the start page and the files it loads and nothing else, however the path is
+        # written; 1 lets through everything; any other value is no configuration at all. The compose
+        # file passes 0 when it is unset or empty.
         run: |
-          adapted() {
-            docker run --rm -e ARMATURE_SITE=example.org -e ARMATURE_API_HOST=api.example.org "$@" \
+          network=start-page; docker network create $network > /dev/null
+          docker run -d --name stand-in --network $network --network-alias viewer caddy:2.10.2-alpine \
+            sh -c 'printf ":3000 {\n respond \"viewer {uri} published={header.Armature-Design-Published} rsc={header.RSC} tree={header.Next-Router-State-Tree}\"\n}\n" > /tmp/Caddyfile && caddy run --config /tmp/Caddyfile' > /dev/null
+          front() {
+            docker rm -f front > /dev/null 2>&1 || true
+            docker run -d --name front --network $network -p 8088:80 -e ARMATURE_SITE=:80 -e ARMATURE_API_HOST=api.example.org "$@" \
               -v "$PWD/docker/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$PWD/docker/caddy:/etc/caddy/profile:ro" -v "$PWD/docker/sites:/etc/caddy/sites:ro" \
-              caddy:2.10.2-alpine caddy adapt --config /etc/caddy/Caddyfile
-          }
-          for identity in header oidc; do
-            adapted -e ARMATURE_IDENTITY=$identity > /tmp/unset.json
-            adapted -e ARMATURE_IDENTITY=$identity -e ARMATURE_VIEWER_PUBLIC=0 > /tmp/closed.json
-            adapted -e ARMATURE_IDENTITY=$identity -e ARMATURE_VIEWER_PUBLIC=1 > /tmp/public.json
-            for closed in /tmp/unset.json /tmp/closed.json; do
-              if grep -q '"viewer:3000"' $closed; then echo "$closed publishes the viewer under $identity"; exit 1; fi
-              grep -q 'does not publish its pages' $closed
+              caddy:2.10.2-alpine > /dev/null
+            for i in $(seq 1 30); do
+              if [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8088/)" = 200 ]; then return 0; fi
+              sleep 0.5
             done
-            grep -q '"viewer:3000"' /tmp/public.json
+            echo "Caddy did not serve the start page: $*"; docker logs front; return 1
+          }
+          code() { curl -s --path-as-is -o /dev/null -w '%{http_code}' "$@"; }
+          site=http://localhost:8088
+          closed="/graph /graph/LearningObjective/x /modules /history /coverage/m /start /connect/x /api/v1/discover /_next/data/x.json /_next/image?url=/graph /index /_next/static/../../graph /_next/static/%2e%2e/%2e%2e/graph /_next/static/..%2f..%2fgraph //graph /./graph /GRAPH"
+          for choice in "-e A=b" "-e ARMATURE_VIEWER_PUBLIC=0" "-e ARMATURE_IDENTITY=oidc -e ARMATURE_API_SCHEME=http"; do
+            front $choice
+            for path in / /connect /favicon.ico /_next/static/chunks/x.js; do
+              test "$(code "$site$path")" = 200 || { echo "$path is closed ($choice)"; exit 1; }
+            done
+            for path in $closed; do
+              test "$(code "$site$path")" = 403 || { echo "$path is open ($choice)"; exit 1; }
+            done
+            test "$(code -X POST $site/)" = 403
+            test "$(curl -s -H 'RSC: 1' -H 'Next-Router-State-Tree: x' -H 'Armature-Design-Published: 1' $site/)" = 'viewer / published=0 rsc= tree='
           done
-          if adapted -e ARMATURE_VIEWER_PUBLIC=yes > /dev/null 2>&1; then echo "ARMATURE_VIEWER_PUBLIC=yes was taken"; exit 1; fi
+          front -e ARMATURE_VIEWER_PUBLIC=1
+          for path in / /graph /modules; do test "$(code "$site$path")" = 200; done
+          test "$(curl -s -H 'RSC: 1' $site/graph)" = 'viewer /graph published= rsc=1 tree='
+          docker rm -f front stand-in > /dev/null; docker network rm $network > /dev/null
+          if docker run --rm -e ARMATURE_SITE=example.org -e ARMATURE_VIEWER_PUBLIC=yes \
+            -v "$PWD/docker/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$PWD/docker/caddy:/etc/caddy/profile:ro" -v "$PWD/docker/sites:/etc/caddy/sites:ro" \
+            caddy:2.10.2-alpine caddy adapt --config /etc/caddy/Caddyfile > /dev/null 2>&1; then echo "ARMATURE_VIEWER_PUBLIC=yes was taken"; exit 1; fi
           passed() { env "$@" docker compose -f docker/docker-compose.yml --profile public config --format json | jq -r .services.caddy.environment.ARMATURE_VIEWER_PUBLIC; }
           test "$(passed A=b)" = 0
           test "$(passed ARMATURE_VIEWER_PUBLIC=)" = 0

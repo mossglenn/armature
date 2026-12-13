@@ -179,6 +179,12 @@ Under `header` it runs only where a route needs an identity, and a plain read ne
    > value that is neither `1` nor `0` is refused by the guard, so Caddy does not start. The setting
    > governs Caddy alone: widening `ARMATURE_VIEWER_BIND`, or a site of one's own, still publishes the
    > viewer. Rehearsed on a fresh virtual machine (`docs/deployment.md`, "Who can read the pages").
+   >
+   > **Note (2026-12-12, later): the address of an unpublished viewer opens a start page** (Amos). It
+   > holds the instance's details, which `GET /discover` tells anyone, the button that opens the desktop
+   > app, and a list of the project's tools kept in a file on the server. Nothing of the design is on it, a
+   > branch's name included, and no key. Every other path still answers 403: Caddy lets a path through by
+   > name. An ended person can open the page, as anyone can (`docs/deployment.md`, "The start page").
 
 ## What ending does not do
 

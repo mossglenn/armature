@@ -30,7 +30,7 @@ export default defineConfig({
       command: 'npx next start -p 3000',
       url: 'http://localhost:3000/',
       reuseExistingServer: !process.env.CI,
-      env: { ARMATURE_HUB_URL: 'http://localhost:3100' },
+      env: { ARMATURE_HUB_URL: 'http://localhost:3100', ARMATURE_START_TOOLS: 'e2e/start-tools.json' },
       timeout: 120_000,
     },
   ],

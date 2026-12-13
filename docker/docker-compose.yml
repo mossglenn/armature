@@ -33,9 +33,10 @@
 #
 # What the machine publishes, and to whom:
 #   caddy   80 and 443 everywhere     the public face (profile `public`): HTTPS for
-#                                     ARMATURE_SITE, proxied to the viewer on the network
-#                                     only under ARMATURE_VIEWER_PUBLIC=1, which shows the
-#                                     design to anyone (ADR-0092 decision 8), else a 403;
+#                                     ARMATURE_SITE, proxied to the viewer on the network:
+#                                     its start page, and its design pages only under
+#                                     ARMATURE_VIEWER_PUBLIC=1, which shows the design to
+#                                     anyone (ADR-0092 decision 8), else a 403;
 #                                     under `oidc` also ARMATURE_API_HOST, proxied to the
 #                                     hub, every request carrying a verified token
 #   viewer  3000 on loopback only     its pages only read; ARMATURE_VIEWER_BIND widens it
@@ -159,14 +160,20 @@ services:
       # be plain http off loopback, as the hub's may.
       - ARMATURE_OIDC_ISSUER=${ARMATURE_OIDC_ISSUER:-}
       - ARMATURE_REHEARSAL=${ARMATURE_REHEARSAL:-}
+      # The tools the start page lists, read on each request (docker/start/README.md).
+      # The folder is mounted, not the file, which an instance may not have.
+      - ARMATURE_START_TOOLS=/etc/armature/start/tools.json
+    volumes:
+      - ./start:/etc/armature/start:ro
     depends_on:
       - hub
 
   caddy:
     # The front door of a hosted instance: TLS with a certificate it obtains and
     # renews itself for ARMATURE_SITE (a domain whose DNS points at this machine),
-    # proxying to the viewer by its service name when ARMATURE_VIEWER_PUBLIC=1 and
-    # answering 403 otherwise (ADR-0092 decision 8; since 2026-12-12). `:80` serves
+    # proxying to the viewer by its service name: the start page always, the design's
+    # pages when ARMATURE_VIEWER_PUBLIC=1 and 403 for them otherwise (ADR-0092
+    # decision 8; since 2026-12-12). `:80` serves
     # plain HTTP on any address, for a rehearsal without a domain. Under `oidc` it also proxies the
     # hub at ARMATURE_API_HOST (`api.<site>` by default; ARMATURE_API_SCHEME `http`
     # for a rehearsal), the snippet in docker/caddy/ chosen by ARMATURE_IDENTITY
@@ -180,7 +187,7 @@ services:
       - "443:443/udp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      # The hub's site under `oidc`, nothing under `header`; and the viewer published or not (docker/caddy/).
+      # The hub's site under `oidc`, nothing under `header`; and the design's pages published or not (docker/caddy/).
       - ./caddy:/etc/caddy/profile:ro
       # Other sites on this server, one file each (docker/sites/README.md).
       - ./sites:/etc/caddy/sites:ro
