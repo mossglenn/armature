@@ -697,7 +697,8 @@ plugin, outside the browser engine, so an origin rule does not touch it.
    > which needs a grant (ADR-0088). Deleting their `User` does not help: the store refuses while a
    > record names it, and an admitted person is registered again on the next request. **Condition:**
    > before an instance with real sign-in holds a project's work to keep, a way to end a person's
-   > registration is designed.
+   > registration is designed. *Later the same day:* it is step 2 of `docs/browser-repair-plan.md`
+   > (§3.3, §6), and gets a decision record of its own.
 
 ## Verification
 

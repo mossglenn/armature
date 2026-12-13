@@ -339,6 +339,16 @@ earlier check T2:
   > (ADR-0067, 2026-11-05), and a browser surface is to be planned now. The plan is
   > `docs/browser-repair-plan.md`, a draft that decides nothing. Until a decision says otherwise,
   > repair is the operator's, in a shell, as this record has it.
+  >
+  > **Decided (2026-12-12, later, Amos), the plan's five questions as recommended; nothing built:**
+  > the authority for what an administrator does in a browser comes from grants on `main`, through
+  > the hub's own routes. The admin tab over these three tools that §Alternatives calls compatible
+  > is not built, so no web page holds the store's credentials or can skip a rule. The hub is to gain
+  > `check` as a read for an administrator, the `PUT /users/:id` decision 8 foresaw, and a way to
+  > end a person's registration, which gets a record of its own (ADR-0067 open question 3). The route
+  > for a person does not change `externalId` or `issuer`, which decide who signs in as them. The
+  > pages are in the browser and cover everyday administration as well as repair. These tools stay,
+  > and stay the only way to do the rest.
 
 **Neutral**
 

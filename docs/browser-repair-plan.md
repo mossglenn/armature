@@ -1,6 +1,6 @@
 # Repair and administration in the browser: plan
 
-*Status: draft 2026-12-12, nothing decided. Amos chose that day to plan this now rather than wait for an instance with real sign-in to ask for it (ADR-0062, note of that date). It says what an administrator still needs a server shell for, what would have to be built to change that, and which decisions come first (§7). Whatever is decided goes into ADR-0062 as a note, or into a record of its own.*
+*Status: drafted and accepted 2026-12-12 (Amos), its five questions decided as recommended (§7); nothing built. Amos chose that day to plan this now rather than wait for an instance with real sign-in to ask for it. It says what an administrator still needs a server shell for, what has to be built to change that, and in what order (§6). The decisions are noted on ADR-0062; ending a registration (§3.3) still needs a decision record of its own.*
 
 Abbreviations: ADR (Architecture Decision Record, `schema/docs/adr/`), API (application programming interface), OIDC (OpenID Connect), PKCE (Proof Key for Code Exchange, the sign-in flow for an app that can keep no secret).
 
@@ -10,7 +10,7 @@ Abbreviations: ADR (Architecture Decision Record, `schema/docs/adr/`), API (appl
 
 **Three things do need something new in the hub:** seeing what is wrong with an instance (`check`), correcting a person's record, and ending a person's registration. The last is already a condition on keeping a real project's work (ADR-0067 open question 3).
 
-**Recommendation:** build those three as administrator-only hub operations, put the pages in the browser as a client that signs the administrator in and calls the hub as any tool does, and leave everything that bypasses a rule in the shell. No web page ever holds the store's credentials.
+**Decided:** those three are built as administrator-only hub operations, the pages are in the browser, as a client that signs the administrator in and calls the hub as any tool does, and everything that bypasses a rule stays in the shell. No web page ever holds the store's credentials.
 
 ## 2. What sends an administrator to a shell today
 
@@ -36,7 +36,7 @@ The first row is where the everyday cost is. The last four are rare, and each is
 Each is an ordinary route: the caller is a signed-in person, the permission is a grant in force on `main` (ADR-0068), and every change is a commit by that person with a reason.
 
 1. **The check as a read.** The operator's `check` over `main` or a named branch, for an Administrator. It writes nothing and the code exists (`app/lib/operator/check.ts`); a merge already runs it inside the hub. It reads the whole branch and takes seconds, so its answer is kept by commit, as a merge's dry run is. That part must not be kept for the rules that compare records with the branches that exist, since a branch can go without a commit on `main`.
-2. **Correcting a person.** `PUT /users/:id`, which ADR-0062 decision 8 foresaw "when a client needs it". It carries over both refusals the operator's tool makes: no second record under one identity, and no edit while another branch holds a carried copy of the person, since every merge of that branch would then conflict. The second will surprise people, so the answer names the branches. Changing `externalId` or `issuer` changes who signs in as that person, so those two stay in the shell unless §7 question 4 says otherwise.
+2. **Correcting a person.** `PUT /users/:id`, which ADR-0062 decision 8 foresaw "when a client needs it". It carries over both refusals the operator's tool makes: no second record under one identity, and no edit while another branch holds a carried copy of the person, since every merge of that branch would then conflict. The second will surprise people, so the answer names the branches. Changing `externalId` or `issuer` changes who signs in as that person, so those two stay in the shell (§7, question 4).
 3. **Ending a registration.** Needs a record of its own. The question is what "ended" stops: the person's token still verifies, their `User` must stay because their work names it, and they must not be registered again on the next request. The likely shape is a state that identity resolution reads, refusing every request but `GET /discover`, set and lifted by an Administrator. It is worth having without any page.
 4. **Closing a workspace record whose branch is gone.** One route, or the existing unlink route extended. Small, and only if the case is ever met outside a test.
 
@@ -49,7 +49,7 @@ Each is an ordinary route: the caller is a signed-in person, the permission is a
 | Pros | One permission table, one write pipeline, one kind of commit; any tool can use the routes; ADR-0062 stands unchanged | No new routes; nothing left over but migration and bootstrap |
 | Cons | New routes to write and keep; the rare repairs stay in a shell | A web page with the power to skip every rule; a second place that decides who is an administrator; one more container to update and defend |
 
-**Recommendation: A.** ADR-0062 allows B in principle ("an admin tab over the three tools, deployed only where store credentials are"), but what B adds over A is the rare and dangerous half, and that is the half a deliberate step onto the server protects.
+**Decided: A.** ADR-0062 allows B in principle ("an admin tab over the three tools, deployed only where store credentials are"), but what B adds over A is the rare and dangerous half, and that is the half a deliberate step onto the server protects.
 
 ## 5. Where the pages live
 
@@ -62,7 +62,7 @@ Both need an instance under `oidc`: under `header` the hub believes whatever nam
 | Pros | Nothing to install; works from any computer; the sign-in could later serve other pages | Least to build; a token never in a web page |
 | Cons | The first Armature page that can write, so its scripts, headers and sign-out matter; the provider needs one more client registered | An administrator must install a designer's program; the app is about one person's workspaces; a release for every change |
 
-**Recommendation: the browser**, as pages the viewer serves and the administrator's own browser runs. An administrator may never write a design and should not need the app to add a person. One thing must be checked before relying on it: that the provider gives a browser client a token with the hub's audience (Keycloak can be tried in the rehearsal; no other has been).
+**Decided: the browser**, as pages the viewer serves and the administrator's own browser runs. An administrator may never write a design and should not need the app to add a person. One thing must be checked before relying on it: that the provider gives a browser client a token with the hub's audience (Keycloak can be tried in the rehearsal; no other has been).
 
 ## 6. Order of work
 
@@ -75,15 +75,17 @@ Each step is useful if the next is never taken.
 5. **The pages:** People (register, correct, end), Access (grants, required checks, the ownerless window), Health (what `check` finds, each with its repair or the shell command for it).
 6. **Removals,** once the breaking release has built them.
 
-Steps 1 to 3 wait for nothing. The breaking release renames no class these pages use, so it blocks only step 6.
+Steps 1 to 3 wait for nothing. Steps 4 and 5 come after the breaking release by decision (§7, question 5), though it renames no class these pages use; only step 6 needs it.
 
-## 7. Open questions, for Amos
+## 7. The five questions, decided
 
-1. **Does the authority come from grants (A) or the store's credentials (B)?** *Recommendation:* A (§4).
-2. **Browser or desktop app first?** *Recommendation:* the browser (§5).
-3. **How far does this go?** Only repair (Health), or the everyday administration as well (People, Access)? *Recommendation:* both. The sign-in is most of the work either way, and the everyday pages are the ones that will be used.
-4. **May an administrator change who signs in as a person** (`externalId`, `issuer`) from a page? *Recommendation:* no. It hands one person's authorship and grants to another account, so it stays in the shell.
-5. **When?** *Recommendation:* step 2 before any instance holds a project's work; step 1 whenever convenient; steps 4 and 5 after the breaking release, unless an instance has an administrator without shell access sooner.
+Amos decided all five on 2026-12-12, each as recommended.
+
+1. **Does the authority come from grants (A) or the store's credentials (B)?** *Decided:* A (§4).
+2. **Browser or desktop app first?** *Decided:* the browser (§5).
+3. **How far does this go?** Only repair (Health), or the everyday administration as well (People, Access)? *Decided:* both. The sign-in is most of the work either way, and the everyday pages are the ones that will be used.
+4. **May an administrator change who signs in as a person** (`externalId`, `issuer`) from a page? *Decided:* no. It hands one person's authorship and grants to another account, so it stays in the shell.
+5. **When?** *Decided:* step 2 before any instance holds a project's work; step 1 whenever convenient; steps 4 and 5 after the breaking release, unless an instance has an administrator without shell access sooner.
 
 ## 8. What stays as it is
 
