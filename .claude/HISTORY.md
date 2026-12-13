@@ -6,6 +6,49 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-12, night (the ADR review's last decisions; ADR-0091 and ADR-0092; the design off the web by default; the start page; PRs #245 to #250)
+
+**Where things stood at the close.** **Phase 8, 2026-12-12, night; `main` at `b14a376`, client revision 2026-12-12.** The ADR review of 2026-12-08 has no decision left open; ADR-0091 records that the rules the store cannot hold are the hub's. ADR-0092, ending a registration, is accepted, and of it only decision 8 is built: a hosted instance keeps its design off the web unless `ARMATURE_VIEWER_PUBLIC=1` (PR #249). The site's address opens a public start page with the desktop app and the project's tools (PR #250). The browser repair plan is accepted (item 56). The core breaking release, ADR-0071, 0081 and 0083 are accepted and not built, waiting with ADR-0084's migration on 12.1.0 being pinned (item 34). CI is green on `main`. **Next: building ADR-0092's end and restore (item 56); a reply from the A4L team comes first when it arrives.**
+
+### Done
+
+- **PR #245** (`55c090b`): the platform check PR #244 had lettered BD is BE (BE1, BE2) in `platform_checks.js`, `grants.ts` and a note on ADR-0090; BD stays promised to the check of commit `metadata` on 12.1.0.
+- **PR #246** (`82f8478`, `7d775c7`, `1ece431`): the fourteen questions the review's annotation pass had left, decided on a decision page, each a dated note on its record; ADR-0091 accepted (rules the store cannot hold are the hub's, G1-21); `docs/browser-repair-plan.md` drafted.
+- **PR #247** (`1176177`): that plan accepted, its five questions as recommended.
+- **PR #248** (`824c89a`, `bf2d136`): ADR-0092, ending a registration, proposed and accepted, then its restore rewritten. Amends ADR-0032 and ADR-0088, annotates ADR-0031 and ADR-0067. Not built but decision 8.
+- **PR #249** (`5e39053`): decision 8. `ARMATURE_VIEWER_PUBLIC` in `docker/.env`, `0` by default; `docker/caddy/viewer-0.caddy` and `viewer-1.caddy`; the public-guard refuses any other value.
+- **PR #250** (`b14a376`): the start page at `/` (`app/app/page.tsx`, `app/lib/startTools.ts`, `docker/start/README.md`), open to anyone and holding nothing of the design; the design pages and their navigation in the route group `app/app/(design)/`; the module list moved from `/` to `/modules`, `/connect` leads to `/`; Caddy lets paths through by name, which CI asks of a running Caddy; the vocabulary's term `start-page` (revision 2026-12-12).
+- Two rehearsals on fresh Lima VMs, one for each of PRs #249 and #250, under `header` and `oidc`, each recorded in `docs/deployment.md`; both VMs deleted.
+
+### Session notes
+
+- Thirteen of the fourteen decisions were as recommended; the other was to plan repair in the browser now rather than wait for an instance to ask.
+- ADR-0092 was drafted to Amos's choice that ending stops everything, reading included. Two of its four questions came back with more than was recommended: a restore must be explicit about grants, and the viewer is unpublished for every instance until the setting changes.
+- The first restore asked the administrator to name each grant that came back. Amos corrected it: the system shows the saved grants, and the administrator affirms them or they are removed and granted anew the standard way. Read as all or none, said so, and accepted.
+- The start page came from Amos's question whether the "work from your own computer" link could be public while the design is not. It could not be as it stood: the root layout gave every page the branch picker, which lists every branch.
+- Found in the rehearsal: an instance with no name was headed "hub", its name inside the compose network. The heading now falls back to "Armature"; that fix is covered by the browser tests alone.
+- The contract suite was run by CI only.
+
+### Facts from 2026-12-12, night, worth keeping
+
+- A Vitest run over a database leaves a revoked grant on `main` (its warm-up branch), and two browser tests count the seed's records, so `playwright test` needs a fresh seed: `load_schema.js --recreate`, then `seed_data.js`, with `TERMINUS_DB`. Home: this entry.
+- A rebase merge gives a pull request's commits new identifiers, so one stacked on it is pointed at `main` before the first merges (`gh pr edit --base main`), then rebased with `git rebase --onto origin/main <old base>`; the same tree hash before and after shows nothing changed. Home: Claude's memory.
+- A clone is a full export of its branch, so any record on `main` at the cut is in a workspace (ADR-0092 decision 7). ADR-0090 decision 3 says otherwise of its own; item 57.
+
+### Decisions taken
+
+- The review's fourteen: each record's note of 2026-12-12, listed in the review's banner (PR #246).
+- The browser plan's five: authority from grants through the hub's routes; pages in the browser; everyday administration as well as repair; `externalId` and `issuer` changed only in the shell; ending a registration before any instance holds a project's work (the plan's §7, PR #247).
+- Ending a registration stops everything, for people, agents and services; grants are kept, and a restore affirms all of them or removes all of them (ADR-0092 decisions 2, 3, 5 and 6, PR #248).
+- The design unpublished by default, on existing instances too (ADR-0092 decision 8, PR #249).
+- The start page public without sign-in; its tool list a file on the server for now; no key and no command on it (ADR-0092 decision 8, note; the browser plan's §5; the desktop plan's §8; `docs/deployment.md`, PR #250).
+
+### Moved from SESSION.md
+
+- Item 35, `REMOTE_REVISION`'s history: "What it ended: revision 2026-11-07 (Remove) made the program unable to reach a remote on 2026-11-06 until officepi was updated, revision 2026-11-12 needed officepi updated the same day, revisions 2026-11-13 and 2026-11-15 (#151, #152) left officepi two behind until 2026-11-15 night, and revision 2026-11-16 (`other_remote`) had it updated on 2026-11-17 (HISTORY.md, 2026-11-07 to 08, 2026-11-12 to 2026-11-17)."
+
+---
+
 ## 2026-12-12 (the rule-in-force passages; ADR-0090, closing the window on branches with no owner; officepi updated and closed; PRs #243 and #244)
 
 **Where things stood at the close.** **Phase 8, 2026-12-12; `main` at `6a671b4`, client revision 2026-12-12.** ADR-0068 is built whole: an administrator ends the period in which a branch with no owner is open to anyone registered by writing one `InstanceRule` on `main` (ADR-0090, PR #244). The core breaking release and ADR-0071, 0081 and 0083 are accepted and not built; building waits on 12.1.0 being pinned (item 34), as does ADR-0084's migration. The ADR review of 2026-12-08 is done but the small decisions its step 4 left (item 53). CI is green on `main`. **Next: the platform check's letter (item 34, a clash made today), then item 53's decisions; a reply from the A4L team comes first when it arrives.**
