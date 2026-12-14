@@ -543,6 +543,27 @@ Three facts constrain the answer:
    > exported file, a new format to keep. It rides client revision 2026-11-12. `cycle.test.ts`,
    > `workspaceFolder.test.ts`, `core.test.ts`, the shell's `pages.spec.ts`.
 
+   > **Later change (2026-12-14), decided (Amos) and built:** a workspace can leave a computer whose
+   > person the remote refuses. Two things stood in the way. **The note above was not true of the
+   > program:** the route asks nothing of the remote for a discard, but under `oidc` the desktop core
+   > asked the remote who was signed in before it sent the request, so a discard was refused for
+   > someone signed out, offline since the program started, or whose registration had ended (ADR-0092).
+   > The workspace's own record names its owner, so the core now takes the owner from there when it
+   > does not already hold the remote's answer. **And a removal with nothing unpushed had no way
+   > through:** it passed on the remote's refusal, and a discard needs commits to give up. Where the
+   > remote answers that the registration ended, or that it does not know the person, the removal is
+   > now this machine's alone: the files are set aside under `_discarded/` as a discard's are, and the
+   > answer is `remote: untouched` with the `reason`. The remote's branch and its link to this
+   > computer stay as they were, since the person has no access with which to change them.
+   >
+   > The owner check loses nothing that matters. What a removal asks of the remote is still checked
+   > there against the sign-in (decision 2 of ADR-0067), so no one deletes another person's branch this
+   > way; and what it does here, anyone at the computer can do by deleting the folder. Someone signed
+   > out with everything pushed is still asked to sign in, so that the remote is told. Chosen over
+   > checking the identity of an ended person some other way: the remote refuses them everything, and
+   > the check would protect nothing. It rides client revision 2026-12-14. `core.test.ts`,
+   > `cycle.test.ts`, the shell's `pages.spec.ts`.
+
    > **Note (2026-11-16), from the code review of 2026-11-09** (its W5 to W7, W9 and W10): what a
    > remote supplies is checked before this hub keeps or follows it, and a workspace is worked with
    > only through the remote it was cloned from. **Another remote.** A record names its remote, and
