@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { PageHeader } from '@/components/PageHeader';
-import { RefusalNotice } from '@/components/RefusalNotice';
+import { RefusalNotice, refusalSentence } from '@/components/RefusalNotice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,8 +9,11 @@ import { Label } from '@/components/ui/label';
 import type { Backend } from '@/lib/backend';
 import { useInstance } from '@/lib/instance';
 import { terms } from '@armature/vocabulary';
-import type { Elsewhere, Refusal, RemoteWorkspace, WorkspaceRecord, WorkspaceStatus } from '@/lib/types';
+import type { Elsewhere, Refusal, RemoteWorkspace, Untold, WorkspaceRecord, WorkspaceStatus } from '@/lib/types';
 import { useRequest } from '@/lib/useShell';
+
+/** The badge for an instance that said nothing, by why; a reason not listed here is a want of connection. */
+const UNTOLD_BADGE: Partial<Record<NonNullable<Untold>, string>> = { signed_out: 'Signed out', registration_ended: 'Registration ended', not_registered: 'Not registered' };
 
 /** A workspace's status in a few words: what is waiting to be pushed, and whether its branch on the instance was changed elsewhere. */
 export function StatusBadges({ status }: { status?: WorkspaceStatus }) {
@@ -19,7 +22,7 @@ export function StatusBadges({ status }: { status?: WorkspaceStatus }) {
   return (
     <span className="flex flex-wrap gap-1">
       {status.unpushed > 0 ? <Badge variant="warning">{status.unpushed} to push</Badge> : <Badge variant="success">All pushed</Badge>}
-      {'reachable' in remote ? <Badge variant="muted">{remote.reason === 'signed_out' ? 'Signed out' : 'Offline'}</Badge> : remote.moved ? <Badge variant="outline">Changed elsewhere</Badge> : null}
+      {'reachable' in remote ? <Badge variant="muted">{(remote.reason && UNTOLD_BADGE[remote.reason]) ?? 'Offline'}</Badge> : remote.moved ? <Badge variant="outline">Changed elsewhere</Badge> : null}
       {/* Where the instance links the workspace, when not here (ADR-0072 decision 3): this computer's push will be refused. */}
       {!('reachable' in remote) && remote.link === 'elsewhere' && <Badge variant="warning">{terms['state.linked-elsewhere']?.name}</Badge>}
       {!('reachable' in remote) && remote.link === 'unlinked' && <Badge variant="warning">{terms['state.not-linked']?.name}</Badge>}
@@ -174,7 +177,7 @@ export function Workspaces({ backend, open, notice }: { backend: Backend; open: 
             <p className="text-muted-foreground text-sm" role="status">
               {elsewhereRefusal.error === 'remote_unreachable' || elsewhereRefusal.error === 'signed_out' || elsewhereRefusal.error === 'issuer_unreachable'
                 ? `${instance} could not be asked, so your workspaces there are not listed.`
-                : elsewhereRefusal.message}
+                : refusalSentence(elsewhereRefusal, instance)}
             </p>
           )}
           {elsewhere && elsewhere.unlinked.length === 0 && <p className="text-muted-foreground text-sm">None.</p>}

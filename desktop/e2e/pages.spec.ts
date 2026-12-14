@@ -184,6 +184,38 @@ test.describe('signing in', () => {
     await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   });
 
+  test('a person whose registration was ended is told so, and whom to ask (ADR-0092 decision 7)', async ({ page }) => {
+    await open(page, 'oidc-ended');
+    await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
+    const alert = page.getByRole('alert');
+    await expect(alert).toContainText('Your registration on Armature at Example University has ended; ask an administrator to restore it.');
+    await expect(alert).toContainText('Your work on this computer stays here.');
+    await expect(alert).toContainText('403 registration_ended');
+    await expect(alert).toContainText('by Armature at Example University');
+    await expect(page.getByText('Once your registration is restored, choose Try again')).toBeVisible();
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(alert).toContainText('403 registration_ended');
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  });
+
+  test('a workspace stays in view after its owner’s registration is ended, with what the instance cannot say left unsaid (ADR-0092 decision 7)', async ({ page }) => {
+    await open(page, 'oidc');
+    await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.getByRole('button', { name: 'Go to your workspaces' }).click();
+    await page.getByRole('textbox', { name: 'Name' }).fill('unit-5');
+    await page.getByRole('button', { name: 'Create workspace' }).click();
+    const row = page.getByRole('list', { name: 'Your workspaces' }).getByRole('button', { name: /someone_unit-5/ });
+    await expect(row).toBeVisible();
+    await page.evaluate(() => (window as unknown as { __fakeCore: { registrationEnds: () => void } }).__fakeCore.registrationEnds());
+    await row.click();
+    await expect(page.getByLabel('Commits to push')).toContainText('Your registration on Armature at Example University has ended, so whether this branch was changed elsewhere is not known.');
+    await page.getByRole('button', { name: '← Workspaces' }).click();
+    await expect(row).toContainText('Registration ended');
+    await expect(row).not.toContainText('Offline');
+    // The list of workspaces elsewhere is the instance's to give, and it says why there is none.
+    await expect(page.getByRole('region', { name: 'Your unlinked workspaces' })).toContainText('Your registration on Armature at Example University has ended; ask an administrator to restore it.');
+  });
+
   test('a waiting sign-in is cancelled from its page, found again after leaving it, and a signed-in person is told who they are (the 2026-11-09 review’s P8)', async ({ page }) => {
     await page.goto('/?scenario=oidc&signin=waits');
     await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -458,6 +490,23 @@ test.describe('the workspaces', () => {
     await expect(page.getByRole('alert')).toContainText('502 remote_unreachable');
     await expect(page.getByLabel('Commits to push')).toContainText('2 commits to push');
     await expect(page.getByRole('button', { name: 'Push', exact: true })).toBeEnabled();
+  });
+
+  test('an ended registration stops a push in words for whose it is: the person’s, or the agent’s that wrote the commits (ADR-0092 decision 6)', async ({ page }) => {
+    await open(page, 'header');
+    await page.getByRole('list', { name: 'Your workspaces' }).getByRole('button', { name: /demo-designer_unit-3/ }).click();
+    const alert = page.getByRole('alert');
+    // An agent's: the person's own registration stands, so the hub's message names the agent and nothing says "your".
+    await page.evaluate(() => (window as unknown as { __fakeCore: { registrationEnds: (id: string) => void } }).__fakeCore.registrationEnds('agent:quiver/drafter'));
+    await page.getByRole('button', { name: 'Push', exact: true }).click();
+    await expect(alert).toContainText('The registration of agent:quiver/drafter on this instance has ended');
+    await expect(alert).not.toContainText('Your registration');
+    await expect(alert).not.toContainText('Your work on this computer');
+    await page.evaluate(() => (window as unknown as { __fakeCore: { registrationEnds: () => void } }).__fakeCore.registrationEnds());
+    await page.getByRole('button', { name: 'Push', exact: true }).click();
+    await expect(alert).toContainText('Your registration on hub.example.test has ended; ask an administrator to restore it.');
+    await expect(alert).toContainText('Your work on this computer stays here.');
+    await expect(page.getByLabel('Commits to push')).toContainText('2 commits to push');
   });
 
   test('a push clicked twice while it runs is sent once (the 2026-11-09 review’s T8)', async ({ page }) => {

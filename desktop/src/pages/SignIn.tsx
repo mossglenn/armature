@@ -79,6 +79,7 @@ export function SignIn({ backend, state, onDone }: { backend: Backend; state?: S
 
   const scopeRefused = refusal?.refusal.offlineAccess === true;
   const unregistered = refusal?.refusal.error === 'not_registered';
+  const ended = refusal?.refusal.error === 'registration_ended';
   /** The provider signed the person in and the credential is kept; only the instance's answer about them is missing (the 2026-11-09 review's C16). */
   const keptSignIn = refusal?.refusal.signedIn === true;
   const checkAgain = async () => {
@@ -129,7 +130,10 @@ export function SignIn({ backend, state, onDone }: { backend: Backend; state?: S
               <p>
                 {unregistered
                   ? `Your sign-in itself went through and is kept. Ask an administrator of ${instance} to register you; you will not need to sign in again.`
-                  : `Your sign-in itself went through and is kept; ${instance} could not say who you are just now.`}
+                  : ended
+                    ? // A registration, not a commit: vocabulary-allow: restore
+                      'Your sign-in itself went through and is kept. Once your registration is restored, choose Try again; you will not need to sign in again.'
+                    : `Your sign-in itself went through and is kept; ${instance} could not say who you are just now.`}
               </p>
               <Button variant="outline" disabled={busy !== undefined} onClick={() => void checkAgain()}>
                 Try again

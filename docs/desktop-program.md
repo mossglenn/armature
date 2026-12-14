@@ -184,6 +184,7 @@ Every refusal shows its words first, then a code and who refused it: your instan
 | `insecure_remote` | An instance that signs people in was given as `http://` | Use its `https://` address |
 | `profile_changed` | The instance's details changed since you looked them up | Choose **Look up** again and read what it shows before connecting |
 | `not_registered` | You signed in, but the instance does not know you | Ask an administrator of your instance to register you. Your sign-in is kept (since 0.1.5): once you are registered, choose **Try again** on the sign-in page, with no need to sign in again |
+| `registration_ended` | An administrator of your instance ended your registration, so the instance refuses you everything, reading included. If the message names an agent instead, it is that tool's registration that ended, and yours stands | Ask an administrator to restore it. Your work on this computer stays here, and each workspace still shows what is waiting to be pushed. Your sign-in is kept: once you are restored, choose **Try again** on the sign-in page, and push as before |
 | `sign_in_refused`, `sign_in_timeout` | The sign-in did not complete in the browser | Sign in again |
 | `issuer_unreachable` | Your institution's sign-in provider did not answer, or answered that it is busy or restarting | Try again shortly. You stay signed in: nothing is removed |
 | `insecure_issuer` | The instance names a sign-in provider that is not reached over `https` | Tell whoever runs your instance; the app will not sign in there |
