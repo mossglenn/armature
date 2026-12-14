@@ -103,6 +103,14 @@ export const InstanceRuleSchema = z.strictObject({
   rationale: z.string().min(1).max(10_000),
 });
 
+export const RegistrationEndSchema = z.strictObject({
+  '@id': z.string().min(1).optional(),
+  '@type': z.literal('RegistrationEnd').optional(),
+  '@capture': z.string().min(1).optional(),
+  user: ReferenceSchema,
+  status: z.enum(VALID_GrantStatus),
+});
+
 export const CheckRequirementSchema = z.strictObject({
   '@id': z.string().min(1).optional(),
   '@type': z.literal('CheckRequirement').optional(),
@@ -439,6 +447,7 @@ export const DOCUMENT_SCHEMAS = {
   User: UserSchema,
   Grant: GrantSchema,
   InstanceRule: InstanceRuleSchema,
+  RegistrationEnd: RegistrationEndSchema,
   CheckRequirement: CheckRequirementSchema,
   Workspace: WorkspaceSchema,
   MergeRequest: MergeRequestSchema,

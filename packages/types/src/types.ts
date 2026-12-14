@@ -248,6 +248,11 @@ export interface InstanceRule extends TerminusDocument {
   rationale: string;
 }
 
+export interface RegistrationEnd extends TerminusDocument {
+  user: string;  // User @id
+  status: GrantStatus;
+}
+
 export interface CheckRequirement extends TerminusDocument {
   check: string;
   branch?: string;
@@ -506,6 +511,7 @@ export const CLASS_CATEGORY = {
   User: "infrastructure",
   Grant: "infrastructure",
   InstanceRule: "infrastructure",
+  RegistrationEnd: "infrastructure",
   CheckRequirement: "infrastructure",
   Workspace: "infrastructure",
   MergeRequest: "infrastructure",
@@ -549,6 +555,7 @@ export interface ClassMap {
   User: User;
   Grant: Grant;
   InstanceRule: InstanceRule;
+  RegistrationEnd: RegistrationEnd;
   CheckRequirement: CheckRequirement;
   Workspace: Workspace;
   MergeRequest: MergeRequest;
@@ -598,6 +605,7 @@ export const CLASS_ANCESTORS = {
   User: [],
   Grant: [],
   InstanceRule: [],
+  RegistrationEnd: [],
   CheckRequirement: [],
   Workspace: [],
   MergeRequest: [],
@@ -638,6 +646,7 @@ export const CLASS_KEY = {
   User: {"type":"Random"},
   Grant: {"type":"Hash","fields":["user","role","branch"]},
   InstanceRule: {"type":"Hash","fields":["rule"]},
+  RegistrationEnd: {"type":"Hash","fields":["user"]},
   CheckRequirement: {"type":"Hash","fields":["check","branch","fromPrefix"]},
   Workspace: {"type":"Random"},
   MergeRequest: {"type":"Random"},
@@ -702,6 +711,10 @@ export const CLASS_FIELDS: Record<ClassName, Record<string, FieldShape>> = {
   InstanceRule: {
     rule: {"type":"InstanceRuleName","kind":"enum","optional":false,"many":false},
     rationale: {"type":"xsd:string","kind":"primitive","optional":false,"many":false},
+  },
+  RegistrationEnd: {
+    user: {"type":"User","kind":"reference","optional":false,"many":false},
+    status: {"type":"GrantStatus","kind":"enum","optional":false,"many":false},
   },
   CheckRequirement: {
     check: {"type":"xsd:string","kind":"primitive","optional":false,"many":false},
