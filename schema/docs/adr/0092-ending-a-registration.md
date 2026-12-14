@@ -181,6 +181,8 @@ Under `header` it runs only where a route needs an identity, and a plain read ne
      > the hub's message is shown instead. A workspace hub's status read, which failed whole for a person
      > ended, answers with `reason: "registration_ended"`, so the commits waiting on their computer stay
      > in view; a person the instance does not know is answered the same way, as `not_registered`.
+     > An ended person can also take a workspace off their computer, which changes nothing on the
+     > instance (ADR-0065 decision 6, note of this day).
    - **The operator's tools** do not ask, and `put` can write the record. Restoring that way brings back
      every grant, so the tool prints them. They run with the store's credentials, and are the way back
      if an instance ever has no administrator who can act.
