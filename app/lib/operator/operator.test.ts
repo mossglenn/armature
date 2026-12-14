@@ -249,6 +249,42 @@ describe('the rule that closes the migration window (ADR-0090 decisions 4 and 5)
   });
 });
 
+describe('a registration ended and restored by put (ADR-0092 decision 7)', () => {
+  it('writes the record on main and nowhere else, asks nothing, and gives back the grants that a restore returns', async () => {
+    const user = `User/operator-ended-${stamp}`;
+    const externalId = `operator-ended-${stamp}@example.edu`;
+    const elsewhere = `test-operator-ended-${stamp}`;
+    const grant = { '@type': 'Grant', user, role: 'Maintainer', branch: BRANCH, status: 'Active' };
+    const past = { '@type': 'Grant', user, role: 'Owner', branch: BRANCH, status: 'Active', expires: '2026-01-01T00:00:00Z' };
+    const record = (status: string) => ({ '@type': 'RegistrationEnd', user, status });
+    const put = (documents: Array<Record<string, unknown>>, reason: string, branch = 'main') => putDocuments({ branch, documents, as: OPERATOR, reason });
+    const me = async () => (await app.request('/api/v1/users/me', { headers: { 'Armature-User': externalId } })).status;
+    const written: string[] = [];
+    try {
+      written.push(...(await put([{ '@type': 'User', '@id': user, displayName: 'Pat Leaving', externalId }], 'A person')).ids);
+      const held = (await put([grant, past], 'Their grants')).ids;
+      written.unshift(...held);
+      expect(await me()).toBe(200);
+      const ended = await put([record('Active')], 'Their registration ended');
+      written.unshift(...ended.ids);
+      expect(ended.restored).toEqual([]);
+      expect(await me()).toBe(403);
+      await createStore({ branch: 'main' }).createBranch(elsewhere, { branch: 'main' });
+      await expect(put([record('Revoked')], 'Elsewhere', elsewhere)).rejects.toMatchObject({ code: 'registration_ends_live_on_main' });
+
+      const restored = await put([record('Revoked')], 'Their registration restored');
+      // One record a person, and only the grant still in force comes back.
+      expect(restored.ids).toEqual(ended.ids);
+      expect(restored.restored).toEqual([{ user, grants: [expect.objectContaining({ '@id': held[0], role: 'Maintainer' })] }]);
+      expect(await me()).toBe(200);
+      expect((await checkBranch(createStore({ branch: 'main' }))).violations.filter((v) => v.id === ended.ids[0])).toEqual([]);
+    } finally {
+      await deleteScratchBranch(elsewhere, AS_OPERATOR).catch(() => undefined);
+      for (const id of written) await deleteDocument({ id, branch: 'main', as: OPERATOR, reason: 'The test is over' });
+    }
+  });
+});
+
 describe("a User on main is one person's, and is edited only where no merge would then conflict (the 2026-11-09 review's Q4, decided 2026-11-16)", () => {
   const post = (name: string) => app.request('/api/v1/branches', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Armature-User': OPERATOR }, body: JSON.stringify({ name }) });
   const person = (label: string) => ({ '@type': 'User', '@id': `User/q4-${label}-${stamp}`, displayName: `Q4 ${label}`, externalId: `q4-${label}-${stamp}@example.edu` });

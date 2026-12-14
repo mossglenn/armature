@@ -1,6 +1,7 @@
 import { canonical } from '../api/fragments';
-import { recordsName, revokeGrantsNaming } from '../api/grants';
+import { grantsAt, isActive, recordsName, revokeGrantsNaming, type GrantDocument } from '../api/grants';
 import { findUserByExternalId, REGISTRY_BRANCH, type ResolvedUser } from '../api/identity';
+import { endedAt } from '../api/registrations';
 import { mergeBase } from '../api/routes/branches';
 import { identityKey } from './identity';
 import { createOperatorStore, createStore, type Commit, type OperatorStore, type TerminusDocument } from '../api/store';
@@ -239,7 +240,10 @@ export const UNCHECKED_NOTE = "[operator: the hub's rules were skipped]";
  * as on /api/v1 but authored by the operator, and taking `User` documents too,
  * which no route writes: a person's email corrected, or the `issuer` they
  * sign in with added (ADR-0067 decision 1; the rehearsal of 2026-11-05 found
- * the ADR's promise unkept). `unchecked` skips the hub's rules, never shape,
+ * the ADR's promise unkept), and `RegistrationEnd`, the way back for an
+ * instance with no administrator who can act. The route shows the grants a
+ * restore brings back and waits for an answer; this asks nothing, so it says
+ * which they were (ADR-0092 decision 7). `unchecked` skips the hub's rules, never shape,
  * provenance or the store's checks, and the message says so; run `check`
  * afterward.
  */
@@ -249,12 +253,13 @@ export async function putDocuments(opts: {
   as: string;
   reason: string;
   unchecked?: boolean;
-}): Promise<WriteResult> {
+}): Promise<WriteResult & { restored: RestoredRegistration[] }> {
   const reason = needReason(opts.reason);
   if (!opts.documents.length) throw new OperatorError('Nothing to write: the input holds no documents');
   const who = await operatorIdentity(opts.as);
   const documents = parseDocuments(opts.documents, { operator: true });
   if (opts.branch === REGISTRY_BRANCH) await requireUsersWritable(documents);
+  const restored = opts.branch === REGISTRY_BRANCH ? await restoredBy(documents) : [];
   const message = opts.unchecked ? `${reason} ${UNCHECKED_NOTE}` : reason;
   const { commit, result } = await asOperatorCommit(
     opts.branch,
@@ -265,5 +270,23 @@ export async function putDocuments(opts: {
       writeDocuments(documents, { branch: transient, target: opts.branch, who, message, invariants: opts.unchecked ? 'skip' : 'check' })
   );
   // The ids as the transient write minted them; the commit is the target's.
-  return { commit, ids: result.ids };
+  return { commit, ids: result.ids, restored };
+}
+
+/** A registration a `put` takes the end of back, with the grants in force that come back with it. */
+export interface RestoredRegistration {
+  user: string;
+  grants: GrantDocument[];
+}
+
+/** The registrations these documents restore: each ended on `main` now, and written `Revoked`. */
+async function restoredBy(documents: readonly TerminusDocument[]): Promise<RestoredRegistration[]> {
+  const ends = documents.filter((doc) => doc['@type'] === 'RegistrationEnd' && doc.status === 'Revoked');
+  if (!ends.length) return [];
+  const main = createStore({ branch: REGISTRY_BRANCH });
+  const [ended, { grants }] = await Promise.all([endedAt(main), grantsAt(main)]);
+  return ends
+    .map((doc) => String(doc.user))
+    .filter((user) => ended.has(user))
+    .map((user) => ({ user, grants: grants.filter((grant) => grant.user === user && isActive(grant)) }));
 }

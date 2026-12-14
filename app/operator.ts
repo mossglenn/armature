@@ -105,6 +105,13 @@ async function put(positionals: string[], values: Record<string, unknown>): Prom
     unchecked: values.unchecked === true,
   });
   console.log(`Wrote ${result.ids.join(', ')} in commit ${result.commit}`);
+  for (const { user, grants } of result.restored) {
+    if (!grants.length) console.log(`Restored the registration of ${user}, who holds no grant in force`);
+    else {
+      console.log(`Restored the registration of ${user}; ${grants.length} grant(s) are theirs again, which nobody was asked about:`);
+      for (const grant of grants) console.log(`  ${grant['@id']}  ${grant.role} of ${grant.branch ?? 'every branch'}${grant.expires ? ` until ${grant.expires}` : ''}`);
+    }
+  }
   if (values.unchecked) console.log("The hub's rules were skipped; run check on the branch now.");
   return 0;
 }
