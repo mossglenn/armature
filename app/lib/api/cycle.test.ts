@@ -774,8 +774,17 @@ describe('over the file-backed store in memory', () => {
         expect(status.status, JSON.stringify(status.body)).toBe(200);
         // `unknown_user` under header, `not_registered` under oidc: one reason for both.
         expect(status.body).toMatchObject({ localCommits: 0, unpushed: 0, remote: { reachable: false, reason: 'not_registered' } });
+        // A removal is this computer's alone then, its files set aside; one that fails partway is finished by asking again, with nothing to set aside.
+        failRemovalOf = `${branch}/commits/`;
+        expect((await on('DELETE', `/workspace/${branch}`)).status).toBe(500);
+        const removed = await json(await on('DELETE', `/workspace/${branch}`));
+        expect(removed.status, JSON.stringify(removed.body)).toBe(200);
+        expect(removed.body).toMatchObject({ remote: 'untouched', reason: 'not_registered', discarded: { commits: [] } });
+        expect(await records.get(branch)).toBeUndefined();
+        expect(await localStore('main').listBranches()).not.toContain(branch);
+        expect((await onMain.branches.head(branch)).data.head.commit).toBe(record.base);
       } finally {
-        await records.put(record);
+        if (await records.get(branch)) await records.put(record);
       }
     });
 

@@ -6,7 +6,7 @@ import { clearOwnLink, linkState } from './links';
 import { localCommitsSince, mappingOf } from './commits';
 import { settleBringIn, writeMerged, type Merged } from './merged';
 import { emptyPushTable, parentOf, type WorkspaceRecord, type WorkspaceRecords } from './records';
-import { fromRemote, ownerClient, remoteCommitOf } from './remote';
+import { fromRemote, ownerClient, refusedPerson, remoteCommitOf } from './remote';
 import { ensureSnapshots, resolvableCommitsOf } from './snapshots';
 
 /**
@@ -107,7 +107,7 @@ export interface BringInResult {
 
 export interface RemoveResult {
   workspace: WorkspaceRecord;
-  /** What became of the branch on the remote: deleted, kept, already absent, or, after a discard, not asked about. */
+  /** What became of the branch on the remote: deleted, kept, already absent, or untouched: not asked about after a discard, or refused to the person (`reason`). */
   remote: 'deleted' | 'kept' | 'absent' | 'untouched';
   /**
    * What became of the remote's link to this computer where the branch stays (ADR-0072 decision 4): cleared, so
@@ -116,9 +116,12 @@ export interface RemoveResult {
    * this hub's remote's.
    */
   link?: 'cleared' | 'kept' | 'not_ours';
-  /** Why it was kept: commits no other branch holds, the remote's refusal, or no answer. */
-  reason?: 'unmerged' | 'forbidden' | 'unreachable';
-  /** After a discard: the local commits given up, newest first, and where the workspace's files were set aside in the hub's folder. */
+  /**
+   * Why it was kept: commits no other branch holds, the remote's refusal, or no answer. With `untouched`: the remote
+   * refuses the person everything (`registration_ended`, `not_registered`), so the workspace left this hub alone.
+   */
+  reason?: 'unmerged' | 'forbidden' | 'unreachable' | 'registration_ended' | 'not_registered';
+  /** After a discard, or where the remote refuses the person: the local commits given up, newest first (none in the second case), and where the workspace's files were set aside in the hub's folder. */
   discarded?: { commits: string[]; setAside?: string };
 }
 
@@ -146,12 +149,12 @@ async function unpushedOf(hub: HubConfig, records: WorkspaceRecords, record: Wor
 }
 
 /** The unpushed local commits, refused as such when there are any; a local branch already gone has none. */
-async function requireNothingUnpushed(hub: HubConfig, records: WorkspaceRecords, record: WorkspaceRecord, action: string): Promise<{ lastRemote: string }> {
-  const { unpushed, lastRemote } = await unpushedOf(hub, records, record);
+async function requireNothingUnpushed(hub: HubConfig, records: WorkspaceRecords, record: WorkspaceRecord, action: string): Promise<{ lastRemote: string; gone: boolean }> {
+  const { unpushed, lastRemote, gone } = await unpushedOf(hub, records, record);
   if (unpushed.length) {
     throw new ApiError(409, 'unpushed_commits', `${unpushed.length} commit(s) of ${record.branch} are not pushed; push before ${action}`, { unpushed });
   }
-  return { lastRemote };
+  return { lastRemote, gone };
 }
 
 export function bringIn(hub: HubConfig, records: WorkspaceRecords, record: WorkspaceRecord, message?: string): Promise<BringInResult> {
@@ -283,7 +286,7 @@ class OtherRemote extends Error {}
 
 async function removeHeld(hub: HubConfig, records: WorkspaceRecords, record: WorkspaceRecord): Promise<RemoveResult> {
   const { branch } = record;
-  await requireNothingUnpushed(hub, records, record, 'removing it');
+  const { gone } = await requireNothingUnpushed(hub, records, record, 'removing it');
   let outcome: Pick<RemoveResult, 'remote' | 'reason'> = { remote: 'deleted' };
   try {
     // A workspace cloned from another remote than this hub's (the 2026-11-09 review's W10) is removed here
@@ -301,7 +304,17 @@ async function removeHeld(hub: HubConfig, records: WorkspaceRecords, record: Wor
     else if (fromTheRemote && err.code === 'unmerged_branch') outcome = { remote: 'kept', reason: 'unmerged' };
     else if (fromTheRemote && err.code === 'forbidden') outcome = { remote: 'kept', reason: 'forbidden' };
     else if (fromTheRemote && err.status === 404) outcome = { remote: 'absent' };
-    else throw err;
+    else {
+      // The remote refuses the person themselves, and no sign-in of theirs changes that: the workspace leaves this
+      // computer alone, its files set aside as a discard's are, and nothing more is asked (ADR-0065 decision 6, note
+      // of 2026-12-14). Asked again after a removal that failed partway, the files were set aside then.
+      const reason = refusedPerson(err);
+      if (!reason) throw err;
+      const setAside = gone ? undefined : await records.setAside(branch, stampOf(new Date()));
+      await deleteLocal(hub, branch);
+      await records.remove(branch);
+      return { workspace: record, remote: 'untouched', reason, discarded: { commits: [], ...(setAside ? { setAside } : {}) } };
+    }
   }
   // Where the branch stays on the remote, it stays as an unlinked workspace that can be linked again (ADR-0072 decision 4).
   const link = outcome.remote === 'kept' ? await clearLinkQuietly(hub, record) : undefined;

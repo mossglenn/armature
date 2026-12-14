@@ -19,7 +19,7 @@ import { bringIn, removeWorkspace, unlinkHere } from '../workspace/bringIn';
 import { adoptHeld, elsewhere, linkOf, linkState, requireLinkedHere, type LinkState } from '../workspace/links';
 import { localCommitsSince, pushWorkspace } from '../workspace/push';
 import { PERSONAL_CHECKS, parentOf, type WorkspaceRecord, type WorkspaceRecords } from '../workspace/records';
-import { fromRemote, remoteClient, requireRemoteIdentity } from '../workspace/remote';
+import { fromRemote, refusedPerson, remoteClient, requireRemoteIdentity } from '../workspace/remote';
 import { closeRequest, mergeRequest, openRequest, requestState } from '../workspace/requests';
 import { ensureSnapshots, fetchRemoteLog, isSnapshotBranch, resolvableCommitsOf } from '../workspace/snapshots';
 
@@ -322,10 +322,9 @@ async function parentState(hub: HubConfig, client: ReturnType<typeof remoteClien
 }
 
 /** Why the remote said nothing of a workspace, where the status can name it; any other refusal fails the read. */
-const UNTOLD = ['signed_out', 'issuer_unreachable', 'other_remote', 'registration_ended', 'not_registered'] as const;
-type Untold = (typeof UNTOLD)[number];
-/** The remote's `unknown_user` is the same want of a registration as `not_registered`: the one code is said under `header`, the other under `oidc`. */
-const untold = (err: ApiError): Untold | undefined => (err.code === 'unknown_user' && err.details?.remote === true ? 'not_registered' : UNTOLD.find((code) => code === err.code));
+const UNTOLD = ['signed_out', 'issuer_unreachable', 'other_remote'] as const;
+type Untold = (typeof UNTOLD)[number] | NonNullable<ReturnType<typeof refusedPerson>>;
+const untold = (err: ApiError): Untold | undefined => refusedPerson(err) ?? UNTOLD.find((code) => code === err.code);
 
 workspace.get('/:name/status', async (c) => {
   const { name } = c.req.param();

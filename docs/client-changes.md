@@ -33,6 +33,21 @@ acts. One that only tests `'reachable' in remote` needs nothing. The words Armat
 the registration that ended may be the agent's. No instance needs an update for this. **CoQui** needs
 nothing: it talks to a remote hub.
 
+## 2026-12-14 · A workspace is removed from a computer whose person the instance refuses
+
+On a workspace hub. `DELETE /workspace/:name` used to pass on the remote's refusal and remove nothing
+when the remote had ended the person's registration (ADR-0092) or did not know them, so a workspace
+with everything pushed could not leave the computer. It now goes from the hub alone, its files set
+aside under `_discarded/` as a discard's are, and the remote is left as it was:
+`{ workspace, remote: "untouched", reason: "registration_ended" | "not_registered", discarded: { commits: [], setAside } }`.
+`@armature/client`: `RemoveResult.reason` gains the two values. With commits not pushed it is **409**
+`unpushed_commits` as before, and `?discard=<n>` gives them up.
+
+**What a client does.** Nothing, unless it shows what became of a removal: `untouched` with a `reason`
+is a removal the instance was not told of, so the workspace is still listed there as linked to that
+computer. Removing is Armature Desktop's own action; a tool does not ask for it. **CoQui** needs
+nothing.
+
 ## 2026-12-13 · An administrator can end a person's registration
 
 On a remote hub (ADR-0092). Revoking someone's grants left them able to read everything, export it and
