@@ -98,6 +98,11 @@ constant (`AUTHORIZATION_SETTINGS`), with no read of the store. And no API route
    - **A workspace hub** reads the same value from its remote's discovery for `mayMergeInto`, and
      never the record. A remote older than this says `writable`, which is true of it, so a newer app
      works against an older instance and `REMOTE_REVISION` does not move. The record is not cloned.
+
+     > **Note (2026-12-13):** the last sentence is wrong. A clone is the whole export of its branch, and
+     > a branch cut from `main` after the record was written holds it, so the clone does too. Nothing on
+     > a workspace hub reads it there, and the rest of this point stands. A test shows both
+     > (`cycle.test.ts`).
    - **The operator's `check`** still reports `branch_without_owner`, since such a branch still needs
      an owner. The message says which rule holds.
    - **Export.** `InstanceRule` joins the `full` slice beside `Grant`, so a reproduced instance keeps
