@@ -1,8 +1,9 @@
 import { isActive, type GrantDocument } from '../api/grants';
+import { snapshot } from '../api/http';
 import { REGISTRY_BRANCH } from '../api/identity';
 import { identityKey } from './identity';
 import { checkInvariants, createWriteContext, InvariantError, type Violation } from '../api/invariants';
-import type { DocumentReader, Store, TerminusDocument } from '../api/store';
+import type { Store, TerminusDocument } from '../api/store';
 
 /**
  * `check` (ADR-0062 decision 5.1): the invariants engine over a whole branch,
@@ -49,11 +50,12 @@ export interface CheckReport {
   skipped: Array<{ code: string; reason: string }>;
 }
 
-export async function checkBranch(store: DocumentReader): Promise<CheckReport> {
-  const { documents, commit } = await store.allDocuments();
-  // Every later read at the commit the documents came from, so a branch that
-  // moves while the check runs is checked as it was.
-  const at = commit ? store.at({ commit }) : store;
+export async function checkBranch(store: Store): Promise<CheckReport> {
+  // The branches are listed beside the head and not after the rules, which take
+  // seconds: a branch made or deleted meanwhile would be judged against a `main`
+  // that says nothing of it yet. Every later read is at the commit read here.
+  const [{ at, commit }, names] = await Promise.all([snapshot(store), checksOwnership(store) ? store.listBranches() : undefined]);
+  const { documents } = await at.allDocuments();
   const replacing = new Set(documents.map((d) => d['@id']));
   const ctx = createWriteContext(at, documents, replacing, '');
   let violations: Violation[] = [];
@@ -63,21 +65,20 @@ export async function checkBranch(store: DocumentReader): Promise<CheckReport> {
     if (!(err instanceof InvariantError)) throw err;
     violations = err.violations.filter((v) => !WRITE_ONLY_RULES.has(v.code));
   }
-  if (checksOwnership(store)) violations.push(...(await checkOwnership(store, documents)));
+  if (names) violations.push(...checkOwnership(names, documents));
   return {
-    commit,
+    commit: commit ?? '',
     documents: documents.length,
     violations,
     skipped: [...WRITE_ONLY_RULES].map(([code, reason]) => ({ code, reason })),
   };
 }
 
-const checksOwnership = (store: DocumentReader): store is Store =>
-  'listBranches' in store && 'branch' in store.ref && store.ref.branch === REGISTRY_BRANCH;
+const checksOwnership = (store: Store): boolean => 'branch' in store.ref && store.ref.branch === REGISTRY_BRANCH;
 
-async function checkOwnership(store: Store, documents: TerminusDocument[]): Promise<Violation[]> {
+/** The whole-store rules: `main`'s records against the branches there are, as of now. */
+function checkOwnership(names: string[], documents: TerminusDocument[]): Violation[] {
   const out: Violation[] = [];
-  const names = await store.listBranches();
   const active = documents.filter((d): d is GrantDocument => d['@type'] === 'Grant' && isActive(d as GrantDocument));
   for (const grant of active) {
     if (grant.branch !== undefined && !names.includes(grant.branch)) {

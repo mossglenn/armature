@@ -254,6 +254,33 @@ describe('branch ownership (ADR-0068 decision 3)', () => {
     expect(atCommit.violations.filter((v) => v.code === 'grant_without_branch' || v.code === 'branch_without_owner')).toEqual([]);
   });
 
+  it('a branch deleted or made while the rules run is judged with the main that was read, not after it', async () => {
+    const LATE = `test-authz-late-${stamp}`;
+    const main = scratch('main');
+    // The store whose reads at a commit first make a branch, around the route: what happens in the seconds the rules take.
+    const slow = new Proxy(main, {
+      get(target, key) {
+        if (key === 'at') {
+          return (ref: Parameters<typeof main.at>[0]) => {
+            const at = target.at(ref);
+            const read = at.allDocuments.bind(at);
+            at.allDocuments = async () => {
+              await target.createBranch(LATE, { branch: 'main' });
+              return read();
+            };
+            return at;
+          };
+        }
+        const value = Reflect.get(target, key, target);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+    const about = (report: { violations: Array<{ message: string }> }) => report.violations.filter((v) => v.message.includes(LATE));
+    expect(about(await checkBranch(slow))).toEqual([]);
+    expect(about(await checkBranch(main))).toHaveLength(1);
+    await main.deleteBranch(LATE);
+  });
+
   it("takes a grant written on a transient branch for main, as the operator's put writes one (decision 6), and refuses it for the branch itself", async () => {
     const me = (await json(await on('GET', '/users/me'))).body as UserDocument;
     const who = { id: me['@id'], user: me };
