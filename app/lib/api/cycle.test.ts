@@ -722,6 +722,45 @@ describe('over the file-backed store in memory', () => {
       await vi.waitFor(async () => expect(await mayMerge()).toMatchObject({ mayMerge: false }), { timeout: RULE_KEPT_MS * 3, interval: 250 });
     });
 
+    it("serves its owner after the remote ended their registration, passes the refusal on, and pushes the same work once it is restored (ADR-0092 decision 7)", async () => {
+      const REVIEWER_ID = 'User/demo-reviewer';
+      const as = (method: string, path: string, body?: unknown) => on(method, path, body, REVIEWER);
+      const restore = async () => {
+        const kept = (await onMain.users.registration(REVIEWER_ID)).data;
+        const message = 'Their registration is restored';
+        await onMain.users.restore(REVIEWER_ID, kept.ended ? { message, grants: 'affirm', shown: kept.shown } : { message });
+      };
+      const branch = (await json(await as('POST', '/workspace', { name: `${NAME}-ended` }))).body.branch as string;
+      const id = `ended-${stamp}`;
+      expect((await as('PUT', `/documents/LearningNeed/${id}?branch=${branch}`, need('before'))).status).toBe(200);
+      const inherits = `cycle-inherits-${stamp}`;
+      await onMain.users.end(REVIEWER_ID, { message: 'Their registration ended' });
+      try {
+        const push = await json(await as('POST', `/workspace/${branch}/push`));
+        expect(push.status, JSON.stringify(push.body)).toBe(403);
+        expect(push.body).toMatchObject({ error: 'registration_ended', externalId: REVIEWER, remote: true });
+        for (const refused of [await json(await as('POST', `/workspace/${branch}/bring-in`)), await json(await as('POST', '/workspace', { name: `${NAME}-another` }))]) {
+          expect([refused.status, refused.body.error]).toEqual([403, 'registration_ended']);
+        }
+        // Their own copy is theirs still: what was written is there, and more can be.
+        expect((await json(await as('GET', `/documents/LearningNeed/${id}?branch=${branch}`))).body.label).toBe('before');
+        expect((await as('PUT', `/documents/LearningNeed/${id}?branch=${branch}`, need('after'))).status).toBe(200);
+        // Cut from main while the record on it says they are ended, for the copy below.
+        await remoteStore('main').createBranch(inherits, { branch: 'main' });
+      } finally {
+        await restore();
+      }
+      const pushed = await json(await as('POST', `/workspace/${branch}/push`));
+      expect(pushed.status, JSON.stringify(pushed.body)).toBe(200);
+      expect(pushed.body.pushed).toHaveLength(2);
+
+      // A clone is its branch's whole export, so it holds what main held when the branch was cut, the instance's rule too.
+      const carrying = (await json(await as('POST', '/workspace', { name: `${NAME}-carrying`, from: inherits }))).body.branch as string;
+      expect((await localStore(carrying).queryDocuments('RegistrationEnd', {})).documents).toMatchObject([{ user: REVIEWER_ID, status: 'Active' }]);
+      expect((await localStore(carrying).queryDocuments('InstanceRule', {})).documents).toMatchObject([{ rule: 'BranchesNeedOwners' }]);
+      expect((await as('PUT', `/documents/LearningNeed/${id}-2?branch=${carrying}`, need('served'))).status).toBe(200);
+    });
+
     it("a request's health follows the workspace: a conflict once its parent moves against it, clean again after the update, the resolution and the push", async () => {
       const branch = await made(`${NAME}-health`);
       const id = `health-${stamp}`;

@@ -8,6 +8,7 @@ import { challenge, oidcResolver } from './oidc';
 import { StoreError, type DocumentReader, type Store, type TerminusDocument } from './store';
 // A cycle at the module level (authorization.ts resolves identities too), used only inside functions.
 import { activeGrants } from './authorization';
+import { endedOn, registrationEnded } from './registrations';
 
 /**
  * Identity resolution (architecture decision record ADR-0032).
@@ -34,6 +35,12 @@ import { activeGrants } from './authorization';
  *           agent holds a `Relay` grant naming the person delivers the
  *           person's earlier work with the person as author, and the hub
  *           writes `Armature-Relayed-By` into the message.
+ *
+ * Being registered is not enough to be served (ADR-0092): whoever a request
+ * resolves to, the caller, the agent acting for them, the service and the
+ * person it relays, is 403 `registration_ended` while an `Active`
+ * `RegistrationEnd` on `main` names them. Every identity is resolved in this
+ * module, so it is asked here and nowhere else (./registrations.ts).
  */
 
 export interface IdentityClaims {
@@ -217,7 +224,8 @@ export const requireIdentity: MiddlewareHandler = async (c, next) => {
 /**
  * Resolves the request to a registered `User`, registering one on `main`
  * when the claims carry a displayName. 401 `identity_required` with no
- * claims; 401 `unknown_user` when nothing is registered and nothing can be.
+ * claims; 401 `unknown_user` when nothing is registered and nothing can be;
+ * 403 `registration_ended` when whoever it resolves to was ended (ADR-0092).
  * With `Armature-Agent`, the credential's person is resolved first and the
  * agent second: the agent is the author, the person is `onBehalfOf`. Resolved
  * once per request.
@@ -247,6 +255,7 @@ async function resolveOnce(c: Context): Promise<ResolvedUser> {
   }
   const { user } = await findUserByExternalId(registry(c), agentExternalId);
   if (!user) throw new ApiError(401, 'unknown_agent', `No agent User is registered for ${agentExternalId}; a person registers it with POST /api/v1/users`);
+  await requireRegistered(c, user);
   return { id: user['@id'], user, onBehalfOf: { id: person.id, user: person.user } };
 }
 
@@ -292,7 +301,13 @@ async function resolveRelay(c: Context, claims: IdentityClaims, relayed: string)
   if (!relays.some((grant) => grant.relayedUsers === undefined || grant.relayedUsers.includes(found['@id']))) {
     throw relayRefused(`${service.user.externalId}'s Relay grant does not name ${relayed} among the people it may speak for (relayedUsers)`, relayed);
   }
+  await requireRegistered(c, found);
   return { id: found['@id'], user: found, relayedBy: { id: service.id, user: service.user } };
+}
+
+/** Refuses a `User` whose registration was ended, 403 `registration_ended` (ADR-0092 decision 2). */
+async function requireRegistered(c: Context, user: UserDocument): Promise<void> {
+  if ((await endedOn(c)).has(user['@id'])) throw registrationEnded(user.externalId);
 }
 
 /** The `User` these claims resolve to, registered on first encounter when the resolver allows. */
@@ -301,8 +316,12 @@ async function resolveClaims(c: Context, claims: IdentityClaims, main: Store): P
   // Two passes: a concurrent registration of the same person makes the insert
   // fail on the id, and the second lookup then finds the winner's document.
   for (let attempt = 0; attempt < 2; attempt++) {
-    const { user } = await findUserByExternalId(main, claims.externalId, claims.issuer);
-    if (user) return { id: user['@id'], user };
+    // Who is ended is read beside the registry, so asking it costs a request no wait (ADR-0092).
+    const [{ user }] = await Promise.all([findUserByExternalId(main, claims.externalId, claims.issuer), endedOn(c)]);
+    if (user) {
+      await requireRegistered(c, user);
+      return { id: user['@id'], user };
+    }
     // A workspace hub's main is the remote's registry, mirrored: a person is
     // registered on the remote, never here (docs/workspace-hub-plan.md §9).
     if (hub.role === 'workspace') {

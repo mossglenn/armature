@@ -17,7 +17,7 @@ import { validateWorkspace } from './workspace';
 import { checkReferences } from './references';
 
 /**
- * The invariants engine (architecture decision record ADR-0006, plan §4 Phase 3).
+ * The invariants engine (architecture decision record ADR-0091, plan §4 Phase 3).
  *
  * TerminusDB enforces field types, required fields, @min_cardinality, enum
  * values and that a referenced document exists. It does not check the class
@@ -74,6 +74,8 @@ import { checkReferences } from './references';
  *  33  a decision comes whole    mergeRequest.ts (decidedBy, decidedAt and mergeCommit suit the status)
  *  34  rules live on main        the write pipeline, 400 rules_live_on_main before anything is read
  *                                (InstanceRule; ADR-0090 decision 2)
+ *  35  registrations end on main the write pipeline, 400 registration_ends_live_on_main before anything is
+ *                                read (RegistrationEnd, which no document route takes; ADR-0092 decision 3)
  *
  * A validator sees the whole batch and the branch being written, never main
  * by default. Every violation is collected and reported at once as a 422.

@@ -15,6 +15,43 @@ them in full. It is updated whenever a change reaches `main` that a client would
 
 ---
 
+## 2026-12-13 · An administrator can end a person's registration
+
+On a remote hub (ADR-0092). Revoking someone's grants left them able to read everything, export it and
+create branches. An administrator can now end a registration, and the hub then refuses that person
+everything.
+
+- **Any route may answer 403 `registration_ended`**, with the `externalId` of the identity refused:
+  the caller, the agent named in `Armature-Agent`, or the service or the person of a relay. Reads are
+  refused too. Only `GET /discover` and the health probes still answer. It holds from the next request,
+  whatever is left of the token's time. Under the `header` resolver a plain read asks no identity, so
+  it is refused only where one is needed.
+- **Three routes**, an administrator's (**403** `forbidden`, `permission: "end_registration"`, with
+  `user`), under `armature/users`:
+  - `POST /users/:id/end` with `{ message }` ends it. The answer lists the grants the person holds,
+    which stay as they are and confer nothing. Nobody ends their own (**409** `own_registration`).
+  - `GET /users/:id/registration` says whether it is ended and, when it is, the grants that were
+    kept, with `shown`, a value for exactly that list.
+  - `POST /users/:id/restore` takes it back, with an answer about those grants:
+    `{ message, "grants": "affirm", "shown": "…" }` brings them back, and
+    `{ message, "grants": "remove" }` revokes them all in the same commit. With no answer it is
+    **409** `grants_unconfirmed`, and with a list that has changed **409** `grants_changed`. Both carry
+    the list as it is now, and nothing is written.
+- **`RegistrationEnd` is a new class** on `main`, in the `full` export slice. Anyone registered can read
+  it, and no document route writes it.
+
+An instance loads the schema **before** it runs a hub at this revision: over a store without the class
+the hub answers 500 to every request that needs an identity, which under `oidc` is every request but
+the open ones ([`deployment.md`](deployment.md)). A workspace hub needs no instance at this revision.
+
+**What a tool does differently.** Treat `registration_ended` as final for that person: trying again or
+signing in again changes nothing. Keep their local work, say that their registration on this instance
+has ended, and say no more, since the hub gives no reason. A tool that offers to end a registration
+says beside the message field that everyone registered can read the message and that it is never erased.
+
+**CoQui:** a reviewer whose registration was ended gets this 403 at any step of a round. Findings and
+attestations they already made stay, under their name.
+
 ## 2026-12-12 · An instance's administrator can close branches with no owner
 
 On a remote hub (ADR-0090). A branch with no `Owner` grant in force, one made before 2026-11-01 or

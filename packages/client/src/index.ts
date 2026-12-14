@@ -28,7 +28,7 @@
 import type { CheckRequirement, ClassMap, ClassName, Grant, MergeRequest, TerminusDocument, User, Workspace } from '@armature/types';
 
 /** The contract revision this client was written against (a dated entry of docs/client-changes.md). */
-export const CLIENT_REVISION = '2026-12-12';
+export const CLIENT_REVISION = '2026-12-13';
 
 // ── Options and results ──────────────────────────────────────────────────────
 
@@ -347,6 +347,42 @@ export interface RegisterUser {
   externalId: string;
   email?: string;
   institution?: string;
+}
+
+/** A service that may write as a person, by a `Relay` grant naming them or naming no one in particular. */
+export interface RelayingService {
+  user: string;
+  externalId: string;
+  displayName: string;
+  grant: string;
+  branch?: string;
+  expires?: string;
+}
+
+/** A registration that was ended (ADR-0092; since 2026-12-13), and what restoring it would bring back. */
+export interface EndedRegistration {
+  user: string;
+  externalId: string;
+  ended: true;
+  /** The grants in force the user holds. They confer nothing while the registration is ended. */
+  grants: Grant[];
+  /** Stands for exactly that list; sent back to affirm it. */
+  shown: string;
+  /** The services that may again write as this person. For knowing: neither answer changes them. */
+  services: RelayingService[];
+}
+
+/** What `GET /users/:id/registration` answers. */
+export type Registration = EndedRegistration | { user: string; externalId: string; ended: false };
+
+/** What a restore answers: the grants in force again, and the ids of those it removed. */
+export interface RestoredRegistration {
+  user: string;
+  externalId: string;
+  ended: false;
+  grants: Grant[];
+  removed: string[];
+  commit: string;
 }
 
 export type CheckConclusion = 'pass' | 'fail' | 'neutral' | 'error';
@@ -1035,6 +1071,32 @@ export function createClient(options: ClientOptions) {
       /** `POST /users`: register a user on `main`; the caller must be registered. */
       register(opts: { message: string; user: RegisterUser }) {
         return call<WriteResult>('/users', { method: 'POST', body: opts });
+      },
+      /**
+       * `GET /users/:id/registration`: whether the registration of this user is ended and, when it
+       * is, the grants that were kept, with `shown` standing for exactly that list (ADR-0092
+       * decision 3; since 2026-12-13). This route and the next two are an administrator's.
+       */
+      registration(id: string) {
+        return call<Registration>(`/users/${encodeURIComponent(localPart('User', id))}/registration`);
+      },
+      /**
+       * `POST /users/:id/end`: end a registration. The hub then refuses that user everything, reading
+       * included, with 403 `registration_ended`. The message is kept for good and anyone registered
+       * can read it: say that the registration ended, and nothing about why.
+       */
+      end(id: string, opts: { message: string }) {
+        return call<EndedRegistration & { commit?: string }>(`/users/${encodeURIComponent(localPart('User', id))}/end`, { method: 'POST', body: opts });
+      },
+      /**
+       * `POST /users/:id/restore`: take the end back, with an answer about the grants that were kept.
+       * `grants: 'affirm'` with the `shown` value of the list affirmed brings them back; `'remove'`
+       * revokes them all in the same commit. With no answer a user who holds any is 409
+       * `grants_unconfirmed`, and a list that changed since it was shown is 409 `grants_changed`;
+       * both carry the list as it is now and write nothing.
+       */
+      restore(id: string, opts: { message: string } & ({ grants?: undefined } | { grants: 'affirm'; shown: string } | { grants: 'remove' })) {
+        return call<RestoredRegistration>(`/users/${encodeURIComponent(localPart('User', id))}/restore`, { method: 'POST', body: opts });
       },
     },
 

@@ -2,8 +2,9 @@ import { Hono } from 'hono';
 import { activeGrants, requirePermission, requireReadPermission } from '../authorization';
 import { hubOf, storeFor } from '../config';
 import { ApiError } from '../errors';
-import { ifMatchFrom, readEnvelope, refFromQuery, requireCommit, setEtag } from '../http';
+import { ifMatchFrom, readEnvelope, refFromQuery, requireCommit, setEtag, snapshot } from '../http';
 import { commitMessage, findUserByExternalId, isAgentExternalId, mintUserId, registry, resolveUser, type UserDocument } from '../identity';
+import { endRegistration, registrationAt, requireEnding, restoreRegistration, type GrantsAnswer } from '../registrations';
 import { isRecord, StoreError } from '../store';
 
 /**
@@ -15,9 +16,16 @@ import { isRecord, StoreError } from '../store';
  *   POST /                 { message, user }  register a User on main → 201; a person
  *                          by an administrator, an agent by any person (ADR-0068)
  *
+ *   GET  /:id/registration whether the registration of this User is ended and, when
+ *                          it is, the grants that were kept (ADR-0092 decision 3)
+ *   POST /:id/end          { message }  ends it: the hub refuses them everything
+ *   POST /:id/restore      { message, grants?: "affirm" | "remove", shown? }  takes
+ *                          that back, with an answer about the kept grants; all
+ *                          three an administrator's (../registrations.ts)
+ *
  * Users are created on `main` only, the registry of record (decision 2), so
  * POST refuses branch= and ref=. One User by id is the generic
- * GET /documents/User/:id. No edit or delete route in this phase.
+ * GET /documents/User/:id. No edit or delete route.
  */
 export const users = new Hono();
 
@@ -148,4 +156,53 @@ users.post('/', async (c) => {
     }
     throw new ApiError(409, 'registration_conflict', `Could not register ${externalId}; retry`);
   });
+});
+
+/** A body's keys beside `message`, refused when it has any other: a misspelled answer about someone's grants must not pass as none. */
+function onlyKeys(envelope: Record<string, unknown>, allowed: string[], what: string): void {
+  const other = Object.keys(envelope).find((key) => key !== 'message' && !allowed.includes(key));
+  if (other) throw new ApiError(400, 'bad_request', `${what} takes ${['message', ...allowed].join(', ')}; ${other} is ${allowed.length ? 'none of them' : 'not it'}`);
+}
+
+users.get('/:id/registration', async (c) => {
+  const { id } = c.req.param();
+  await requireEnding(c, await resolveUser(c), id);
+  const { at, commit } = await snapshot(registry(c));
+  setEtag(c, commit);
+  return c.json(await registrationAt(at, id));
+});
+
+users.post('/:id/end', async (c) => {
+  const { id } = c.req.param();
+  const envelope = await readEnvelope(c);
+  onlyKeys(envelope, [], 'Ending a registration');
+  const who = await resolveUser(c);
+  await requireEnding(c, who, id);
+  const { registration, commit } = await endRegistration(c, who, id, envelope.message);
+  setEtag(c, commit);
+  return c.json({ ...registration, ...(commit ? { commit } : {}) });
+});
+
+/** The administrator's answer about the kept grants, as a restore's body gives it. */
+function grantsAnswer(envelope: Record<string, unknown>): GrantsAnswer {
+  const { grants, shown } = envelope;
+  if (grants !== undefined && grants !== 'affirm' && grants !== 'remove') throw new ApiError(400, 'bad_request', 'grants is "affirm" or "remove"');
+  if (grants === 'affirm') {
+    if (typeof shown !== 'string' || !shown) throw new ApiError(400, 'bad_request', 'grants: "affirm" needs shown, the value that came with the list being affirmed');
+    return { grants, shown };
+  }
+  if (shown !== undefined) throw new ApiError(400, 'bad_request', 'shown goes with grants: "affirm" alone');
+  return { grants };
+}
+
+users.post('/:id/restore', async (c) => {
+  const { id } = c.req.param();
+  const envelope = await readEnvelope(c);
+  onlyKeys(envelope, ['grants', 'shown'], 'Restoring a registration');
+  const answer = grantsAnswer(envelope);
+  const who = await resolveUser(c);
+  await requireEnding(c, who, id);
+  const { commit, ...restored } = await restoreRegistration(c, who, id, envelope.message, answer);
+  setEtag(c, commit);
+  return c.json({ ...restored, ended: false, commit });
 });
