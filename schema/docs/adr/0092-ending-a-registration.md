@@ -174,6 +174,13 @@ Under `header` it runs only where a route needs an identity, and a plain read ne
      reads it. Its remote refuses them, so it passes on the 403 at a push, an update or any read it
      forwards. The desktop app shows its own words for it, with what is still possible: their local
      work remains.
+     > **Note (2026-12-14): the app's words are built,** and reach people by its next release. The
+     > refusal reads "Your registration on <instance> has ended; ask an administrator to restore it"
+     > (`refusal.registration_ended` in `@armature/vocabulary`), and "Your work on this computer stays
+     > here". Where the refusal names an agent, whose commits a push sends as that agent (decision 6),
+     > the hub's message is shown instead. A workspace hub's status read, which failed whole for a person
+     > ended, answers with `reason: "registration_ended"`, so the commits waiting on their computer stay
+     > in view; a person the instance does not know is answered the same way, as `not_registered`.
    - **The operator's tools** do not ask, and `put` can write the record. Restoring that way brings back
      every grant, so the tool prints them. They run with the store's credentials, and are the way back
      if an instance ever has no administrator who can act.

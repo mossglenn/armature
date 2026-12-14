@@ -71,7 +71,7 @@ Both need an instance under `oidc`: under `header` the hub believes whatever nam
 Each step is useful if the next is never taken.
 
 1. **The check as a read** (§3.1), in `@armature/client` too. Test closing a merge request whose branch is gone, and correct the deployment guide if it works.
-2. **Ending a registration** (§3.3): the decision record (ADR-0092, done 2026-12-12), then the build (done 2026-12-13). First if an instance is about to hold a project's work.
+2. **Ending a registration** (§3.3): the decision record (ADR-0092, done 2026-12-12), then the build (done 2026-12-13; the desktop app's words for the refusal 2026-12-14, in its next release). First if an instance is about to hold a project's work.
 3. **Correcting a person** (§3.2).
 4. **Sign-in in the browser,** on one page that only shows who the hub says you are and which grants you hold. Rehearsed on a fresh virtual machine with the Keycloak profile, since authentication changes.
 5. **The pages:** People (register, correct, end), Access (grants, required checks, the ownerless window), Health (what `check` finds, each with its repair or the shell command for it).
