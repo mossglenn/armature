@@ -32,6 +32,11 @@ note 6, §4 and item 8 say so.
 restoring a registration, an Administrator's (`end_registration`), never one's own; and every row gains
 a refusal, 403 `registration_ended`, for anyone whose registration has ended, reading included.
 
+**Note (2026-12-14):** one row joins the table: reading every rule a branch breaks
+(`GET /branches/:name/violations`, the operator's `check` as a read) is an Administrator's
+(`check_branch`), as ADR-0062's later change of 2026-12-12 decided; built 2026-12-14 (ADR-0062, note
+of that day).
+
 On acceptance it **supersedes in part**, each with a dated note pointing here:
 
 - **ADR-0068 decision 4**: the table and the four notes beneath it (later change of 2026-10-30,

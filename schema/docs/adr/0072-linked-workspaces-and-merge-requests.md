@@ -173,7 +173,8 @@ request's target is no workspace (`target_is_workspace`); 33, a decision comes w
 fails between its steps leaves behind, and an `Open` merge request whose source or target the store
 lacks (`request_without_branch`). The repair of each is the operator's `put` on the record. Built
 2026-11-20 with the rest (`app/lib/operator/check.ts`; `workspaces.test.ts`; `docs/deployment.md`,
-"Repair").
+"Repair"). *Note (2026-12-14): the merge request needs no `put`. `POST /merge-requests/:id/close` closes it
+though its branch is gone (tested that day).*
 
 ## Context
 

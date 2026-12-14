@@ -58,6 +58,17 @@ which a creation that fails between its steps leaves behind; `request_without_br
 merge request whose source or target the store lacks. The repair of each is `put` on the record
 (`app/lib/operator/check.ts`; `docs/deployment.md`, "Repair").
 
+> **Note (2026-12-14): `check` is also a read of the hub,** for an administrator, as decided on
+> 2026-12-12 (Consequences, the later change of that day): `GET /branches/:name/violations`, the same
+> function over the branch's head (`routes/branches.ts`; `authorization.test.ts`). Three choices made in
+> building it. It is not named for `check`, a word the vocabulary keeps for ADR-0070's checks. What the
+> engine finds is kept by commit, and the whole-store rules are judged on every read, since a branch
+> can go and a grant can expire with no commit on `main`. And the branches are now listed beside the
+> head rather than after the rules, for the command too: a branch made or deleted during the seconds
+> the rules take was reported as a fault. The repairs stay as they were, with one correction: an open
+> merge request whose branch is gone is closed by `POST /merge-requests/:id/close`, so it needs no
+> `put`. `delete` and `put` remain the operator's alone.
+
 **Note 2026-10-22, built.** The three tools of decision 5 are `check`, `delete` and `put` in
 `app/lib/operator/`, with a command-line entry in `app/operator.ts`, tested in
 `app/lib/operator/operator.test.ts`. Three things differ from the text below, which is left as
