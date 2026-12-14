@@ -153,6 +153,17 @@ export function remoteCommitOf(hub: HubConfig, commit: unknown, what: string): s
   });
 }
 
+/**
+ * Why the remote refuses the person themselves, whatever they ask of it: their registration was ended (ADR-0092),
+ * or it does not know them. Its `unknown_user` is the second under `header`, as `not_registered` is under `oidc`.
+ * Undefined for any other refusal.
+ */
+export function refusedPerson(err: unknown): 'registration_ended' | 'not_registered' | undefined {
+  if (!(err instanceof ApiError) || err.details?.remote !== true) return undefined;
+  if (err.code === 'registration_ended') return 'registration_ended';
+  return err.code === 'not_registered' || err.code === 'unknown_user' ? 'not_registered' : undefined;
+}
+
 /** Whether this hub reaches its remote with a token rather than the owner's identifier. */
 export const remoteTakesToken = (hub: HubConfig): boolean => hub.remoteToken !== undefined;
 

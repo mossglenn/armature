@@ -776,13 +776,16 @@ export interface BringInResult {
 /** `DELETE /workspace/:name` (2026-11-07): the workspace removed here, and what became of its branch on the remote. */
 export interface RemoveResult {
   workspace: WorkspaceRecord;
-  /** `untouched` after a discard (2026-11-12), which asks nothing of the remote, and for a workspace cloned from another remote than the hub's (2026-11-16). */
+  /**
+   * `untouched` after a discard (2026-11-12), which asks nothing of the remote, for a workspace cloned from another remote than the hub's
+   * (2026-11-16), and, with `reason`, where the remote refuses the person everything (2026-12-14).
+   */
   remote: 'deleted' | 'kept' | 'absent' | 'untouched';
-  /** Why the remote kept it: commits no other branch holds, its refusal, or no answer. */
-  reason?: 'unmerged' | 'forbidden' | 'unreachable';
+  /** Why the remote kept it: commits no other branch holds, its refusal, or no answer; or why it was left untouched: the person's registration ended, or they have none. */
+  reason?: 'unmerged' | 'forbidden' | 'unreachable' | 'registration_ended' | 'not_registered';
   /** Where the branch stays (2026-11-20): whether the remote's link to this computer was cleared, kept (the remote could not be asked), or was never this installation's. */
   link?: 'cleared' | 'kept' | 'not_ours';
-  /** After a discard: the local commits given up, newest first, and where the workspace's files were set aside in the hub's folder. */
+  /** After a discard, or with a `reason` beside `untouched`: the local commits given up, newest first, and where the workspace's files were set aside in the hub's folder. */
   discarded?: { commits: string[]; setAside?: string };
 }
 
