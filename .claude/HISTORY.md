@@ -6,6 +6,46 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-13 (ADR-0092 built: ending a registration; Vale tried; PRs #251 and #252)
+
+**Where things stood at the close.** **Phase 8, 2026-12-13; `main` at `07ef88f`, client revision 2026-12-13.** An administrator can end a person's, an agent's or a service's registration, and restore it: ADR-0092 is built whole but the desktop app's words for the refusal (PR #251). An instance loads the schema before its hub is updated. The browser repair plan's step 2 is done (item 56). The core breaking release, ADR-0071, 0081 and 0083 are accepted and not built, waiting with ADR-0084's migration on 12.1.0 being pinned (item 34). CI is green on `main`. **Next: the desktop app's pull request for an ended registration (item 56); a reply from the A4L team comes first when it arrives.**
+
+### Done
+
+- **PR #251** (six commits, `585a79a` to `ef3212c`): ADR-0092 decisions 1 to 7, client revision 2026-12-13. The class `RegistrationEnd` (37 classes) and constraint 35; `registrations.ts`; the refusal in `identity.ts`, for the caller, an agent in `Armature-Agent` and a relayed person; `POST /users/:id/end`, `GET /users/:id/registration`, `POST /users/:id/restore`; the permission `end_registration`; `writeDecided` in `write.ts`, a write whose content is settled inside the branch's queue; the record in the `full` export; the operator's `put` writing it and printing the grants a restore returns; `users.end`, `users.registration` and `users.restore` in the client package. `REMOTE_REVISION` did not move. The documents: the reference, the guide for tool authors, the explainer, the deployment guide, the browser plan, the records ADR-0092 touches.
+- **Item 57**: a clone holds the `InstanceRule` record, shown by `cycle.test.ts`; ADR-0090 decision 3 has its note. **Item 53's leftover**: the header of `invariants/index.ts` cites ADR-0091.
+- A rehearsal on a fresh Lima VM under `oidc`, an instance built from `main` at `960ce72` and updated, recorded in `docs/deployment.md`. The VM `armature-ends` is stopped, not deleted.
+- **PR #252** (`07ef88f`): a note in the Lint plan's §13 on rules about wording and where Vale would fit; three British spellings corrected.
+
+### Session notes
+
+- Twenty tests in `registrations.test.ts`, over a scratch database with the suite's own keys, one of them a walk over every route. They passed on their first run, so eight protections were taken out one at a time; each was caught by the test meant for it.
+- The full suite, run locally once, was 907 of 908: `filestore/contract.test.ts` requires every Hash-keyed class to be in the seed or minted by a test of its own. Fixed, then CI ran the whole suite green on the pull request and on `main`.
+- Found on the way, older than this change: a branch made before an update that adds a class cannot take in `main` once `main` holds a record of that class. Two fixes were considered: the merge bringing the schema with it (the hub would write schema, so an ADR), and the loader reaching every branch (a commit on people's linked workspaces, expected to block their next push, not tested). Amos: nobody uses Armature beyond testing, so whole hubs can be updated; neither was built (item 58).
+- Found in the rehearsal: a workspace hub's status read is 403 for an ended owner, though their local reads and writes work. Left to the desktop app's pull request (item 56).
+- Amos asked whether Vale would be useful. Tried outside the repository with the project's conventions as rules: three real spellings in documents still edited, the rest in records or false. On the demonstration course's text, one useful hit of six. Not added.
+
+### Facts from 2026-12-13 worth keeping
+
+- A new Hash-keyed class the seed does not hold needs a test in `filestore/contract.test.ts` that mints its id on a scratch branch, and its name in `NOT_SEEDED`. Home: that file.
+- A Vitest run piped through `tail` exits 0 whatever failed: read the count, not the exit code. Home: this entry.
+- Vale's repository is `vale-cli/vale`; it has a WebAssembly build. Home: this entry.
+
+### Decisions taken
+
+- What ADR-0092 left open, settled in building: ending twice writes nothing; restoring what is not ended is 409 `registration_not_ended`; what `shown` stands for; the caller's grants read again in the queue; unknown keys refused (ADR-0092's Status).
+- The older-branch limitation left as it is while every instance is a test one (Amos; item 58, `docs/deployment.md`).
+- Vale not used for development; wording rules a candidate for `armature-lint`; Vale kept for an institution's own style guide (Amos; `docs/lint-plan.md` §13).
+
+### Moved from SESSION.md
+
+Both are in CLAUDE.md's "Documents and records".
+
+- **How an outside review is handled** (2026-10-30 night): every citation checked against the file before any finding is acted on; the review kept as written in `docs/` with a status banner in the CoQui-handoff style; its findings cited by its own identifiers; a finding on an accepted ADR becomes a dated note, never a rewrite; a disagreement is written into the banner with the reason; a confirmed code defect that needs no decision is queued with the step it belongs to, not acted on out of order
+- **An accepted ADR is annotated, never rewritten, so consistency fixes go in before the Status changes** (2026-10-30, applied in PR #76): the review's corrections to ADR-0065, 0067 and 0068 were made while Proposed, as hunks before the acceptance in the same commit; after acceptance only dated notes
+
+---
+
 ## 2026-12-12, night (the ADR review's last decisions; ADR-0091 and ADR-0092; the design off the web by default; the start page; PRs #245 to #250)
 
 **Where things stood at the close.** **Phase 8, 2026-12-12, night; `main` at `b14a376`, client revision 2026-12-12.** The ADR review of 2026-12-08 has no decision left open; ADR-0091 records that the rules the store cannot hold are the hub's. ADR-0092, ending a registration, is accepted, and of it only decision 8 is built: a hosted instance keeps its design off the web unless `ARMATURE_VIEWER_PUBLIC=1` (PR #249). The site's address opens a public start page with the desktop app and the project's tools (PR #250). The browser repair plan is accepted (item 56). The core breaking release, ADR-0071, 0081 and 0083 are accepted and not built, waiting with ADR-0084's migration on 12.1.0 being pinned (item 34). CI is green on `main`. **Next: building ADR-0092's end and restore (item 56); a reply from the A4L team comes first when it arrives.**
