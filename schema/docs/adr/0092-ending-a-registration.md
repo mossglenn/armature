@@ -9,8 +9,8 @@
 > administrator can restore it. They are shown the permissions the person had, and either confirm
 > them or remove them all. The work the person did stays, under their name. It cannot take back
 > copies already on someone's computer. The web viewer, which shows the design to anyone who has its
-> address, is no longer public unless an instance chooses that. Accepted on 12 December 2026; the
-> part about the viewer is built, the rest not yet.
+> address, is no longer public unless an instance chooses that. Accepted on 12 December 2026 and
+> built by the next day.
 > (ADR stands for Architecture Decision Record.)
 
 ## Status
@@ -19,7 +19,25 @@ Accepted (2026-12-12, Amos). Proposed the same day at his request, after he deci
 registration stops **everything, reading included**, and not changes alone. He then answered the
 draft's four questions (§The four questions): two as recommended, and two with more than was
 recommended, which changed decision 3 and added decision 8. Later that day he settled how a restore
-asks about the grants (decision 3; question 1). Decision 8 is built (the same day); the rest is not.
+asks about the grants (decision 3; question 1). Decision 8 was built the same day, and decisions 1 to 7
+on 2026-12-13, except the desktop app's own words for the refusal (decision 7), which reach people by a
+release of the app.
+
+**Settled in building (2026-12-13).** The decisions are built as accepted (`registrations.ts`,
+`identity.ts`, `routes/users.ts`, `write.ts`). What the text left open was chosen in the code:
+
+- Ending a registration that is ended already writes nothing and gives the same answer, so a request
+  whose answer was lost can be sent again. Restoring one that is in force is 409
+  `registration_not_ended`, so an answer about someone's grants never acts on a person who was not
+  ended.
+- `shown` stands for each grant's id, expiry and relayed people, and not for `main`'s commit: a grant
+  runs out with no commit, and an unrelated commit is no reason to ask again. A grant's `rationale`
+  confers nothing and is left out.
+- In `main`'s queue the caller's grants are read again as well as their registration, so an
+  administrator whose grant was taken back by the commit ahead is refused too (decision 4).
+- A body with any other key is 400, so a misspelled answer about the grants is never taken as none.
+- Under the `header` resolver a plain read asks no identity, so an ended person is refused there only
+  where one is needed. §"What ending does not do" already says that `header` is no protection.
 
 It is step 2 of `docs/browser-repair-plan.md` and answers the condition on ADR-0067's open question 3:
 before an instance with real sign-in holds a project's work to keep, a way to end a person's

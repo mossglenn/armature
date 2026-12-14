@@ -58,7 +58,7 @@ defers, the `oidc` resolver is built, delegation is ADR-0067 decision 3, and "a 
 `User`" is answered another way: roles are `Grant` records (ADR-0068 decision 2), and an agent is told
 by its `agent:` prefix (`GET /users?kind=agent`).
 
-**Amended by ADR-0092** (2026-12-12, accepted, not yet built): a `User` on `main` whose registration an
+**Amended by ADR-0092** (2026-12-12; built 2026-12-13): a `User` on `main` whose registration an
 administrator has ended is resolved and then refused, 403 `registration_ended`, on every request,
 reads included; so for decision 2 being registered is no longer enough. The state is a record of its own, not
 a field on `User`, because branches carry copies of that (decision 5).

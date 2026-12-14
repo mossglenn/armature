@@ -174,7 +174,7 @@ about them). A slice that a study needs is a new entry, not code.
 > cost is that an export does not say who asked for a merge, nor which requests were closed unmerged;
 > a study of how design work is reviewed would declare a slice of its own.
 >
-> *Later the same day, by the test above:* ADR-0092 (accepted, not yet built) adds `RegistrationEnd` to
+> *Later the same day, by the test above:* ADR-0092 (built 2026-12-13) adds `RegistrationEnd` to
 > `full`, since a copy without it would let back in someone whose registration had ended.
 
 A slice is not closed under references, because a `DesignRecord`-typed field (a metric's

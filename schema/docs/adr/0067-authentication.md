@@ -143,7 +143,7 @@ is overruled. Of its seventeen, eleven are confirmed, four were already settled 
 vocabulary of ADR-0073), and two stand with a correction to the text: the note under decision 5's
 note of 2026-11-05.
 
-**Annotated by ADR-0092** (2026-12-12, accepted, not yet built): a person a service relays (decision 5) is
+**Annotated by ADR-0092** (2026-12-12; built 2026-12-13): a person a service relays (decision 5) is
 refused once their registration has ended, earlier work included. The notes under open question 3 and
 in Consequences say the rest.
 
@@ -702,8 +702,9 @@ plugin, outside the browser engine, so an origin rule does not touch it.
    > record names it, and an admitted person is registered again on the next request. **Condition:**
    > before an instance with real sign-in holds a project's work to keep, a way to end a person's
    > registration is designed. *Later the same day:* it is step 2 of `docs/browser-repair-plan.md`
-   > (§3.3, §6), and gets a decision record of its own. *Designed later that day:* ADR-0092 (accepted, not
-   > yet built), by which an administrator ends a registration and the hub refuses the person everything.
+   > (§3.3, §6), and gets a decision record of its own. *Designed later that day:* ADR-0092, by
+   > which an administrator ends a registration and the hub refuses the person everything. *Met
+   > (2026-12-13):* it is built.
 
 ## Verification
 
