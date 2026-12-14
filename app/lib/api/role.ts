@@ -20,6 +20,9 @@ export const REMOTE_ONLY = [
   { method: 'POST', path: '/branches/:name/merge', capability: 'armature/branches', what: 'A merge happens on the remote' },
   { method: 'DELETE', path: '/branches/:name', capability: 'armature/branches', what: 'A branch is deleted on the remote' },
   { method: 'POST', path: '/users', capability: 'armature/users', what: 'A User is registered on the remote' },
+  { method: 'GET', path: '/users/:id/registration', capability: 'armature/users', what: 'Whether a registration is ended is read on the remote' },
+  { method: 'POST', path: '/users/:id/end', capability: 'armature/users', what: 'A registration is ended on the remote' },
+  { method: 'POST', path: '/users/:id/restore', capability: 'armature/users', what: 'A registration is restored on the remote' },
   // The records that make a branch a workspace, and merge requests, are the remote's (ADR-0072): a workspace hub
   // asks its remote, as the desktop app's own actions (routes/workspace.ts).
   { method: 'GET', path: '/workspaces', capability: 'armature/branches', what: 'Workspace records are kept on the remote' },

@@ -95,7 +95,12 @@ describe('GET /discover names the role and its refusals (plan §3)', () => {
       'POST /api/v1/workspaces/:branch/unlink',
     ]);
     expect(body.capabilities).not.toHaveProperty('armature/merge-requests');
-    expect(body.capabilities['armature/users'].remoteOnly).toEqual(['POST /api/v1/users']);
+    expect(body.capabilities['armature/users'].remoteOnly).toEqual([
+      'POST /api/v1/users',
+      'GET /api/v1/users/:id/registration',
+      'POST /api/v1/users/:id/end',
+      'POST /api/v1/users/:id/restore',
+    ]);
     expect(body.capabilities['armature/documents'].readOnlyBranches).toEqual(['main']);
   });
 
