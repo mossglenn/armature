@@ -341,6 +341,23 @@ export interface LogResult {
   commits: Commit[];
 }
 
+/** `GET /branches/:name/violations` (since 2026-12-14): every rule the documents on a branch break, as the operator's `check` reports it. */
+export interface BranchViolations {
+  branch: string;
+  /** The head the documents were read at, also the `ETag`. */
+  commit: string;
+  /** How many documents were read. */
+  documents: number;
+  /**
+   * Empty when no rule is broken. `index` is the document's place among those read, and -1 for a rule
+   * about a branch rather than a document (`branch_without_owner`). On `main` these include the rules
+   * about the whole store, judged on the branches there are now, so they can change while `commit` does not.
+   */
+  violations: Violation[];
+  /** The rules left out, being about a write rather than a state. */
+  skipped: Array<{ code: string; reason: string }>;
+}
+
 export interface RegisterUser {
   '@id'?: string;
   displayName: string;
@@ -1003,6 +1020,14 @@ export function createClient(options: ClientOptions) {
       /** `GET /branches/:name/log?start=&count=`: the branch's commits newest first, paged (20, at most 100), read at the head the result names. */
       log(name: string, opts: { start?: number; count?: number } = {}) {
         return call<LogResult>(`/branches/${encodeURIComponent(name)}/log`, { query: opts });
+      },
+      /**
+       * `GET /branches/:name/violations`: every rule the branch breaks as it stands, an administrator's
+       * read (403 `forbidden`, `permission: "check_branch"`), on a remote hub; since 2026-12-14. It reads
+       * the whole branch, so the first answer at a commit can take seconds.
+       */
+      violations(name: string) {
+        return call<BranchViolations>(`/branches/${encodeURIComponent(name)}/violations`);
       },
       /** `DELETE /branches/:name`: only when another branch holds its head (409 `unmerged_branch` otherwise). */
       delete(name: string) {

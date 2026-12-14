@@ -15,6 +15,22 @@ them in full. It is updated whenever a change reaches `main` that a client would
 
 ---
 
+## 2026-12-14 · An administrator can read what breaks a rule
+
+On a remote hub. `GET /branches/:name/violations` answers what only the operator's `check` command could:
+every rule the documents on a branch break as it stands, `{ branch, commit, documents, violations, skipped }`,
+each violation in the shape a 422 gives. It is an administrator's read (**403** `forbidden`,
+`permission: "check_branch"`), under `armature/branches`. On `main` it also has the rules about the whole
+store: a grant, a check requirement, a workspace record or an open merge request naming a branch that is
+gone, a branch with no owner, and two users with one identity. `@armature/client`: `branches.violations(name)`.
+A workspace hub answers **400** `remote_only` and lists the route in `armature/branches`'s `remoteOnly`.
+
+**What a client does.** Nothing, unless it is a tool for administrators. The first answer at a commit can
+take seconds on a large branch. Do not take an answer on `main` as good until `commit` moves: the rules
+about the whole store turn on the branches there are, and on grants that expire, neither of which is a
+commit. The read was added on a day that already had a revision, so a hub at 2026-12-14 may lack it: 404
+from a hub that knows the branch says so. **CoQui** needs nothing.
+
 ## 2026-12-14 · A workspace's status answers when the instance refuses the person
 
 On a workspace hub. `GET /workspace/:name/status` used to fail whole, with the remote's refusal, when

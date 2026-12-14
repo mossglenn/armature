@@ -3,7 +3,8 @@ import { snapshot } from '../api/http';
 import { REGISTRY_BRANCH } from '../api/identity';
 import { identityKey } from './identity';
 import { checkInvariants, createWriteContext, InvariantError, type Violation } from '../api/invariants';
-import type { Store, TerminusDocument } from '../api/store';
+import type { CommitMemo } from '../api/memo';
+import type { DocumentReader, Store, TerminusDocument } from '../api/store';
 
 /**
  * `check` (ADR-0062 decision 5.1): the invariants engine over a whole branch,
@@ -32,9 +33,16 @@ import type { Store, TerminusDocument } from '../api/store';
  * could breach it, and now refuses to); and, since 2026-11-20, an `Active`
  * workspace record naming a branch the store lacks (`workspace_without_branch`,
  * what a creation that failed between its steps leaves; ADR-0072 decision 2)
- * and an `Open` merge request naming one (`request_without_branch`). The repair for each is `put` on the record,
- * as a commit with a reason. A requirement whose reporter is not an agent is
+ * and an `Open` merge request naming one (`request_without_branch`). Most are put right through the API
+ * (a grant or a requirement revoked, an owner granted, a request closed); the workspace record and the second
+ * `User` by the operator (docs/api.md, Branches). A requirement whose reporter is not an agent is
  * constraint 24, which the engine reports like any rule.
+ *
+ * Since 2026-12-14 the hub serves it to an administrator as
+ * `GET /branches/:name/violations` (routes/branches.ts), which is where the
+ * two halves part: what the engine says of a commit is the same for good and
+ * may be kept (`RulesRead`), and what the whole-store rules say is not, since
+ * a branch can go and a grant can expire with no commit on `main`.
  */
 export const WRITE_ONLY_RULES: ReadonlyMap<string, string> = new Map([
   ['attester_not_caller', 'constraint 15, the attester is the caller: a check has no caller'],
@@ -50,11 +58,44 @@ export interface CheckReport {
   skipped: Array<{ code: string; reason: string }>;
 }
 
-export async function checkBranch(store: Store): Promise<CheckReport> {
+/** The classes the whole-store rules read. */
+const REGISTRY_CLASSES = new Set(['Grant', 'CheckRequirement', 'Workspace', 'MergeRequest', 'User', 'InstanceRule']);
+
+/**
+ * What the engine found at one commit, which no later event changes, and the
+ * records the whole-store rules are then judged on, each with its place among
+ * the documents. The records are held whichever branch was checked: a branch
+ * just cut from `main` has `main`'s head, so one entry answers for both.
+ */
+export interface RulesRead {
+  documents: number;
+  violations: Violation[];
+  registry: Map<TerminusDocument, number>;
+}
+
+/**
+ * Checks the store's ref. `kept` holds what the engine found by commit, for a
+ * caller that asks often; the whole-store rules are judged every time.
+ */
+export async function checkBranch(store: Store, kept?: CommitMemo<RulesRead>): Promise<CheckReport> {
   // The branches are listed beside the head and not after the rules, which take
   // seconds: a branch made or deleted meanwhile would be judged against a `main`
   // that says nothing of it yet. Every later read is at the commit read here.
   const [{ at, commit }, names] = await Promise.all([snapshot(store), checksOwnership(store) ? store.listBranches() : undefined]);
+  let rules = commit ? kept?.get(commit) : undefined;
+  if (!rules) {
+    rules = await readRules(at);
+    if (commit) kept?.set(commit, rules);
+  }
+  return {
+    commit: commit ?? '',
+    documents: rules.documents,
+    violations: names ? [...rules.violations, ...checkOwnership(names, rules.registry)] : rules.violations,
+    skipped: [...WRITE_ONLY_RULES].map(([code, reason]) => ({ code, reason })),
+  };
+}
+
+async function readRules(at: DocumentReader): Promise<RulesRead> {
   const { documents } = await at.allDocuments();
   const replacing = new Set(documents.map((d) => d['@id']));
   const ctx = createWriteContext(at, documents, replacing, '');
@@ -65,27 +106,27 @@ export async function checkBranch(store: Store): Promise<CheckReport> {
     if (!(err instanceof InvariantError)) throw err;
     violations = err.violations.filter((v) => !WRITE_ONLY_RULES.has(v.code));
   }
-  if (names) violations.push(...checkOwnership(names, documents));
   return {
-    commit: commit ?? '',
     documents: documents.length,
     violations,
-    skipped: [...WRITE_ONLY_RULES].map(([code, reason]) => ({ code, reason })),
+    registry: new Map(documents.flatMap((doc, index) => (REGISTRY_CLASSES.has(doc['@type']) ? [[doc, index] as const] : []))),
   };
 }
 
 const checksOwnership = (store: Store): boolean => 'branch' in store.ref && store.ref.branch === REGISTRY_BRANCH;
 
 /** The whole-store rules: `main`'s records against the branches there are, as of now. */
-function checkOwnership(names: string[], documents: TerminusDocument[]): Violation[] {
+function checkOwnership(names: string[], registry: Map<TerminusDocument, number>): Violation[] {
   const out: Violation[] = [];
+  const documents = [...registry.keys()];
+  const indexOf = (doc: TerminusDocument): number => registry.get(doc) ?? -1;
   const active = documents.filter((d): d is GrantDocument => d['@type'] === 'Grant' && isActive(d as GrantDocument));
   for (const grant of active) {
     if (grant.branch !== undefined && !names.includes(grant.branch)) {
       out.push({
         code: 'grant_without_branch',
         id: grant['@id'],
-        index: documents.indexOf(grant),
+        index: indexOf(grant),
         field: 'branch',
         message: `${grant['@id']} grants ${grant.role} on branch ${grant.branch}, which the store does not have; revoke it (ADR-0068 decision 3)`,
       });
@@ -98,7 +139,7 @@ function checkOwnership(names: string[], documents: TerminusDocument[]): Violati
       out.push({
         code: 'requirement_without_branch',
         id: requirement['@id'],
-        index: documents.indexOf(requirement),
+        index: indexOf(requirement),
         field: 'branch',
         message: `${requirement['@id']} requires ${String(requirement.check)} of merges into branch ${branch}, which the store does not have; revoke it (ADR-0070 decision 5)`,
       });
@@ -109,7 +150,7 @@ function checkOwnership(names: string[], documents: TerminusDocument[]): Violati
       out.push({
         code: 'workspace_without_branch',
         id: record['@id'],
-        index: documents.indexOf(record),
+        index: indexOf(record),
         field: 'branch',
         message: `${record['@id']} makes ${record.branch} a workspace, and the store has no such branch; close the record (ADR-0072 decision 2)`,
       });
@@ -121,7 +162,7 @@ function checkOwnership(names: string[], documents: TerminusDocument[]): Violati
           out.push({
             code: 'request_without_branch',
             id: record['@id'],
-            index: documents.indexOf(record),
+            index: indexOf(record),
             field,
             message: `${record['@id']} is Open and names ${branch} as its ${field}, which the store does not have; close the request (ADR-0072 decision 5)`,
           });
@@ -139,7 +180,7 @@ function checkOwnership(names: string[], documents: TerminusDocument[]): Violati
       out.push({
         code: 'duplicate_user',
         id: user['@id'],
-        index: documents.indexOf(user),
+        index: indexOf(user),
         field: 'externalId',
         message: `${user['@id']} and ${first} are both registered as ${String(user.externalId)}${typeof user.issuer === 'string' ? ` at ${user.issuer}` : ''}; one person is one User (ADR-0032 decision 2), and resolution finds only one of them`,
       });

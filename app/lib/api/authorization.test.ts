@@ -978,3 +978,94 @@ describe('the merge gate (ADR-0070 decisions 6 and 7)', () => {
     }
   });
 });
+
+describe("the operator's check as a read: GET /branches/:name/violations (ADR-0062, note of 2026-12-14)", () => {
+  const CHECKED = `test-authz-checked-${stamp}`;
+  const client = createClient({ baseUrl: 'http://localhost', user: 'demo-designer@example.edu', fetch: (input, init) => hub.request(input, init) });
+  const read = async (branch: string, headers: Record<string, string> = HEADERS) => json(await hub.request(`/api/v1/branches/${branch}/violations`, { headers }));
+  const about = (body: { violations: Array<{ code: string; message: string }> }, text: string) => body.violations.filter((v) => v.message.includes(text)).map((v) => v.code);
+
+  beforeAll(async () => {
+    expect((await on('POST', '/branches', { name: CHECKED })).status).toBe(201);
+  });
+
+  it("is an administrator's: a maintainer of every branch is refused, an agent is, and a request that names no one", async () => {
+    const reviewer = { 'Armature-User': 'demo-reviewer@example.edu' };
+    const refused = async (headers: Record<string, string>, branch: string) => {
+      const res = await read(branch, headers);
+      expect(res.status, JSON.stringify(res.body)).toBe(403);
+      expect(res.body).toMatchObject({ error: 'forbidden', permission: 'check_branch', branch });
+    };
+    await refused(reviewer, 'main');
+    expect((await write([grant({ user: REVIEWER, role: 'Maintainer' })], 'For the test')).status).toBe(200);
+    await refused(reviewer, 'main');
+    expect((await write([grant({ user: REVIEWER, role: 'Maintainer', status: 'Revoked' })], 'The test is over')).status).toBe(200);
+    await refused({ 'Armature-User': AGENT_EXTERNAL_ID }, CHECKED);
+    expect((await hub.request('/api/v1/branches/main/violations')).status).toBe(401);
+    // Refused before the branch is looked for: what exists is not told to someone who may not ask.
+    await refused(reviewer, `no-such-${stamp}`);
+    const unknown = await read(`no-such-${stamp}`);
+    expect([unknown.status, unknown.body.error]).toEqual([404, 'unknown_ref']);
+  });
+
+  it("gives the operator's report on main, with the commit as the ETag, and writes nothing", async () => {
+    const before = await scratch('main').head();
+    const res = await hub.request('/api/v1/branches/main/violations', { headers: HEADERS });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toEqual({ branch: 'main', ...(await checkBranch(scratch('main'))) });
+    expect(body.commit).toBe(before!.id);
+    expect(res.headers.get('ETag')).toBe(`"${body.commit}"`);
+    expect(await client.branches.violations('main')).toMatchObject({ commit: body.commit, data: body });
+    expect((await scratch('main').head())!.id).toBe(before!.id);
+  });
+
+  it('finds a record the rules refuse, written around them, and finds nothing once it is put right', async () => {
+    const finding = { '@id': `DesignFinding/checked-${stamp}`, '@type': 'DesignFinding', label: 'Dismissed with no reason', finding: 'f', subject: ['Module/how-ai-works'], status: 'Dismissed', asOf: (await scratch(CHECKED).head())!.id };
+    await scratch(CHECKED).insertDocument(finding as unknown as TerminusDocument, { author: DESIGNER, message: 'Around the rules' });
+    const broken = await read(CHECKED);
+    expect(broken.body.violations).toEqual([expect.objectContaining({ code: 'rationale_required', id: finding['@id'], field: 'resolutionRationale' })]);
+    // The answer is kept by commit, so the repair, which is a commit, is seen at once.
+    expect((await on('PUT', `/documents/${finding['@id']}?branch=${CHECKED}`, { message: 'Say why', document: { ...finding, resolutionRationale: 'Retired next term' } })).status).toBe(200);
+    const repaired = await read(CHECKED);
+    expect(repaired.body.violations).toEqual([]);
+    expect(repaired.body.commit).not.toBe(broken.body.commit);
+  });
+
+  it('judges the rules about the whole store every time: a branch made, then gone, with main where it was', async () => {
+    const PASSING = `test-authz-passing-${stamp}`;
+    const before = (await read('main')).body;
+    expect(about(before, PASSING)).toEqual([]);
+    await scratch('main').createBranch(PASSING, { branch: 'main' }); // around the route, so no Owner grant and no commit on main
+    const during = (await read('main')).body;
+    expect(during.commit).toBe(before.commit);
+    expect(about(during, PASSING)).toEqual(['branch_without_owner']);
+    await scratch('main').deleteBranch(PASSING);
+    const after = (await read('main')).body;
+    expect(after).toEqual(before);
+  });
+
+  it("judges them on main's own records when a branch with main's head was asked about first", async () => {
+    const TWIN = `test-authz-twin-${stamp}`;
+    // A grant on main naming no branch, so main has a finding its records alone can give; then a branch at that very commit.
+    const ghost = await json(await write([grant({ user: REVIEWER, role: 'Maintainer', branch: `${TWIN}-ghost` })], 'A grant on a branch that does not exist'));
+    expect(ghost.status).toBe(200);
+    await scratch('main').createBranch(TWIN, { branch: 'main' });
+    const twin = (await read(TWIN)).body;
+    // The rules about the whole store are main's alone, so the branch is not told of them.
+    expect(about(twin, TWIN)).toEqual([]);
+    const main = (await read('main')).body;
+    expect(main.commit).toBe(twin.commit);
+    expect(main.violations).toContainEqual(expect.objectContaining({ code: 'grant_without_branch', id: ghost.body.ids[0] }));
+    await scratch('main').deleteBranch(TWIN);
+  });
+
+  it('a grant that expires is seen to, though nothing is written when it does', async () => {
+    const expires = new Date(Date.now() + 4_000).toISOString();
+    const brief = await json(await write([grant({ user: REVIEWER, role: 'Maintainer', branch: `test-authz-brief-${stamp}`, expires })], 'In force for a few seconds'));
+    expect(brief.status).toBe(200);
+    const named = async () => (await read('main')).body.violations.some((v: { id?: string }) => v.id === brief.body.ids[0]);
+    expect(await named()).toBe(true);
+    await vi.waitFor(async () => expect(await named()).toBe(false), { timeout: 10_000, interval: 500 });
+  });
+});

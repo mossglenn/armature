@@ -681,6 +681,34 @@ describe('merge requests (decision 5)', () => {
     expect(await headMessage('main')).toContain('1 open merge request(s) naming it closed');
   });
 
+  it('a request whose branch went around the hub is closed as any other, by whoever may, and is then no finding', async () => {
+    const found = async (id: string) =>
+      (await json(await on('GET', '/branches/main/violations'))).body.violations.filter((v: { id?: string }) => v.id === id).map((v: { code: string; field: string }) => `${v.code}@${v.field}`);
+    // Deleted in the store, as a second hub that stopped halfway or a restored backup leaves it: no record on main says so.
+    const ws = await workspace(on, HERE);
+    expect((await here('PUT', `/documents/LearningNeed/${ws}?branch=${ws}`, need('In the workspace'))).status).toBe(200);
+    const method = name('method');
+    expect((await on('POST', '/branches', { name: method })).status).toBe(201);
+    for (const { source, target, gone, missing } of [
+      { source: (await work()).branch, target: 'main', gone: 'source', missing: 'source' },
+      { source: (await work(method)).branch, target: method, gone: 'target', missing: 'target' },
+      { source: ws, target: 'main', gone: 'source', missing: 'source' },
+    ] as const) {
+      const opened = await open(source, target);
+      expect(opened.status, JSON.stringify(opened.body)).toBe(201);
+      const id = opened.body['@id'];
+      expect(await found(id)).toEqual([]);
+      await scratch('main').deleteBranch(gone === 'source' ? source : target);
+      expect(await found(id)).toEqual([`request_without_branch@${missing}`]);
+      expect((await json(await on('GET', `/merge-requests/${idOf(opened.body)}`))).body.health).toMatchObject({ mergeable: false, missing });
+      expect((await reviewer('POST', `/merge-requests/${idOf(opened.body)}/close`)).status).toBe(403);
+      const closed = await json(await on('POST', `/merge-requests/${idOf(opened.body)}/close`));
+      expect(closed.status, JSON.stringify(closed.body)).toBe(200);
+      expect(closed.body.request).toMatchObject({ status: 'Closed', decidedBy: DESIGNER });
+      expect(await found(id)).toEqual([]);
+    }
+  });
+
   it("the gate's refusals come through a request as through a merge: pending, failed, then passed with the Armature-Check trailer beside the request's", async () => {
     const REPORTER = `agent:test/ws-gate-${stamp}`;
     const registered = await json(await on('POST', '/users', { message: 'A check service', user: { displayName: 'Gate', externalId: REPORTER } }));

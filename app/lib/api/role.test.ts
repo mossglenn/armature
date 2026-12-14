@@ -86,6 +86,7 @@ describe('GET /discover names the role and its refusals (plan §3)', () => {
       'POST /api/v1/branches',
       'POST /api/v1/branches/:name/merge',
       'DELETE /api/v1/branches/:name',
+      'GET /api/v1/branches/:name/violations',
       // The records that make a branch a workspace are the remote's (ADR-0072); the merge-request routes are
       // under a capability a workspace hub does not list at all.
       'GET /api/v1/workspaces',

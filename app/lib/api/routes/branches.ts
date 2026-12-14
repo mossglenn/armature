@@ -11,8 +11,9 @@ import { livesOnMain } from '../classes';
 import { commitMessage, registry, REGISTRY_BRANCH, resolveUser, type ResolvedUser } from '../identity';
 import { activeWorkspace, closed, newWorkspace, parseLink, requireLink, type WorkspaceDocument } from '../workspaces';
 import { isInternalBranch } from '../role';
+import { CommitMemo } from '../memo';
 import { changesOf, idFromIri, isRecord, isUnknownRef, mergeSourceOf, StoreError, type Commit, type ConflictWitness, type Ref, type Store, type TerminusDocument, type WitnessField } from '../store';
-import { checkBranch } from '../../operator/check';
+import { checkBranch, type RulesRead } from '../../operator/check';
 import { differingFields, hasParts, sameContent } from '../insertConflicts';
 import type { Violation } from '../invariants';
 
@@ -30,6 +31,8 @@ import type { Violation } from '../invariants';
  *                               (ADR-0072 decision 5; ./mergeRequests.ts); a merge into a workspace carries its link
  *   GET  /:name/changes?since=  changed document ids since a commit
  *   GET  /:name/log?start=&count=  the branch's commits, newest first, paged, read at its head
+ *   GET  /:name/violations      every rule over every document on the branch, and on main the rules about the whole store: the
+ *                               operator's check as a read, an administrator's (ADR-0062, note of 2026-12-14)
  *   DELETE /:name               only when another branch holds the head; 409 otherwise
  *
  * No reset, squash or rebase: shared history is never rewritten (decision
@@ -729,4 +732,28 @@ branches.get('/:name/log', async (c) => {
   }
   const all = [...local.map(toHead), ...kept.commits];
   return c.json({ branch: name, head: head.id, start, count, commits: all.slice(start, start + count) });
+});
+
+/**
+ * What the rules say of a commit, kept by it: the engine reads every document
+ * and gives the same answer for good. Commit identifiers are the store's own
+ * random ones, as for `DRY_RUNS`, so one names one state in whatever database.
+ */
+const RULES_READ = new CommitMemo<RulesRead>(50);
+
+/**
+ * The operator's `check` as a read (ADR-0062, note of 2026-12-14): what breaks
+ * a rule on the branch as it stands, for an administrator. Nothing is written
+ * and nothing is repaired; a rule added after a record was written, and a
+ * write that went around the hub, are what it finds. On `main` the rules
+ * about the whole store are judged too, on the branches there are now, so two
+ * answers at one commit may differ in those. Not named for the check, the
+ * word being ADR-0070's (the vocabulary's `check`).
+ */
+branches.get('/:name/violations', async (c) => {
+  const { name } = c.req.param();
+  await requirePermission(c, await resolveUser(c), { permission: 'check_branch', branch: name });
+  const report = await checkBranch(storeFor(c, { branch: name }), RULES_READ);
+  setEtag(c, report.commit);
+  return c.json({ branch: name, ...report });
 });
