@@ -235,11 +235,23 @@ export function runCore(options: CoreOptions): Core {
     return current.user;
   };
 
-  /** One request to the program's own app, answered as the route answered it. */
-  const viaProgram = async (method: string, path: string, body?: unknown, asOwner = false): Promise<Answer> => {
+  /**
+   * Whom a removal is asked as. Under oidc the instance alone says who is signed in, and a removal is for the
+   * person it may not answer: signed out, offline, or refused everything. So the workspace's own record names its
+   * owner where the answer is not already held (ADR-0065 decision 6, note of 2026-12-14). What a removal then asks
+   * of the instance is still checked against the sign-in there (`requireRemoteIdentity`).
+   */
+  const remover = async (branch: string): Promise<string | undefined> => {
+    if (opened().settings.identity?.resolver !== 'oidc') return owner();
+    return me?.externalId ?? (await started().config.workspaces!.get(branch))?.ownerExternalId;
+  };
+
+  /** One request to the program's own app, answered as the route answered it; `asOwner` sends who is signed in, or the person given. */
+  const viaProgram = async (method: string, path: string, body?: unknown, asOwner: boolean | { user?: string } = false): Promise<Answer> => {
     const { program } = started();
     const headers: Record<string, string> = { 'Content-Type': 'application/json', [LOCAL_TOKEN_HEADER]: localToken ?? '' };
-    if (asOwner) headers['Armature-User'] = await owner();
+    const user = typeof asOwner === 'object' ? asOwner.user : asOwner ? await owner() : undefined;
+    if (user) headers['Armature-User'] = user;
     const res = await program.request(`/api/v1${path}`, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     return answerFromResponse(res);
   };
@@ -899,7 +911,8 @@ export function runCore(options: CoreOptions): Core {
       if (discard !== undefined && (typeof discard !== 'number' || !Number.isInteger(discard) || discard < 1)) {
         throw new ApiError(400, 'bad_request', 'discard must be the whole number of commits to give up', { field: 'discard' });
       }
-      return viaProgram('DELETE', `/workspace/${named(request)}${discard === undefined ? '' : `?discard=${discard}`}`, undefined, true);
+      const user = await remover(text(request, 'workspace'));
+      return viaProgram('DELETE', `/workspace/${named(request)}${discard === undefined ? '' : `?discard=${discard}`}`, undefined, { user });
     },
     // The workspace's merge request into its parent (ADR-0072 decisions 5 and 7), which replaced delivery and its dry run:
     // the record, its health and every refusal are the instance's, passed on as the routes answer them.

@@ -843,9 +843,12 @@ describe('the sign-in and a push through the token source, against a remote unde
   const exchanges: URLSearchParams[] = [];
   const revocations: URLSearchParams[] = [];
   let refreshes = 0;
+  /** Set by a test: the computer is offline of the identity provider. */
+  let issuerDown = false;
   /** The identity provider: its metadata, and a token endpoint issuing the owner's tokens, rotating the refresh token on each refresh. */
   const issuer: FetchLike = async (input, init) => {
     const url = String(input);
+    if (issuerDown) throw new TypeError(`fetch failed: ${url}`);
     if (url === `${ISSUER}/.well-known/openid-configuration`) {
       return Response.json({ issuer: ISSUER, authorization_endpoint: `${ISSUER}/auth`, token_endpoint: `${ISSUER}/token`, revocation_endpoint: `${ISSUER}/revoke` });
     }
@@ -1022,6 +1025,78 @@ describe('the sign-in and a push through the token source, against a remote unde
     expect(revocations).toHaveLength(1);
     // Reads of the workspace stay local and need no sign-in.
     expect((await driver.ask('workspaces')).status).toBe(200);
+  });
+
+  it('removes a workspace from this computer without the instance: a discard signed out and offline, and either way once the registration is ended (ADR-0065 decision 6, note of 2026-12-14)', async () => {
+    const restart = async () => {
+      expect((await driver.ask('stop')).status).toBe(200);
+      expect((await driver.ask('start', { dataDir, localToken, refreshToken: `refresh-${refreshes}` })).body).toMatchObject({ started: true });
+    };
+    const write = async (branch: string) => {
+      const written = await fetch(`${hub}/api/v1/documents?branch=${branch}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Armature-User': OWNER, 'Armature-Local-Token': localToken },
+        body: JSON.stringify({ message: 'Never to be pushed', documents: [{ '@type': 'LearningNeed', label: 'A need', rationale: 'r' }] }),
+      });
+      expect(written.status).toBe(200);
+    };
+    const asOperator = async (method: string, path: string, body?: unknown) => {
+      const res = await fetch(`${headerRemote.url}/api/v1/users/${ownerId.split('/')[1]}${path}`, {
+        method,
+        headers: { 'Content-Type': 'application/json', 'Armature-User': DESIGNER },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      expect(res.status, path).toBe(200);
+      return (await res.json()) as { shown?: string };
+    };
+    const here = async () => ((await driver.ask('workspaces')).body as unknown as Array<{ branch: string }>).map((w) => w.branch);
+    const asideOf = (body: unknown) => join(dataDir, 'workspaces', ...(body as { discarded: { setAside: string } }).discarded.setAside.split('/'));
+
+    await restart();
+    const [OFFLINE, ENDED, ENDED_UNPUSHED] = ['offline', 'ended', 'unpushed'].map((name) => `${WS}-${name}`);
+    for (const name of ['offline', 'ended', 'unpushed']) expect((await driver.ask('create', { name: `${NAME}-${name}` })).status).toBe(201);
+
+    // Signed out: the discard goes ahead, the link left for the owner; a removal, which tells the instance, asks for the sign-in.
+    await write(WS);
+    expect((await driver.ask('signOut')).status).toBe(200);
+    expect(await driver.ask('remove', { workspace: ENDED })).toMatchObject({ status: 401, body: { error: 'signed_out' } });
+    const signedOut = await driver.ask('remove', { workspace: WS, discard: 1 });
+    expect(signedOut, JSON.stringify(signedOut.body)).toMatchObject({ status: 200, body: { remote: 'untouched', link: 'kept', discarded: { commits: [expect.any(String)] } } });
+
+    // Started offline of the provider, with a sign-in kept that cannot be used.
+    await write(OFFLINE);
+    issuerDown = true;
+    try {
+      await restart();
+      const offline = await driver.ask('remove', { workspace: OFFLINE, discard: 1 });
+      expect(offline, JSON.stringify(offline.body)).toMatchObject({ status: 200, body: { remote: 'untouched', link: 'kept' } });
+    } finally {
+      issuerDown = false;
+    }
+
+    // The registration ended, the app started since: nothing unpushed, the copy here goes and its files are set aside.
+    await write(ENDED_UNPUSHED);
+    await asOperator('POST', '/end', { message: 'Their registration ended' });
+    try {
+      await restart();
+      expect(await driver.ask('remove', { workspace: ENDED_UNPUSHED })).toMatchObject({ status: 409, body: { error: 'unpushed_commits' } });
+      expect(await driver.ask('remove', { workspace: ENDED_UNPUSHED, discard: 1 })).toMatchObject({ status: 200, body: { remote: 'untouched', link: 'kept' } });
+      const ended = await driver.ask('remove', { workspace: ENDED });
+      expect(ended, JSON.stringify(ended.body)).toMatchObject({ status: 200, body: { remote: 'untouched', reason: 'registration_ended', discarded: { commits: [] } } });
+      expect(readdirSync(asideOf(ended.body))).toContain('workspace.json');
+      expect(existsSync(join(dataDir, 'workspaces', ENDED))).toBe(false);
+      expect(await here()).toEqual([]);
+    } finally {
+      const { shown } = await asOperator('GET', '/registration');
+      await asOperator('POST', '/restore', { message: 'Restored', grants: 'affirm', shown });
+    }
+    // Nothing changed on the instance: every branch is there, still linked to this computer.
+    for (const branch of [WS, OFFLINE, ENDED, ENDED_UNPUSHED]) {
+      const record = await fetch(`${oidcRemote.url}/api/v1/workspaces/${branch}`, { headers: { Authorization: `Bearer ${await signed(OWNER)}` } });
+      expect([branch, record.status]).toEqual([branch, 200]);
+      expect((await record.json()) as object).toHaveProperty('link');
+    }
+    expect((await driver.ask('signOut')).status).toBe(200);
   });
 
   it('cancels a sign-in that waits on the browser, and nothing else (the 2026-11-09 review’s P8)', async () => {
