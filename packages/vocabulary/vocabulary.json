@@ -1,6 +1,6 @@
 {
   "$schema": "./vocabulary.schema.json",
-  "revision": "2026-12-12",
+  "revision": "2026-12-14",
   "terms": [
     {
       "id": "instance",
@@ -1254,6 +1254,22 @@
         "section": 7,
         "concept": "Register a person",
         "in": "recommended"
+      }
+    },
+    {
+      "id": "refusal.registration_ended",
+      "name": "Your registration on <instance> has ended; ask an administrator to restore it",
+      "status": "chosen",
+      "audience": [
+        "people"
+      ],
+      "means": "The words for the refusal of a person whose registration an administrator ended. The refusal names whose registration it is (`externalId`): where that is an agent or a service, these words are not for it.",
+      "identifiers": [
+        "registration_ended"
+      ],
+      "row": {
+        "section": 7,
+        "concept": "End a registration, restore it"
       }
     },
     {
@@ -4003,6 +4019,7 @@
         "people"
       ],
       "use": "action.revert",
+      "allowed": "Taking back the end of a person's registration (ADR-0092), which is no commit undone.",
       "reason": "In Google Docs and Figma it replaces the whole state [S3][S20]; a revert is a new commit.",
       "row": "§6, Correcting a mistake"
     },
