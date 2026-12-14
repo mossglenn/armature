@@ -18,7 +18,7 @@ Abbreviations: ADR (Architecture Decision Record, `schema/docs/adr/`), API (appl
 |---|---|---|
 | Register a person; grant or revoke; require a check; close branches with no owner | A route | A page only |
 | A grant or a required check naming a branch that is gone; a branch with no owner | Found by `check`; repaired by a route (revoke, or grant an owner) | Seeing it (§3.1) and a page |
-| A merge request naming a branch that is gone | Found by `check`; documented as the operator's `put`. From reading the code, `POST /merge-requests/:id/close` should do it, since it never looks at the branches. *To be tested first.* | Seeing it, and a page |
+| A merge request naming a branch that is gone | Found by `check`; documented as the operator's `put`. `POST /merge-requests/:id/close` does it, since it never looks at the branches (tested 2026-12-14, with the source gone, the target gone, and a workspace gone). | Seeing it, and a page |
 | A workspace record whose branch was never made | Found by `check`; closes itself if the name is used again, else the operator's `put` | Seeing it, and one small route (§3.4) |
 | A person's name, email or issuer is wrong | The operator's `put` on `main` | A route (§3.2) |
 | A person has left the project | An administrator ends their registration, through the API (since 2026-12-13; ADR-0092) | A page (§3.3) |
@@ -35,7 +35,7 @@ The first row is where the everyday cost is. The last four are rare, and each is
 
 Each is an ordinary route: the caller is a signed-in person, the permission is a grant in force on `main` (ADR-0068), and every change is a commit by that person with a reason.
 
-1. **The check as a read.** The operator's `check` over `main` or a named branch, for an Administrator. It writes nothing and the code exists (`app/lib/operator/check.ts`); a merge already runs it inside the hub. It reads the whole branch and takes seconds, so its answer is kept by commit, as a merge's dry run is. That part must not be kept for the rules that compare records with the branches that exist, since a branch can go without a commit on `main`.
+1. **The check as a read.** *Built 2026-12-14 as `GET /branches/:name/violations`, the word "check" being kept for the tools of ADR-0070 (ADR-0062, note of that day; [API reference](api.md), Branches).* The operator's `check` over `main` or a named branch, for an Administrator. It writes nothing and the code exists (`app/lib/operator/check.ts`); a merge already runs it inside the hub. It reads the whole branch and takes seconds, so its answer is kept by commit, as a merge's dry run is. That part must not be kept for the rules that compare records with the branches that exist, since a branch can go without a commit on `main`.
 2. **Correcting a person.** `PUT /users/:id`, which ADR-0062 decision 8 foresaw "when a client needs it". It carries over both refusals the operator's tool makes: no second record under one identity, and no edit while another branch holds a carried copy of the person, since every merge of that branch would then conflict. The second will surprise people, so the answer names the branches. Changing `externalId` or `issuer` changes who signs in as that person, so those two stay in the shell (§7, question 4).
 3. **Ending and restoring a registration.** Built 2026-12-13 (ADR-0092). `POST /users/:id/end` refuses the person everything, reading included, through any tool; `POST /users/:id/restore` takes that back. The page then shows the grants the person had, and the administrator either confirms them or removes them all, after which permissions are granted the standard way. It is worth having without any page.
 
@@ -77,7 +77,7 @@ Both need an instance under `oidc`: under `header` the hub believes whatever nam
 
 Each step is useful if the next is never taken.
 
-1. **The check as a read** (§3.1), in `@armature/client` too. Test closing a merge request whose branch is gone, and correct the deployment guide if it works.
+1. **The check as a read** (§3.1), in `@armature/client` too. *Done 2026-12-14, with the test of closing a merge request whose branch is gone, which works, and the deployment guide corrected.*
 2. **Ending a registration** (§3.3): the decision record (ADR-0092, done 2026-12-12), then the build (done 2026-12-13; the desktop app's words for the refusal 2026-12-14, in its next release). First if an instance is about to hold a project's work.
 3. **Correcting a person** (§3.2).
 4. **Sign-in in the browser,** on one page that only shows who the hub says you are and which grants you hold. Rehearsed on a fresh virtual machine with the Keycloak profile, since authentication changes.
