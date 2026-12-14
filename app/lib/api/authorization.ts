@@ -27,6 +27,8 @@ import { findExisting } from './write';
  *   register a person        an Administrator
  *   end or restore a         an Administrator, never of their own (409 `own_registration`;
  *   registration             ADR-0092 decisions 3 and 4)
+ *   check a branch           an Administrator (ADR-0062, note of 2026-12-14): every rule over every
+ *                            document, `GET /branches/:name/violations`
  *   list users               under `oidc`, a Maintainer of main or an Administrator; a full
  *                            export to anyone else carries only the users its records name
  *                            (decision 4's notes of 2026-10-30 and 2026-11-05; under `header`
@@ -85,6 +87,8 @@ export type Operation =
   | { permission: 'list_users' }
   /** Ending the registration of `user`, reading whether it is ended, or restoring it (ADR-0092 decision 3). */
   | { permission: 'end_registration'; user: string }
+  /** Every rule over every document on `branch`, as the operator's `check` runs it (ADR-0062, note of 2026-12-14). */
+  | { permission: 'check_branch'; branch: string }
   /** A `CheckRequirement` for merges into `branch` (`main` when the record names none); `locked` when the record written or replaced is. */
   | { permission: 'write_requirement'; branch: string; locked: boolean }
   /** A check run about a commit on `branch` (ADR-0070 decision 4). */
@@ -162,6 +166,8 @@ function refusal(who: ResolvedUser, op: Operation, grants: GrantDocument[], wind
       return admin ? undefined : `putting the rule ${op.rule} in force for the instance needs an Administrator`;
     case 'end_registration':
       return admin ? undefined : 'ending or restoring a registration needs an Administrator';
+    case 'check_branch':
+      return admin ? undefined : `reading what breaks a rule on ${op.branch} needs an Administrator`;
     case 'list_users':
       return maintains(REGISTRY_BRANCH) || admin ? undefined : `listing users needs Maintainer of ${REGISTRY_BRANCH} or an Administrator`;
     case 'override_check':

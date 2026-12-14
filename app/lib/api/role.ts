@@ -19,6 +19,7 @@ export const REMOTE_ONLY = [
   { method: 'POST', path: '/branches', capability: 'armature/branches', what: 'A workspace is created on the remote' },
   { method: 'POST', path: '/branches/:name/merge', capability: 'armature/branches', what: 'A merge happens on the remote' },
   { method: 'DELETE', path: '/branches/:name', capability: 'armature/branches', what: 'A branch is deleted on the remote' },
+  { method: 'GET', path: '/branches/:name/violations', capability: 'armature/branches', what: 'What breaks a rule is read on the remote' },
   { method: 'POST', path: '/users', capability: 'armature/users', what: 'A User is registered on the remote' },
   { method: 'GET', path: '/users/:id/registration', capability: 'armature/users', what: 'Whether a registration is ended is read on the remote' },
   { method: 'POST', path: '/users/:id/end', capability: 'armature/users', what: 'A registration is ended on the remote' },
