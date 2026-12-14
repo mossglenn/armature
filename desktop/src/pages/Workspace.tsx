@@ -77,6 +77,8 @@ export function removedSentence(branch: string, result: RemoveResult, instance: 
     const count = result.discarded?.commits.length ?? 0;
     const given = count ? ` with ${commitsOf(count)} that ${count === 1 ? 'was' : 'were'} not on ${instance}` : '';
     const where = result.discarded?.setAside ? ` Its files were moved to the discarded folder, in the workspaces folder under ${result.discarded.setAside}.` : '';
+    // The instance refuses the person everything (ADR-0092), so the workspace left this computer alone.
+    if (result.reason === 'registration_ended' || result.reason === 'not_registered') return `${branch} is removed from this computer.${where} ${notAsked(instance, result.reason)}, so nothing was changed there.`;
     return `${branch} is removed from this computer${given}.${where} ${sentence(instance)} was not asked, and keeps whatever was pushed.`;
   }
   // vocabulary-allow: delete
@@ -277,6 +279,8 @@ export function Workspace({
       // vocabulary-allow: delete
       if (r?.deleted) back(`${branch} is merged into ${parent} and removed from this computer. Its branch is deleted on ${instance}.`);
     });
+  /** The instance refuses the person everything, so a removal is this computer's alone. */
+  const refusedThere = status && 'reachable' in status.remote && (status.remote.reason === 'registration_ended' || status.remote.reason === 'not_registered') ? status.remote.reason : undefined;
   /** Where the instance links this workspace, when it could be asked and it is not here. */
   const linked = status && !('reachable' in status.remote) && (status.remote.link === 'elsewhere' || status.remote.link === 'unlinked') ? status.remote : undefined;
   const health = request?.health ? healthWord(request.health, parent) : undefined;
@@ -526,8 +530,10 @@ export function Workspace({
       <div className="mt-6 rounded-lg border p-4" aria-label="Remove">
         <p className="font-medium">Remove from this computer</p>
         <p className="text-muted-foreground mt-1 text-sm">
-          {/* vocabulary-allow: delete */}
-          Takes the workspace off this computer, with nothing left to push. Its branch on {instance} is deleted too when its parent already has everything on it, as after a merge; otherwise it is kept there, linked to no computer.
+          {refusedThere
+            ? `Takes the workspace off this computer, with nothing left to push, and moves its files to the discarded folder (_discarded, in the workspaces folder). ${notAsked(instance, refusedThere)}, so nothing is changed there.`
+            : // vocabulary-allow: delete
+              `Takes the workspace off this computer, with nothing left to push. Its branch on ${instance} is deleted too when its parent already has everything on it, as after a merge; otherwise it is kept there, linked to no computer.`}
         </p>
         {confirmingRemove ? (
           <div className="mt-3 flex items-center gap-2" role="group" aria-label="Confirm the removal">

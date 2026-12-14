@@ -920,7 +920,8 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
       return ok({ cursor: String(model.remoteEvents), changed: model.remoteEvents !== since });
     },
     remove: (fields) => {
-      const refused = needsHub() ?? needsOwner();
+      // The workspace's own record names its owner, so no sign-in is needed until the instance is asked (2026-12-14).
+      const refused = needsHub();
       if (refused) return refused;
       const w = workspaceOf(fields);
       if (!w) return refuse(404, 'not_found', `This hub holds no workspace ${String(fields.workspace)}`);
@@ -935,13 +936,19 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
         }
         model.workspaces.delete(w.record.branch);
         // As the route since 2026-11-20: the instance's link to this computer is cleared when it answers and the link is this computer's.
-        const link = remoteDown ? 'kept' : w.link ? 'not_ours' : 'cleared';
-        if (!remoteDown && w.link?.state === 'elsewhere') model.elsewhere.linkedElsewhere.push({ branch: w.record.branch, parent: parentOf(w), ...(w.link.linkLabel ? { linkLabel: w.link.linkLabel } : {}), linkedAt: w.link.linkedAt });
-        else if (!remoteDown) model.elsewhere.unlinked.push({ branch: w.record.branch, parent: parentOf(w) });
+        const unasked = needsOwner() ?? needsRemote();
+        const link = unasked ? 'kept' : w.link ? 'not_ours' : 'cleared';
+        if (!unasked && w.link?.state === 'elsewhere') model.elsewhere.linkedElsewhere.push({ branch: w.record.branch, parent: parentOf(w), ...(w.link.linkLabel ? { linkLabel: w.link.linkLabel } : {}), linkedAt: w.link.linkedAt });
+        else if (!unasked) model.elsewhere.unlinked.push({ branch: w.record.branch, parent: parentOf(w) });
         return ok({ workspace: w.record, remote: 'untouched', link, discarded: { commits: given, setAside: `_discarded/${w.record.branch}.20261112T203000Z` } });
       }
       if (unpushed > 0) return refuse(409, 'unpushed_commits', `${unpushed} commit(s) of ${w.record.branch} are not pushed; push before removing it`);
+      const signedOut = needsOwner();
+      if (signedOut) return signedOut;
       model.workspaces.delete(w.record.branch);
+      if (remoteDown) return ok({ workspace: w.record, remote: 'kept', reason: 'unreachable', link: 'kept' });
+      // The instance refuses the person everything: this computer's copy goes, its files set aside, and nothing changes there.
+      if (needsRemote()) return ok({ workspace: w.record, remote: 'untouched', reason: 'registration_ended', discarded: { commits: [], setAside: `_discarded/${w.record.branch}.20261214T203000Z` } });
       // The instance deletes a branch its parent holds the head of: nothing of its own since it was made, or since it was last merged.
       const held = w.commits.length === (w.mergedAt ?? 0);
       if (held) return ok({ workspace: w.record, remote: 'deleted' });

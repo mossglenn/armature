@@ -950,6 +950,21 @@ test.describe('removing a workspace', () => {
     await expect(list).not.toContainText('demo-designer_glossary');
   });
 
+  test('once a registration is ended, a workspace is removed from this computer alone, and the page says so before and after (ADR-0065 decision 6)', async ({ page }) => {
+    await open(page, 'header');
+    await page.evaluate(() => (window as unknown as { __fakeCore: { registrationEnds: () => void } }).__fakeCore.registrationEnds());
+    const list = page.getByRole('list', { name: 'Your workspaces' });
+    await list.getByRole('button', { name: /demo-designer_glossary/ }).click();
+    const remove = page.getByLabel('Remove', { exact: true });
+    await expect(remove).toContainText('moves its files to the discarded folder');
+    await expect(remove).toContainText('Your registration on hub.example.test has ended, so nothing is changed there.');
+    await remove.getByRole('button', { name: 'Remove…', exact: true }).click();
+    await page.getByRole('group', { name: 'Confirm the removal' }).getByRole('button', { name: 'Remove', exact: true }).click();
+    await expect(page.getByRole('status').first()).toContainText('demo-designer_glossary is removed from this computer. Its files were moved to the discarded folder, in the workspaces folder under _discarded/demo-designer_glossary.');
+    await expect(page.getByRole('status').first()).toContainText('Your registration on hub.example.test has ended, so nothing was changed there.');
+    await expect(list).not.toContainText('demo-designer_glossary');
+  });
+
   test('a workspace merged without removing it is removed from the instance too', async ({ page }) => {
     await open(page, 'header');
     await page.getByRole('list', { name: 'Your workspaces' }).getByRole('button', { name: /demo-designer_unit-3/ }).click();
