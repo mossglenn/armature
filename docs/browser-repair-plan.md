@@ -1,6 +1,6 @@
 # Repair and administration in the browser: plan
 
-*Status: drafted and accepted 2026-12-12 (Amos), its five questions decided as recommended (§7); nothing built. Amos chose that day to plan this now rather than wait for an instance with real sign-in to ask for it. It says what an administrator still needs a server shell for, what has to be built to change that, and in what order (§6). The decisions are noted on ADR-0062; ending a registration (§3.3) has a record of its own, ADR-0092.*
+*Status: drafted and accepted 2026-12-12 (Amos), its five questions decided as recommended (§7). Step 2 of §6, ending a registration, is built (2026-12-13); the rest is not. Amos chose that day to plan this now rather than wait for an instance with real sign-in to ask for it. It says what an administrator still needs a server shell for, what has to be built to change that, and in what order (§6). The decisions are noted on ADR-0062; ending a registration (§3.3) has a record of its own, ADR-0092.*
 
 Abbreviations: ADR (Architecture Decision Record, `schema/docs/adr/`), API (application programming interface), OIDC (OpenID Connect), PKCE (Proof Key for Code Exchange, the sign-in flow for an app that can keep no secret).
 
@@ -21,7 +21,7 @@ Abbreviations: ADR (Architecture Decision Record, `schema/docs/adr/`), API (appl
 | A merge request naming a branch that is gone | Found by `check`; documented as the operator's `put`. From reading the code, `POST /merge-requests/:id/close` should do it, since it never looks at the branches. *To be tested first.* | Seeing it, and a page |
 | A workspace record whose branch was never made | Found by `check`; closes itself if the name is used again, else the operator's `put` | Seeing it, and one small route (§3.4) |
 | A person's name, email or issuer is wrong | The operator's `put` on `main` | A route (§3.2) |
-| A person has left the project | Nothing ends their registration | To be designed (§3.3) |
+| A person has left the project | An administrator ends their registration, through the API (since 2026-12-13; ADR-0092) | A page (§3.3) |
 | A record made by mistake, or written under the wrong class | The operator's `delete` | ADR-0085's removals (accepted, built with the breaking release), and a page |
 | A record that breaks a rule it predates | An ordinary write that fixes it; `put --unchecked` when the fix needs a state the rules refuse | The first needs a tool's page; the second stays in the shell |
 | Two records for one person | The operator's `delete` or `put` | Stays in the shell |
@@ -37,7 +37,7 @@ Each is an ordinary route: the caller is a signed-in person, the permission is a
 
 1. **The check as a read.** The operator's `check` over `main` or a named branch, for an Administrator. It writes nothing and the code exists (`app/lib/operator/check.ts`); a merge already runs it inside the hub. It reads the whole branch and takes seconds, so its answer is kept by commit, as a merge's dry run is. That part must not be kept for the rules that compare records with the branches that exist, since a branch can go without a commit on `main`.
 2. **Correcting a person.** `PUT /users/:id`, which ADR-0062 decision 8 foresaw "when a client needs it". It carries over both refusals the operator's tool makes: no second record under one identity, and no edit while another branch holds a carried copy of the person, since every merge of that branch would then conflict. The second will surprise people, so the answer names the branches. Changing `externalId` or `issuer` changes who signs in as that person, so those two stay in the shell (§7, question 4).
-3. **Ending and restoring a registration.** Designed in ADR-0092 (accepted 2026-12-12, not built). `POST /users/:id/end` refuses the person everything, reading included, through any tool; `POST /users/:id/restore` takes that back. The page then shows the grants the person had, and the administrator either confirms them or removes them all, after which permissions are granted the standard way. It is worth having without any page.
+3. **Ending and restoring a registration.** Built 2026-12-13 (ADR-0092). `POST /users/:id/end` refuses the person everything, reading included, through any tool; `POST /users/:id/restore` takes that back. The page then shows the grants the person had, and the administrator either confirms them or removes them all, after which permissions are granted the standard way. It is worth having without any page.
 4. **Closing a workspace record whose branch is gone.** One route, or the existing unlink route extended. Small, and only if the case is ever met outside a test.
 
 ## 4. Where the authority comes from
@@ -71,7 +71,7 @@ Both need an instance under `oidc`: under `header` the hub believes whatever nam
 Each step is useful if the next is never taken.
 
 1. **The check as a read** (§3.1), in `@armature/client` too. Test closing a merge request whose branch is gone, and correct the deployment guide if it works.
-2. **Ending a registration** (§3.3): the decision record (ADR-0092, done 2026-12-12), then the build. First if an instance is about to hold a project's work.
+2. **Ending a registration** (§3.3): the decision record (ADR-0092, done 2026-12-12), then the build (done 2026-12-13). First if an instance is about to hold a project's work.
 3. **Correcting a person** (§3.2).
 4. **Sign-in in the browser,** on one page that only shows who the hub says you are and which grants you hold. Rehearsed on a fresh virtual machine with the Keycloak profile, since authentication changes.
 5. **The pages:** People (register, correct, end), Access (grants, required checks, the ownerless window), Health (what `check` finds, each with its repair or the shell command for it).
