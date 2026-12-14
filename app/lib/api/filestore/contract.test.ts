@@ -24,8 +24,9 @@ const HEADERS = { 'Content-Type': 'application/json', 'Armature-User': DESIGNER 
 const stamp = Date.now().toString(36);
 const BRANCH = `test-contract-${stamp}`;
 const REQUIREMENTS = `test-contract-requirements-${stamp}`;
+const ENDS = `test-contract-ends-${stamp}`;
 /** Hash-keyed classes the seed holds no record of; each has its own test below. */
-const NOT_SEEDED = ['CheckRequirement'];
+const NOT_SEEDED = ['CheckRequirement', 'RegistrationEnd'];
 /** A document's route path: the type, then the id's local part. */
 const local = (id: string) => id.slice(id.indexOf('/') + 1);
 
@@ -104,6 +105,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await deleteScratchBranch(BRANCH, { as: DESIGNER }).catch(() => undefined);
   await deleteScratchBranch(REQUIREMENTS, { as: DESIGNER }).catch(() => undefined);
+  await deleteScratchBranch(ENDS, { as: DESIGNER }).catch(() => undefined);
 });
 
 describe('the ids the seed holds are the ids the file store mints (check AI)', () => {
@@ -118,7 +120,7 @@ describe('the ids the seed holds are the ids the file store mints (check AI)', (
       compared.set(doc['@type'], (compared.get(doc['@type']) ?? 0) + 1);
     }
     // The seed holds every Hash-keyed class, in each form its key takes (an absent Optional included),
-    // but CheckRequirement, whose ids the next test mints on a scratch branch.
+    // but those of NOT_SEEDED, whose ids the next two tests mint on scratch branches.
     expect([...compared.keys()].sort()).toEqual(hashed.filter((name) => !NOT_SEEDED.includes(name)).sort());
     expect(compared.get('Attestation')).toBeGreaterThan(0);
     expect(compared.get('Grant')).toBeGreaterThan(0);
@@ -145,6 +147,24 @@ describe('the ids the seed holds are the ids the file store mints (check AI)', (
       for (const doc of minted) expect(await hashId(index, doc), doc['@id']).toBe(doc['@id']);
     } finally {
       await deleteScratchBranch(REQUIREMENTS, { as: DESIGNER });
+    }
+  });
+
+  it("reproduces a RegistrationEnd's id, as the store mints it", async () => {
+    // The seed holds none: no one's registration is ended in it. A clone carries one that its branch
+    // holds (ADR-0092 decision 7), and a bring-in matches it by id. Minted as the requirements above are.
+    const server = createOperatorStore({ branch: 'main' });
+    await server.createBranch(ENDS, { branch: 'main' });
+    try {
+      await server.at({ branch: ENDS }).insertDocuments([{ '@type': 'RegistrationEnd', user: 'User/demo-reviewer', status: 'Revoked' } as unknown as TerminusDocument], {
+        author: 'User/demo-designer',
+        message: 'Contract: one registration ended and restored',
+      });
+      const { documents } = await server.at({ branch: ENDS }).queryDocuments('RegistrationEnd', {});
+      expect(documents).toHaveLength(1);
+      expect(await hashId(index, documents[0])).toBe(documents[0]['@id']);
+    } finally {
+      await deleteScratchBranch(ENDS, { as: DESIGNER });
     }
   });
 

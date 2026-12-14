@@ -87,8 +87,8 @@ const subdocIds = new Set(Object.values(classes).filter(isSubdoc).map((c) => c['
 const DOMAINS = [
   {
     label: 'Infrastructure',
-    description: 'Non-artifact types that underpin the design process: the user, the grants of authority recorded on main (ADR-0068), the rules in force for the whole instance, also on main (ADR-0090), the checks a merge requires, also on main (ADR-0070), the records that make a branch a workspace and that ask for a merge (ADR-0072), and the abstract roots every record inherits.',
-    ids: ['User', 'Grant', 'InstanceRule', 'CheckRequirement', 'Workspace', 'MergeRequest', 'DesignRecord', 'ArmatureDocument'],
+    description: 'Non-artifact types that underpin the design process: the user, the grants of authority recorded on main (ADR-0068), the ends of registrations, also on main (ADR-0092), the rules in force for the whole instance, also on main (ADR-0090), the checks a merge requires, also on main (ADR-0070), the records that make a branch a workspace and that ask for a merge (ADR-0072), and the abstract roots every record inherits.',
+    ids: ['User', 'RegistrationEnd', 'Grant', 'InstanceRule', 'CheckRequirement', 'Workspace', 'MergeRequest', 'DesignRecord', 'ArmatureDocument'],
   },
   {
     label: 'Outside the Graph',

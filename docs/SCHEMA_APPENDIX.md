@@ -1,6 +1,6 @@
 # Armature Schema Reference
 
-_Schema snapshot · Generated 2026-12-12_
+_Schema snapshot · Generated 2026-12-14_
 
 ---
 
@@ -45,6 +45,11 @@ classDiagram
   class InstanceRule {
     +InstanceRuleName rule
     +string rationale
+  }
+
+  class RegistrationEnd {
+    +User user
+    +GrantStatus status
   }
 
   class CheckRequirement {
@@ -327,6 +332,7 @@ classDiagram
   %% Relationships (solid: reference; dotted: optional; diamond: embedded subdocument)
   Grant --> User : user
   Grant "0..*" --> User : relayedUsers
+  RegistrationEnd --> User : user
   CheckRequirement --> User : reporter
   Workspace --> User : owner
   MergeRequest --> User : openedBy
@@ -378,7 +384,7 @@ classDiagram
 
 ## Infrastructure
 
-_Non-artifact types that underpin the design process: the user, the grants of authority recorded on main (ADR-0068), the rules in force for the whole instance, also on main (ADR-0090), the checks a merge requires, also on main (ADR-0070), the records that make a branch a workspace and that ask for a merge (ADR-0072), and the abstract roots every record inherits._
+_Non-artifact types that underpin the design process: the user, the grants of authority recorded on main (ADR-0068), the ends of registrations, also on main (ADR-0092), the rules in force for the whole instance, also on main (ADR-0090), the checks a merge requires, also on main (ADR-0070), the records that make a branch a workspace and that ask for a merge (ADR-0072), and the abstract roots every record inherits._
 
 ### `User`
 _category: infrastructure · key: Random_
@@ -392,6 +398,16 @@ _category: infrastructure · key: Random_
 | `email` | `string?` | optional |
 | `institution` | `string?` | optional |
 | `issuer` | `string?` | optional |
+
+### `RegistrationEnd`
+_category: infrastructure · key: Hash(user)_
+
+> The end of one person's, agent's or service's registration on this instance, recorded on main (ADR-0092). While its status is Active a remote hub refuses every request that resolves to that User, reading included, whatever tool sends it: 403 registration_ended. No record, or a Revoked one, means the User is registered as before. A record of its own and not a field on User, because a branch may carry a copy of a User (ADR-0032 decision 5) and an edit on main would then conflict at every merge of that branch (platform check W2d). Infrastructure, outside DesignRecord as Grant is (ADR-0017): it is not a design decision and cannot be the subject of a note, a finding or an attestation. Identity is a Hash over user, so there is at most one for each; a client never supplies the @id. IT HOLDS NO REASON, on purpose: everyone registered can read it, history is never erased, and an export that hides names would still carry free text. Say in the commit message that the registration ended, and nothing about why. Who ended it and when are the commit's (ADR-0025). Written by the hub alone, for an Administrator, through POST /users/:id/end and POST /users/:id/restore, and by no document route, so that a restore always shows the grants that were kept; the operator's put may write it (ADR-0062). The User, their records, commits, attestations and grants are left as they are; their grants confer nothing while the registration is ended. A workspace hub may hold a copy in a cloned branch and reads none: its remote refuses the person. The pseudonymous export profile rewrites user like every reference to a person (ADR-0031). API CONSTRAINTS: 0 (user is a User), 35 (main only). See ADR-0032, ADR-0067, ADR-0088, ADR-0092.
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `user` | `User` | required |
+| `status` | `GrantStatus` | required |
 
 ### `Grant`
 _category: infrastructure · key: Hash(user, role, branch)_
@@ -853,7 +869,7 @@ _category: relationship · extends `DesignRecord` · key: Hash(subject, fragment
 
 ### `GrantStatus`
 
-> Whether a Grant is in force. Active: the authority holds, unless expires has passed. Revoked: withdrawn; the record stays, with its rationale, so who held authority at a commit is a read of main at that commit. Deliberately two values and never a delete (ADR-0068 decision 2). Shared by CheckRequirement, which is withdrawn the same way (ADR-0070 decision 5).
+> Whether a Grant is in force. Active: the authority holds, unless expires has passed. Revoked: withdrawn; the record stays, with its rationale, so who held authority at a commit is a read of main at that commit. Deliberately two values and never a delete (ADR-0068 decision 2). Shared by CheckRequirement, which is withdrawn the same way (ADR-0070 decision 5). Shared by RegistrationEnd too, where Active means the registration is ended and Revoked that the end was taken back (ADR-0092 decision 1).
 
 - `Active`
 - `Revoked`
