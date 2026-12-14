@@ -18,8 +18,10 @@ import { changesOf, StoreError, type DocumentReader, type Store, type TerminusDo
  *      main is refused on any other branch: `Grant` (constraint 21, 400
  *      grants_live_on_main, ADR-0068 decision 2), `CheckRequirement`
  *      (constraint 23, 400 requirements_live_on_main, ADR-0070 decision 5),
- *      and the hub's own `Workspace` and `MergeRequest` (constraint 27, 400
- *      workspaces_live_on_main and merge_requests_live_on_main, ADR-0072)
+ *      `InstanceRule` (constraint 34, ADR-0090), the hub's own `Workspace`
+ *      and `MergeRequest` (constraint 27, 400 workspaces_live_on_main and
+ *      merge_requests_live_on_main, ADR-0072) and its `RegistrationEnd`
+ *      (constraint 35, 400 registration_ends_live_on_main, ADR-0092)
  *   2. identity: an id held by another type is a 409 (ADR-0024 decision 4);
  *      an existing document is found by @id, or for a Hash-keyed class by
  *      its key fields, so a replace is recognized either way. An omitted
@@ -163,29 +165,74 @@ export async function arrivedAt(branch: Store, ifMatch: string | undefined): Pro
 export async function writeDocuments(documents: TerminusDocument[], opts: WriteOptions): Promise<WriteResult> {
   const { branch } = opts;
   checkUnique(documents);
-  const onMain = documents.find((doc) => livesOnMain(doc['@type']));
-  if (onMain && (opts.target ?? branch.branch) !== REGISTRY_BRANCH) {
-    throw new ApiError(400, mainOnlyCode(onMain['@type']), `${onMain['@type']} documents live on ${REGISTRY_BRANCH} only, ${mainOnlyReason(onMain['@type'])}`);
-  }
-  const moved = (current: string | undefined) =>
-    new ApiError(412, 'precondition_failed', `Branch ${branch.branch} has moved since commit ${opts.ifMatch}`, {
-      expected: opts.ifMatch,
-      current,
-    });
+  checkPlace(documents, opts);
   // On a workspace hub a client may hold the remote's identifier of a pushed commit (ADR-0065 decision 5, note).
   const ifMatch = opts.ifMatch === undefined ? undefined : await branch.localCommit(opts.ifMatch);
   // The state a write without If-Match arrived at, read before the queue: after
   // its wait it would read the commit ahead of it as its own head and overwrite
   // it with no one told (ADR-0025 decision 7, note of 2026-11-06, built).
   const arrived = ifMatch ? undefined : opts.arrived ? opts.arrived.head : (await branch.head())?.id;
+  // A fresh copy each run: the pipeline fills fields in as it goes.
+  return inQueue(opts, ifMatch, async (at, head, state) => writeAt(structuredClone(documents), at, head, opts, state, arrived));
+}
+
+/**
+ * A write whose documents are settled inside the branch's queue: `decide`
+ * reads the branch at the head the write will land on and answers what to
+ * write, or nothing. For the hub's own records whose rule is about the state
+ * they replace, where a decision made before the queue could be overtaken by
+ * the commit ahead of it (ADR-0092 decision 4: of two administrators ending
+ * each other at once, the second must see the first's). Undefined when there
+ * was nothing to write. `decide` takes no queue of its own, which would wait
+ * on this one, and may run again when a writer outside the queue moves the
+ * branch. It holds no `If-Match` and no arrival: it replaces only what it has
+ * just read.
+ */
+export async function writeDecided(
+  decide: (at: DocumentReader) => Promise<TerminusDocument[]>,
+  opts: Omit<WriteOptions, 'ifMatch' | 'arrived'>
+): Promise<WriteResult | undefined> {
+  return inQueue(opts, undefined, async (at, head, state) => {
+    const documents = await decide(at);
+    if (!documents.length) return undefined;
+    checkUnique(documents);
+    checkPlace(documents, opts);
+    return writeAt(documents, at, head, opts, state, undefined);
+  });
+}
+
+/** Refuses a class that lives on `main` written for any other branch (constraints 21, 23, 27, 34 and 35). */
+function checkPlace(documents: TerminusDocument[], opts: WriteOptions): void {
+  const onMain = documents.find((doc) => livesOnMain(doc['@type']));
+  if (onMain && (opts.target ?? opts.branch.branch) !== REGISTRY_BRANCH) {
+    throw new ApiError(400, mainOnlyCode(onMain['@type']), `${onMain['@type']} documents live on ${REGISTRY_BRANCH} only, ${mainOnlyReason(onMain['@type'])}`);
+  }
+}
+
+/**
+ * Runs a write in the branch's queue at the head it finds there, again on the
+ * new head when a writer the queue does not hold moved the branch meanwhile,
+ * as the header says.
+ */
+async function inQueue<T>(
+  opts: WriteOptions,
+  ifMatch: string | undefined,
+  run: (at: DocumentReader, head: string | undefined, state: { replacing: string[] }) => Promise<T>
+): Promise<T> {
+  const { branch } = opts;
+  const moved = (current: string | undefined) =>
+    new ApiError(412, 'precondition_failed', `Branch ${branch.branch} has moved since commit ${opts.ifMatch}`, {
+      expected: opts.ifMatch,
+      current,
+    });
   return branch.exclusive(async () => {
     for (let attempt = 1; ; attempt++) {
       const head = (await branch.head())?.id;
       if (ifMatch && ifMatch !== head) throw moved(head);
       const state = { replacing: [] as string[] };
       try {
-        // A fresh copy each run: the pipeline fills fields in as it goes.
-        return await writeAt(structuredClone(documents), head, opts, state, arrived);
+        // A branch with no commit yet is read and written unconditioned, as there is nothing to race.
+        return await run(head ? branch.at({ commit: head }) : branch, head, state);
       } catch (err) {
         if (!(err instanceof StoreError && err.kind === 'version_mismatch')) throw err;
         if (opts.ifMatch) throw moved((await branch.head())?.id);
@@ -235,20 +282,19 @@ function checkUnique(documents: TerminusDocument[]): void {
 }
 
 /**
- * One run of steps 2 to 5 at `head`, the commit every read is at and the
- * write is conditioned on. A branch with no commit yet is read and written
- * unconditioned, as there is nothing to race. `arrived` is the head when the
- * write reached the hub, absent under If-Match.
+ * One run of steps 2 to 5 at `head`, the commit every read is at (`at`) and
+ * the write is conditioned on. `arrived` is the head when the write reached
+ * the hub, absent under If-Match and for a write settled in the queue.
  */
 async function writeAt(
   documents: TerminusDocument[],
+  at: DocumentReader,
   head: string | undefined,
   opts: WriteOptions,
   state: { replacing: string[] },
   arrived: string | undefined
 ): Promise<WriteResult> {
   const { branch, who } = opts;
-  const at = head ? branch.at({ commit: head }) : branch;
 
   // The attester before step 2: attestedBy is part of the key, so the
   // replace lookup must find the caller's own attestation. A value naming
