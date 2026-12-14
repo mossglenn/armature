@@ -6,6 +6,43 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-14 (an ended registration in the desktop app; removals without the instance; PRs #253 and #254)
+
+**Where things stood at the close.** **Phase 8, 2026-12-14; `main` at `dcb8062`, client revision 2026-12-14.** ADR-0092, ending a registration, is built whole: the desktop app says whose registration ended, a workspace's status still answers when the instance refuses the person, and they can take a workspace off their computer without the instance (PRs #253 and #254). `REMOTE_REVISION` did not move, so no instance needs updating; people get this with the next desktop release (item 59). The core breaking release, ADR-0071, 0081 and 0083 are accepted and not built, waiting with ADR-0084's migration on 12.1.0 being pinned (item 34). CI is green on `main`. **Next: the operator's `check` as a read (item 56, step 1), or the desktop release when Amos wants it; a reply from the A4L team comes first when it arrives.**
+
+### Done
+
+- **PR #253** (four commits, `25e2502` to `5f53b00`): the desktop side of ADR-0092. The vocabulary's `refusal.registration_ended`; a workspace hub's status read answers `remote: { reachable: false, reason }` with `registration_ended` or `not_registered` where it had failed whole; the badges, notices and refusal sentences, which say when the registration is an agent's and not the person's; the fake core's `oidc-ended`. Client revision 2026-12-14.
+- **PR #254** (four commits, `89cd976` to `dcb8062`): **Remove from this computer** works for a person the instance refuses, on their computer alone (`refusedPerson` in `workspace/remote.ts`, `removeHeld` in `workspace/bringIn.ts`: the files set aside, `remote: untouched` with the `reason`); **Discard and remove** no longer asks the instance who is signed in (`remover` in `desktop/core.ts`). The guide and ADR-0065 decision 6 corrected; the possible addition below noted in `docs/browser-repair-plan.md` §3.
+- Officepi recreated from the seed (72 documents, `check` clean, revision 2026-12-13); the schema loaded into the local `armature`, its data untouched; the stopped VMs `armature-ends` and `coqui-rehearsal` and the folder `com.mossglenn.armature.aside-0.2.1` deleted.
+
+### Session notes
+
+- Amos asked whether a remove button is wanted at all, since anyone can trash the folder, then kept it as it is and asked whether someone without access could use it without affecting the instance. That question led to PR #254.
+- The guide said a discard works offline and signed out. On an instance with sign-in it did not: the route asks nothing of the instance, but the desktop core asked it who was signed in before sending the request. The route's own tests could not show it; a probe against the core did, before the fix.
+- A removal with nothing unpushed had no way through for an ended person: it passed on the refusal, and a discard needs commits to give up.
+- At the close: 912 Vitest and 62 desktop browser tests, CI green on both pull requests and on `main`. Neither change was tried in the built app (item 59).
+
+### Facts from 2026-12-14 worth keeping
+
+- The instance's refusal of an unknown person is 401 `unknown_user` under `header` and 403 `not_registered` under `oidc`; a workspace hub reports both as `not_registered`. Home: `refusedPerson` in `workspace/remote.ts`.
+- A push replays an agent's commits as that agent, so `registration_ended` may name `agent:…` and not the person at the computer. Home: `RefusalNotice.tsx`.
+- After a removal while refused, the instance goes on listing the workspace as linked to that computer. Home: `docs/desktop-program.md`.
+
+### Decisions taken
+
+- **Remove from this computer** stays as it is (Amos; this entry).
+- A removal by a person the instance refuses is their computer's alone, and their identity is not checked some other way, since the check would protect nothing (Amos; ADR-0065 decision 6, note of 2026-12-14).
+- Not decided: ending a registration also unlinks the person's workspaces and deletes the unmerged ones (Amos's idea; `docs/browser-repair-plan.md` §3, item 3's note).
+
+### Moved from SESSION.md
+
+Its rules are in CLAUDE.md's "Documents and records" and in `prompts/update-session.md`.
+
+- **The context files are split: `SESSION.md` is state, `HISTORY.md` is the log** (2026-10-30 night, Amos, on `docs/context-files-plan.md` with its seven questions decided as recommended): one job per file; text loaded every turn holds rules and the map; a fact has one home and the rest point; budgets of 32 KB for `SESSION.md`, 42 KB for `CLAUDE.md` (raised from 32 KB on 2026-11-01, Amos) and 20 KB for `PROJECT_CONTEXT.md`, checked at session close and in CI; a Notes fact expires after two sessions without a home. The history was cut by hand once, every session's three records kept word for word under one heading
+
+---
+
 ## 2026-12-13 (ADR-0092 built: ending a registration; Vale tried; PRs #251 and #252)
 
 **Where things stood at the close.** **Phase 8, 2026-12-13; `main` at `07ef88f`, client revision 2026-12-13.** An administrator can end a person's, an agent's or a service's registration, and restore it: ADR-0092 is built whole but the desktop app's words for the refusal (PR #251). An instance loads the schema before its hub is updated. The browser repair plan's step 2 is done (item 56). The core breaking release, ADR-0071, 0081 and 0083 are accepted and not built, waiting with ADR-0084's migration on 12.1.0 being pinned (item 34). CI is green on `main`. **Next: the desktop app's pull request for an ended registration (item 56); a reply from the A4L team comes first when it arrives.**
