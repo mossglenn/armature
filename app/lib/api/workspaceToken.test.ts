@@ -227,4 +227,45 @@ describe('a workspace hub reaching a remote under oidc with the owner’s token'
       currentToken = () => token(OWNER);
     }
   });
+
+  it('answers the status when the remote refuses the person: their registration ended, or they are not registered (ADR-0092 decision 7)', async () => {
+    const operator = createApp(() => ({ ...configFromEnv(), store: () => ({ ...storeConfigFromEnv(), db: REMOTE_DB }) }));
+    const asOperator = async (method: string, path: string, body?: unknown) =>
+      json(await operator.request(`/api/v1${path}`, { method, headers: { 'Content-Type': 'application/json', 'Armature-User': SEED_DESIGNER }, ...(body ? { body: JSON.stringify(body) } : {}) }));
+    const status = async () => json(await on('GET', `/workspace/${BRANCH}/status`));
+    const written = await on('POST', `/documents?branch=${BRANCH}`, { message: 'Waiting to be pushed', documents: [{ '@type': 'LearningNeed', '@id': `LearningNeed/ended-${stamp}`, label: 'A need', rationale: 'r' }] });
+    expect(written.status).toBe(200);
+    const before = await status();
+    expect(before.body.remote).toMatchObject({ head: expect.any(String) });
+    expect(before.body.unpushed).toBeGreaterThan(0);
+    const known = { localCommits: before.body.localCommits, pushed: before.body.pushed, unpushed: before.body.unpushed };
+
+    const pathname = `/users/${ownerId.split('/')[1]}`;
+    expect((await asOperator('POST', `${pathname}/end`, { message: 'Their registration ended' })).status).toBe(200);
+    try {
+      const ended = await status();
+      expect(ended.status, JSON.stringify(ended.body)).toBe(200);
+      expect(ended.body.remote).toEqual({ reachable: false, reason: 'registration_ended' });
+      expect(ended.body).toMatchObject(known);
+      // What sends work is refused still, in the remote's words.
+      const push = await json(await on('POST', `/workspace/${BRANCH}/push`));
+      expect(push.status).toBe(403);
+      expect(push.body).toMatchObject({ error: 'registration_ended', externalId: OWNER, remote: true });
+    } finally {
+      const kept = (await asOperator('GET', `${pathname}/registration`)).body;
+      const restored = await asOperator('POST', `${pathname}/restore`, { message: 'Restored', grants: 'affirm', shown: kept.shown });
+      expect(restored.status, JSON.stringify(restored.body)).toBe(200);
+    }
+    expect((await status()).body.remote).toMatchObject({ head: expect.any(String) });
+
+    try {
+      currentToken = () => token(`stranger-${stamp}`);
+      const unknown = await status();
+      expect(unknown.status, JSON.stringify(unknown.body)).toBe(200);
+      expect(unknown.body.remote).toEqual({ reachable: false, reason: 'not_registered' });
+      expect(unknown.body).toMatchObject(known);
+    } finally {
+      currentToken = () => token(OWNER);
+    }
+  });
 });

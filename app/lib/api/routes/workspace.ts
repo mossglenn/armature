@@ -321,6 +321,12 @@ async function parentState(hub: HubConfig, client: ReturnType<typeof remoteClien
   }
 }
 
+/** Why the remote said nothing of a workspace, where the status can name it; any other refusal fails the read. */
+const UNTOLD = ['signed_out', 'issuer_unreachable', 'other_remote', 'registration_ended', 'not_registered'] as const;
+type Untold = (typeof UNTOLD)[number];
+/** The remote's `unknown_user` is the same want of a registration as `not_registered`: the one code is said under `header`, the other under `oidc`. */
+const untold = (err: ApiError): Untold | undefined => (err.code === 'unknown_user' && err.details?.remote === true ? 'not_registered' : UNTOLD.find((code) => code === err.code));
+
 workspace.get('/:name/status', async (c) => {
   const { name } = c.req.param();
   const hub = hubOf(c);
@@ -333,7 +339,7 @@ workspace.get('/:name/status', async (c) => {
   const lastKnown = table?.commits.at(-1)?.remote ?? record.base;
   const snapshots = (await recordsOf(c).getSnapshots(record.branch))?.commits ?? [];
 
-  let remote: { head: string; moved: boolean; link: LinkState; linkLabel?: string; linkedAt?: string; parent?: ParentState } | { reachable: false; reason?: 'signed_out' | 'issuer_unreachable' | 'other_remote' };
+  let remote: { head: string; moved: boolean; link: LinkState; linkLabel?: string; linkedAt?: string; parent?: ParentState } | { reachable: false; reason?: Untold };
   try {
     // A workspace cloned from another remote than this hub's has no remote to ask here (requireItsRemote).
     if (record.remote !== (hub.remote ?? '')) throw new ApiError(409, 'other_remote', `${record.branch} was created from the instance at ${record.remote}`);
@@ -353,10 +359,15 @@ workspace.get('/:name/status', async (c) => {
     // asked is said as such, never a failure of the read. That holds for the credential too: under oidc a
     // person who is offline has no token to ask with (503 `issuer_unreachable`), and one who is signed out
     // has none at all (401 `signed_out`), and until 2026-11-15 either failed the whole status, so the
-    // program's page had nothing to show of the commits waiting here (the 2026-11-09 review's P1).
+    // program's page had nothing to show of the commits waiting here (the 2026-11-09 review's P1). And for
+    // the person: a remote that ended their registration (ADR-0092 decision 7) or does not know them refuses
+    // every question, and their work is on this computer all the same.
     if (err instanceof ApiError && err.code === 'remote_unreachable') remote = { reachable: false };
-    else if (err instanceof ApiError && (err.code === 'signed_out' || err.code === 'issuer_unreachable' || err.code === 'other_remote')) remote = { reachable: false, reason: err.code };
-    else throw err;
+    else {
+      const reason = err instanceof ApiError ? untold(err) : undefined;
+      if (!reason) throw err;
+      remote = { reachable: false, reason };
+    }
   }
   return c.json({
     workspace: record,

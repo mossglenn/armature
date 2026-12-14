@@ -742,6 +742,10 @@ describe('over the file-backed store in memory', () => {
         for (const refused of [await json(await as('POST', `/workspace/${branch}/bring-in`)), await json(await as('POST', '/workspace', { name: `${NAME}-another` }))]) {
           expect([refused.status, refused.body.error]).toEqual([403, 'registration_ended']);
         }
+        // The status says what waits here and why the remote says nothing, where it used to be the 403 (2026-12-14).
+        const status = await json(await as('GET', `/workspace/${branch}/status`));
+        expect(status.status, JSON.stringify(status.body)).toBe(200);
+        expect(status.body).toMatchObject({ unpushed: 1, remote: { reachable: false, reason: 'registration_ended' } });
         // Their own copy is theirs still: what was written is there, and more can be.
         expect((await json(await as('GET', `/documents/LearningNeed/${id}?branch=${branch}`))).body.label).toBe('before');
         expect((await as('PUT', `/documents/LearningNeed/${id}?branch=${branch}`, need('after'))).status).toBe(200);
@@ -759,6 +763,20 @@ describe('over the file-backed store in memory', () => {
       expect((await localStore(carrying).queryDocuments('RegistrationEnd', {})).documents).toMatchObject([{ user: REVIEWER_ID, status: 'Active' }]);
       expect((await localStore(carrying).queryDocuments('InstanceRule', {})).documents).toMatchObject([{ rule: 'BranchesNeedOwners' }]);
       expect((await as('PUT', `/documents/LearningNeed/${id}-2?branch=${carrying}`, need('served'))).status).toBe(200);
+    });
+
+    it("answers the status of a workspace whose owner the remote does not know, as on an instance made again without them", async () => {
+      const branch = await made(`${NAME}-stranger`);
+      const record = (await records.get(branch))!;
+      await records.put({ ...record, ownerExternalId: `stranger-${stamp}@example.edu` });
+      try {
+        const status = await json(await on('GET', `/workspace/${branch}/status`));
+        expect(status.status, JSON.stringify(status.body)).toBe(200);
+        // `unknown_user` under header, `not_registered` under oidc: one reason for both.
+        expect(status.body).toMatchObject({ localCommits: 0, unpushed: 0, remote: { reachable: false, reason: 'not_registered' } });
+      } finally {
+        await records.put(record);
+      }
     });
 
     it("a request's health follows the workspace: a conflict once its parent moves against it, clean again after the update, the resolution and the push", async () => {
