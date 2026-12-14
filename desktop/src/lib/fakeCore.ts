@@ -296,8 +296,8 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
     if (event.event === 'log') model.log.push(event);
     listeners.forEach((listener) => listener(event));
   };
-  /** Signed in at the provider, unknown to the remote: the credential is kept and `whoAmI` is refused as the sign-in was. */
-  let unregisteredSignIn = false;
+  /** Signed in at the provider and refused by the remote, which does not know them or ended their registration (ADR-0092): the credential is kept and `whoAmI` is refused as the sign-in was. */
+  let refusedSignIn: 'not_registered' | 'registration_ended' | undefined;
   let firstScopeTry = true;
   /** `?start=slow`: the core has not answered its `start` yet, as on a cold first launch (P5). */
   let starting = options.start === 'slow';
@@ -307,6 +307,8 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
   let waitingSignIn: (() => void) | undefined;
   /** Set by a test: the remote cannot be reached, or the status cannot be read at all (P1). */
   let remoteDown = false;
+  /** Set by a test: the instance refuses whom it names, the person or an agent whose commits a push sends (ADR-0092). */
+  let ended: string | undefined;
   let statusFails = false;
   /** Set by a test: the next push finds the branch moved on the remote after its first commit landed; the next bring-in breaks a rule (P6). */
   let pushMeetsAMove = false;
@@ -363,7 +365,7 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
       pushed: w.pushed,
       unpushed: w.commits.length - w.pushed,
       snapshots: { budget: model.settings.snapshots, held: [], declined: [] },
-      remote: remoteDown ? { reachable: false } : { head: commitId(), moved: w.remoteMoved, link: w.link?.state ?? 'here', parent: w.remoteMoved || w.conflict ? { branch: parentOf(w), head: 'cmainhead0fake', base: w.record.base, behind: true, documents: 3, conflicts: w.conflict ? 1 : 0, conflicting: w.conflict ? [ITEM_4_CONFLICT] : [] } : { branch: parentOf(w), head: 'cmainhead0fake', base: w.record.base, behind: false }, ...(w.link?.state === 'elsewhere' ? { ...(w.link.linkLabel ? { linkLabel: w.link.linkLabel } : {}), linkedAt: w.link.linkedAt } : {}) },
+      remote: remoteDown ? { reachable: false } : ended && !ended.startsWith('agent:') ? { reachable: false, reason: 'registration_ended' } : { head: commitId(), moved: w.remoteMoved, link: w.link?.state ?? 'here', parent: w.remoteMoved || w.conflict ? { branch: parentOf(w), head: 'cmainhead0fake', base: w.record.base, behind: true, documents: 3, conflicts: w.conflict ? 1 : 0, conflicting: w.conflict ? [ITEM_4_CONFLICT] : [] } : { branch: parentOf(w), head: 'cmainhead0fake', base: w.record.base, behind: false }, ...(w.link?.state === 'elsewhere' ? { ...(w.link.linkLabel ? { linkLabel: w.link.linkLabel } : {}), linkedAt: w.link.linkedAt } : {}) },
     };
   };
   const parentOf = (w: Held): string => w.record.from ?? 'main';
@@ -402,6 +404,18 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
   const requestState = (w: Held) => ({ workspace: w.record.branch, parent: parentOf(w), ...(w.request ? { request: w.request, health: healthOf(w) } : {}), mayMerge: model.mayMerge });
   const needsHub = (): CoreReply | undefined => (model.running && started().started === true ? undefined : refuse(409, 'not_started', 'The hub is not running; send start'));
   const needsOwner = (): CoreReply | undefined => (ownerOf() ? undefined : refuse(401, 'signed_out', `The app is not signed in to ${instance()}; sign in`));
+  /** The instance's refusal of who asks, the message as the hub writes it. */
+  const refusePerson = (code: 'not_registered' | 'registration_ended', externalId: string, extra: Record<string, unknown> = {}): CoreReply =>
+    code === 'registration_ended'
+      ? refuse(403, code, `${Instance()} refused: The registration of ${externalId} on this instance has ended`, { externalId, remote: true, ...extra })
+      : refuse(403, code, `${Instance()} refused: ${externalId} is not registered on this instance; an administrator registers them`, { remote: true, ...extra });
+  /** What anything asked of the instance meets first: out of reach, or the person's registration ended. An agent's stops only a push of what it wrote. */
+  const needsRemote = (pushing = false): CoreReply | undefined =>
+    remoteDown
+      ? refuse(502, 'remote_unreachable', `${Instance()} cannot be reached (${model.settings.remote})`, { remote: true })
+      : ended && (pushing || !ended.startsWith('agent:'))
+        ? refusePerson('registration_ended', ended)
+        : undefined;
   const workspaceOf = (fields: Record<string, unknown>) => model.workspaces.get(String(fields.workspace ?? ''));
 
   const toolRows = (): ToolRow[] =>
@@ -527,7 +541,7 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
       return ok({ file, requirements: next });
     },
     signIn: async ({ offline }) => {
-      unregisteredSignIn = false;
+      refusedSignIn = undefined;
       if (model.settings.identity?.resolver !== 'oidc') return refuse(409, 'not_oidc', `${Instance()} does not sign people in; the app sends your ID (user in the settings)`);
       if (waitingSignIn) return refuse(409, 'sign_in_in_progress', 'A sign-in is already waiting for the browser');
       emit({ event: 'open', url: `${ISSUER}/protocol/openid-connect/auth?client_id=armature-desktop` });
@@ -542,10 +556,10 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
         firstScopeTry = false;
         return refuse(403, 'sign_in_refused', 'The identity provider refused offline_access, which keeps you signed in; sign in without it, or ask the administrator to offer it to the desktop client', { reason: 'invalid_scope', offlineAccess: true });
       }
-      if (scenario === 'oidc-unregistered') {
-        // The sign-in stands: the provider signed the person in, and the remote is asked again once they are registered.
-        unregisteredSignIn = true;
-        return refuse(403, 'not_registered', `${Instance()} refused: someone@example.edu is not registered on this instance; an administrator registers them`, { remote: true, signedIn: true, staysSignedIn: offline !== false });
+      if (scenario === 'oidc-unregistered' || scenario === 'oidc-ended') {
+        // The sign-in stands: the provider signed the person in, and the remote is asked again once they are registered, or restored.
+        refusedSignIn = scenario === 'oidc-ended' ? 'registration_ended' : 'not_registered';
+        return refusePerson(refusedSignIn, 'someone@example.edu', { signedIn: true, staysSignedIn: offline !== false });
       }
       model.signedIn = { id: 'User/someone', externalId: 'someone@example.edu', displayName: 'Someone at Example' };
       return ok({ signedIn: true, person: model.signedIn, staysSignedIn: offline !== false });
@@ -565,7 +579,7 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
         if (!name) return refuse(401, 'unknown_user', `${Instance()} refused: No User is registered for ${user}; create one with POST /api/v1/users`, { remote: true });
         return ok({ person: { id: `User/${user.split('@')[0]}`, externalId: user, displayName: name } });
       }
-      if (unregisteredSignIn) return refuse(403, 'not_registered', `${Instance()} refused: someone@example.edu is not registered on this instance; an administrator registers them`, { remote: true });
+      if (refusedSignIn) return refusePerson(refusedSignIn, 'someone@example.edu');
       return model.signedIn ? ok({ signedIn: true, person: model.signedIn, staysSignedIn: true }) : refuse(401, 'signed_out', `The app is not signed in to ${instance()}; sign in`);
     },
     // `keychain`: what the shell adds to a reply when the keychain refused what the reply implies (src-tauri/src/core.rs `after_reply`).
@@ -611,7 +625,7 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
           refusal = refuse(400, 'bad_tool', "agent must be an agent's ID: agent: and then one word, such as agent:quiver/drafter", { field: 'agent' });
           return;
         }
-        refusal = needsOwner() ?? (remoteDown ? refuse(502, 'remote_unreachable', `${Instance()} cannot be reached (${model.settings.remote})`, { remote: true }) : undefined);
+        refusal = needsOwner() ?? needsRemote();
         if (refusal) return;
         if (model.agents.has(agent)) state = 'already';
         model.agents.add(agent);
@@ -694,7 +708,7 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
       model.workspaces.set(name, { record, commits: [], pushed: 0, remoteMoved: false, conflict: false });
       return ok({ ...record, snapshots: [] }, 201);
     },
-    elsewhere: () => needsHub() ?? needsOwner() ?? (remoteDown ? refuse(502, 'remote_unreachable', `The instance at ${model.settings.remote} cannot be reached`, { remote: true }) : ok(structuredClone(model.elsewhere))),
+    elsewhere: () => needsHub() ?? needsOwner() ?? needsRemote() ?? ok(structuredClone(model.elsewhere)),
     // Unlink from this computer; with `elsewhere`, from the other computer, for a workspace not held here.
     unlink: (fields) => {
       const refused = needsHub() ?? needsOwner();
@@ -752,7 +766,8 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
         }
       }
       // As the core, past the person's own gate: an instance it cannot reach is said, and nothing is pushed.
-      if (remoteDown) return refuse(502, 'remote_unreachable', `${Instance()} cannot be reached (${model.settings.remote})`, { remote: true });
+      const unasked = needsRemote(true);
+      if (unasked) return unasked;
       // As the route, past the person's own gate: the instance refuses the first commit of a workspace it links elsewhere or nowhere (ADR-0072 decision 3).
       // As the route: the remote's 412 when the branch moved under the push, with what landed before it, where it stopped and what changed there.
       if (pushMeetsAMove && unpushed.length > 1) {
@@ -778,7 +793,8 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
       const unpushed = w.commits.length - w.pushed;
       const parent = parentOf(w);
       if (unpushed > 0) return refuse(409, 'unpushed_commits', `${unpushed} commit(s) of ${w.record.branch} are not pushed; push before updating from ${parent}`, { unpushed: w.commits.slice(0, unpushed).map((c) => c.commit) });
-      if (remoteDown) return refuse(502, 'remote_unreachable', `${Instance()} cannot be reached (${model.settings.remote})`, { remote: true });
+      const unasked = needsRemote();
+      if (unasked) return unasked;
       if (bringInBreaksARule) {
         bringInBreaksARule = false;
         return refuse(422, 'invariant_violation', 'The instance refused: the merged state breaks 1 rule; nothing was merged', {
@@ -895,7 +911,8 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
       if (refused) return refused;
       const w = workspaceOf(fields);
       if (!w) return refuse(404, 'not_found', `This hub holds no workspace ${String(fields.workspace)}`);
-      if (remoteDown) return refuse(502, 'remote_unreachable', `${Instance()} cannot be reached (${model.settings.remote})`, { remote: true });
+      const unasked = needsRemote();
+      if (unasked) return unasked;
       if (typeof fields.cursor !== 'string') return ok({ cursor: String(model.remoteEvents), changed: false });
       const since = Number(fields.cursor);
       // Held as the instance holds it, a moment at a time, so a page's wait neither spins nor outlives the page for long.
@@ -1021,6 +1038,8 @@ export function fakeCore(scenario = 'header', update?: string, options: { slow?:
     pushMeetsAMove: () => void (pushMeetsAMove = true),
     bringInBreaksARule: () => void (bringInBreaksARule = true),
     remoteUnreachable: () => void (remoteDown = true),
+    // An administrator ends a registration: the person's, or the one named, an agent's.
+    registrationEnds: (externalId?: string) => void (ended = externalId ?? ownerOf()),
     statusUnreadable: () => void (statusFails = true),
     // checks.json written by hand into something the push gate cannot read.
     breakChecksFile: () => void (model.checksInvalid = [{ path: 'requirements[0].check', message: 'check is the name of a check' }]),

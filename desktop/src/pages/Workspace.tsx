@@ -23,6 +23,7 @@ import {
   type RequestHealth,
   type RequestMerged,
   type RequestState,
+  type Untold,
   type WorkspaceStatus,
 } from '@/lib/types';
 import { shortCommit } from '@/lib/utils';
@@ -89,15 +90,19 @@ export function removedSentence(branch: string, result: RemoveResult, instance: 
   return `${branch} is removed from this computer. Its branch is kept on ${instance}, since it has work its parent does not; ${again}.`;
 }
 
-/** Why the instance was not asked, as the status says it: unreachable, or for want of a sign-in to ask with. */
-export const notAsked = (instance: string, reason?: 'signed_out' | 'issuer_unreachable' | 'other_remote'): string =>
+/** Why the instance said nothing, as the status says it: unreachable, not asked for want of a sign-in, or refusing the person. */
+export const notAsked = (instance: string, reason?: Untold): string =>
   reason === 'signed_out'
     ? `You are signed out, so ${instance} was not asked`
     : reason === 'issuer_unreachable'
       ? `Your sign-in provider could not be reached, so ${instance} was not asked`
       : reason === 'other_remote'
         ? `This workspace was created from another instance than ${instance}, which the app is connected to, so it was not asked`
-        : `${sentence(instance)} cannot be reached`;
+        : reason === 'registration_ended'
+          ? `Your registration on ${instance} has ended`
+          : reason === 'not_registered'
+            ? `You are not registered on ${instance}`
+            : `${sentence(instance)} cannot be reached`;
 
 /** The most commits the page lists; a workspace with more unpushed says how many it shows. */
 const MOST_COMMITS_SHOWN = 500;

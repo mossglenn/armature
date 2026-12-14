@@ -3,7 +3,7 @@
  * (app/lib/desktop/core.ts) and of the workspace routes it answers through (app/lib/api/routes/
  * workspace.ts, docs/api.md's Workspace section). Kept to the fields a page uses.
  */
-import type { CheckVerdict, InstanceProfile, PersonalRequirement } from '@armature/client';
+import type { CheckVerdict, InstanceProfile, PersonalRequirement, WorkspaceStatus } from '@armature/client';
 
 export type { InstanceProfile };
 
@@ -15,6 +15,9 @@ export interface Refusal {
   reason?: string;
   [detail: string]: unknown;
 }
+
+/** Why the instance said nothing of a workspace, as its status gives it; absent when it could not be reached. */
+export type Untold = Extract<WorkspaceStatus['remote'], { reachable: false }>['reason'];
 
 export const isRefusal = (body: unknown): body is Refusal =>
   typeof body === 'object' && body !== null && typeof (body as Refusal).error === 'string' && typeof (body as Refusal).message === 'string';
