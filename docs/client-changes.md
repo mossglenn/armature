@@ -15,6 +15,24 @@ them in full. It is updated whenever a change reaches `main` that a client would
 
 ---
 
+## 2026-12-14 · A workspace's status answers when the instance refuses the person
+
+On a workspace hub. `GET /workspace/:name/status` used to fail whole, with the remote's refusal, when
+the remote had ended the person's registration (**403** `registration_ended`, ADR-0092) or did not know
+them (**403** `not_registered`, or **401** `unknown_user` under the `header` resolver). What is waiting
+on their computer is known either way, so it now answers 200 with
+`remote: { reachable: false, reason: "registration_ended" | "not_registered" }` and everything else as
+before; `unknown_user` is given as `not_registered`, since it means the same. `@armature/client`: `WorkspaceStatus.remote.reason` gains the two values. What asks the remote
+to act (a push, an update, a merge request) is refused as before, with the remote's own code.
+
+**What a client does.** A client that shows `remote.reason` gives the two their own words: the refusal
+is about the person, not the connection, so trying again later changes nothing until an administrator
+acts. One that only tests `'reachable' in remote` needs nothing. The words Armature Desktop uses are
+`refusal.registration_ended` and `refusal.not_registered` in `@armature/vocabulary`. On a push, read
+`externalId` before saying "your registration": a commit an agent wrote is pushed as that agent, and
+the registration that ended may be the agent's. No instance needs an update for this. **CoQui** needs
+nothing: it talks to a remote hub.
+
 ## 2026-12-13 · An administrator can end a person's registration
 
 On a remote hub (ADR-0092). Revoking someone's grants left them able to read everything, export it and

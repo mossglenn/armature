@@ -28,7 +28,7 @@
 import type { CheckRequirement, ClassMap, ClassName, Grant, MergeRequest, TerminusDocument, User, Workspace } from '@armature/types';
 
 /** The contract revision this client was written against (a dated entry of docs/client-changes.md). */
-export const CLIENT_REVISION = '2026-12-13';
+export const CLIENT_REVISION = '2026-12-14';
 
 // ── Options and results ──────────────────────────────────────────────────────
 
@@ -710,12 +710,13 @@ export interface WorkspaceStatus {
   /**
    * The remote branch's head and whether it has moved since the last commit this hub pushed (the base before any push), or that the
    * remote could not be asked: unreachable, or, with `reason` (since 2026-11-15), for want of a credential to ask with, or
-   * (`other_remote`, since 2026-11-16) because the workspace was cloned from another remote than the hub's.
+   * (`other_remote`, since 2026-11-16) because the workspace was cloned from another remote than the hub's, or (since 2026-12-14)
+   * because it refused the person: `registration_ended` (ADR-0092) or `not_registered`.
    * Since 2026-11-20 `link` says where the remote links the workspace: `elsewhere` (with that computer's
    * `linkLabel` and `linkedAt`) or `unlinked` means this computer's push will be refused.
    * `parent` (same day) says whether the workspace's parent holds anything an update would bring; absent when the remote would not say.
    */
-  remote: { head: string; moved: boolean; link: LinkState; linkLabel?: string; linkedAt?: string; parent?: ParentState } | { reachable: false; reason?: 'signed_out' | 'issuer_unreachable' | 'other_remote' };
+  remote: { head: string; moved: boolean; link: LinkState; linkLabel?: string; linkedAt?: string; parent?: ParentState } | { reachable: false; reason?: 'signed_out' | 'issuer_unreachable' | 'other_remote' | 'registration_ended' | 'not_registered' };
   /** The snapshots of the remote this hub holds for the workspace (2026-11-02): the budget, the commits held and those declined. */
   snapshots?: { budget: number; held: string[]; declined: unknown[] };
 }
