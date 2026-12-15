@@ -315,6 +315,10 @@ place of the single `bloomsLevel` (review candidates O2 and O3), with the object
   but one letter from "reference", beside "external reference". "Focus" is the viewer's Focus
   page; "concern" is how a design issue is defined (ADR-0086).
 
+> **Note (2026-12-15):** `docs/ledger-plan.md` no longer uses "anchor". Since its rewrite of that day a
+> decision belongs to a decision log, and the records it is about are its optional `subject` (ADR-0093,
+> proposed).
+
 ## Open questions
 
 1. **The category of an alignment target.** *Closed on 2026-12-09 by Amos's decision, as recommended:* `artifact` for every kind. A target

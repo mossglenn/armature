@@ -77,6 +77,10 @@ Issue" (`docs/research/schema-precedents-and-plugin-candidates.md`), an issue is
 decision resolves. That fits a record a later `DesignDecision` could answer (`docs/ledger-plan.md` §11),
 and it does not make an issue a defect: a dismissed issue says the design was right.
 
+> **Note (2026-12-15):** the `DesignDecision` named here is proposed as ADR-0093 (2026-12-14, revised
+> 2026-12-15). `docs/ledger-plan.md` §11 no longer proposes the class; it lists what Ledger asks of this
+> repository.
+
 ### Two other uses of the word
 
 - **GitHub issues.** The documents and code comments cited GitHub issues as "issue #172". Since

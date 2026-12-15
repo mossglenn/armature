@@ -47,6 +47,10 @@ which fits a record that a later `DesignDecision` (`docs/ledger-plan.md` §11) c
 ADR-0086, for the breaking release, and this record was retitled the same day (Amos), from "What Answered a
 Finding: Diagnosed Causes, and a Link to the Response"; its body says "finding" until decision 1 is revised; references to GitHub issues in the maintained documents and code now say "GitHub issue".
 
+> **Note (2026-12-15):** the `DesignDecision` named above is proposed as ADR-0093 (2026-12-14, revised
+> 2026-12-15). `docs/ledger-plan.md` §11 no longer proposes the class; it lists what Ledger asks of this
+> repository.
+
 **What settles a class of its own or a wider record was restated on 2026-12-09, later (Amos).** The i-JAC case
 had been encoded on 2026-12-07 (`trial-encoding-round-five.md`) and reports no diagnosis, so it settles
 nothing. A second design with causes would in any case test a cause's fields and not the width of its record:
