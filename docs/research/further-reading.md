@@ -12,7 +12,7 @@ Eight follow-up topics, 85 sources. Every item was checked against a DOI record,
 | Shipman & McCall (1997), rationale emerging from design communication | A near-exact precedent for free-text design notes becoming findings and attestations. |
 | Mislevy (2003) and Mislevy, Steinberg & Almond (2003), Evidence-Centered Design | Claim, evidence and warrant semantics for alignment assertions, in the assessment literature Armature's users know. |
 | Bowker & Star (1999), *Sorting Things Out* | Every standard takes a point of view; the strongest grounding for pluralism over neutrality. |
-| Totino & Kessler (2024), the original LEED tracker paper (JAID) | Armature's closest neighbour, with templates, not yet cited in the paper. |
+| Totino & Kessler (2024), the original LEED tracker paper (JAID) | Armature's closest neighbour, with its suggested columns and four adapted trackers, not yet cited in the paper. |
 | ICICLE, *Learning Engineering Process* page | The field's own process model instruments learner data but not design decisions. Direct evidence for the gap claim. |
 | Harden (2001), AMEE Guide 21 on curriculum mapping | "The essence of a curriculum map is not the nodes but the links": relation-first design, from medical education. |
 | Petre (2013) and Hutchinson, Whittle & Rouncefield (2014) | Outside education, executable modelling succeeded only partially and informally. IMS LD's fate was not unique. |
@@ -120,7 +120,7 @@ Eight follow-up topics, 85 sources. Every item was checked against a DOI record,
 
 | Source | Why it matters for Armature |
 | --- | --- |
-| Totino & Kessler (2024). "Why did we do that?" A systematic approach to tracking decisions. *JAID* 13(2). [10.59668/1269.15630](https://doi.org/10.59668/1269.15630) | The original LEED tracker paper, with templates. |
+| Totino & Kessler (2024). "Why did we do that?" A systematic approach to tracking decisions. *JAID* 13(2). [10.59668/1269.15630](https://doi.org/10.59668/1269.15630) | The original LEED tracker paper, with its suggested columns and four adapted trackers. |
 | Ali, Lis, et al. (2024). Using the LEED Tracker in a pK-12 context. *ICICLE 2024 Proceedings*. [link](https://icicle.edtechbooks.org/icicle_2024/AliLisetal) † full author list not verified | LEED carried over beyond MIT. |
 | Goodell, Kessler, Wiltrout & Avello (2021). Learning engineering @ scale. *L@S 2021*. [10.1145/3430895.3460875](https://doi.org/10.1145/3430895.3460875) | Links learning engineering to scale infrastructure. |
 | Azad, Goodell, Kessler, Craig & Saliah-Hassane (2025). Learning engineering: a system design approach for engineering education. *ASEE 2025*. [10.18260/1-2--56910](https://doi.org/10.18260/1-2--56910) | Closed-loop framing; the loop has no stored record of the design state. |

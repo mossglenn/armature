@@ -1,8 +1,8 @@
 # Ledger: LEED decision tracking for Armature — plan
 
-*Status: draft 2026-11-12, revised 2026-12-14 against Totino & Kessler (2025) read whole, for review. A plan for a client of the hub, built outside this repository (proposed `mossglenn/armature-ledger`), in the shape of `docs/mcp-server-plan.md` and `docs/datashop-bridge-plan.md`. It absorbs the proposed **LEED importer** of `docs/demo-coverage.md` and adds real-time capture. "Ledger" is a working name. This revision replaces the first draft in place, which stays in the history (`git log -- docs/ledger-plan.md`); §0 says what changed. The questions in §12 each carry the recommendation the plan is written to. **Amos's answers of 2026-12-14 (§12) reopen the encoding:** a LEED record may be a full Armature record rather than trailers on a `DesignNote`, it carries no influence codes, and it links to other records. ADR-0093 (proposed 2026-12-14) drafts that record, `DesignDecision`; where §2.3 to §9 describe trailers or codes, they stand until it is accepted, then get rewritten.*
+*Status: draft 2026-11-12, revised 2026-12-14 against Totino & Kessler (2025) read whole, for review. A plan for a client of the hub, built outside this repository (proposed `mossglenn/armature-ledger`), in the shape of `docs/mcp-server-plan.md` and `docs/datashop-bridge-plan.md`. It absorbs the proposed **LEED importer** of `docs/demo-coverage.md` and adds real-time capture. "Ledger" is a working name. This revision replaces the first draft in place, which stays in the history (`git log -- docs/ledger-plan.md`); §0 says what changed. The questions in §12 each carry the recommendation the plan is written to. **Amos's answers of 2026-12-14 (§12) reopen the encoding:** a LEED record may be a full Armature record rather than trailers on a `DesignNote`, it carries no influence codes, and it links to other records. ADR-0093 (proposed 2026-12-14) drafts that record, `DesignDecision`; where §2.3 to §9 describe trailers or codes, they stand until it is accepted, then get rewritten. **Later the same day Amos reframed Ledger** as a LEED tracker for Armature, capture and revisit with import as a way in (§1), chose to record a revisit as a decision of its own (ADR-0093 decision 4), and asked for revisiting rounds started by the tool (§9.1).*
 
-Abbreviations: LEED (Learning Engineering Evidence and Decision, the MIT tracker), LE (learning engineering), LEP (the learning engineering process, Kessler et al. 2022), LDP (learning design practitioner), SME (subject-matter expert), TE (technical expert), TA (technology affordance), TC (technology constraint), CIF (Canvas Innovation Fund, the MIT program behind 13 of the paper's projects), ADR (Architecture Decision Record), MCP (Model Context Protocol), AI (artificial intelligence), LLM (large language model), CLI (command-line interface), UI (user interface), API (application programming interface), CI (continuous integration), MIT (Massachusetts Institute of Technology), ICICLE (the IEEE International Consortium for Innovation and Collaboration in Learning Engineering), SIG (special interest group), JAID (*Journal of Applied Instructional Design*), CSV (comma-separated values), XLSX (the Excel workbook format), VTT (WebVTT, a transcript and caption format), ISO (International Organization for Standardization, here its date format), URL (web address), ID (identifier), κ (Cohen's kappa).
+Abbreviations: LEED (Learning Engineering Evidence and Decision, the MIT tracker), LE (learning engineering), LEP (the learning engineering process, Kessler et al. 2022), LDP (learning design practitioner), SME (subject-matter expert), TE (technical expert), TA (technology affordance), TC (technology constraint), CIF (Canvas Innovation Fund, the MIT program behind 13 of the paper's projects), ADR (Architecture Decision Record), MCP (Model Context Protocol), AI (artificial intelligence), LLM (large language model), CLI (command-line interface), UI (user interface), API (application programming interface), CI (continuous integration), MIT (Massachusetts Institute of Technology), ICICLE (the IEEE International Consortium for Innovation and Collaboration in Learning Engineering), SIG (special interest group), JAID (*Journal of Applied Instructional Design*), CSV (comma-separated values), XLSX (the Excel workbook format), TSV (tab-separated values), LMS (learning management system), VTT (WebVTT, a transcript and caption format), ISO (International Organization for Standardization, here its date format), URL (web address), ID (identifier), κ (Cohen's kappa).
 
 ---
 
@@ -18,27 +18,31 @@ The first draft cited Totino & Kessler (2025) from notes. Read whole, the paper 
 - **Import follows the paper's trackers.** Their layouts differ, and 7 of the 18 projects kept narrative "curated documents" instead of tables; profiles are confirmed in the dry run and curated documents come in as proposals (§4).
 - **Triage carries the tracker's prompts.** Fast capture drops the columns that, by the paper's account, nudge practitioners toward learning-engineering habits; triage asks one of those questions per entry (§5.4).
 - **The evaluation's baselines are the paper's** (§10), and §12 has seven new questions.
+- **The suggested columns are checked against their figure** (Totino & Kessler 2024, Fig. 2): six, not seven, with no date column, and a column E that ADR-0093 does not yet place (§2.1).
+- **A demonstration comes before the prototype** (§14): a page that imports the papers' seven trackers into the draft record and runs a revisiting round on them, for the meeting with Totino and Kessler.
+- **Ledger is a tracker, not an importer.** Its jobs are capture, revisit and import (§1). Columns D to F record one step, the revisit, which ends in a decision of its own (§2.1; ADR-0093 decision 4); the tool starts revisiting rounds on triggers (§9.1).
 
 ---
 
 ## 1. Purpose
 
-Two jobs, one data model:
+Three jobs, one data model. *Reframed 2026-12-14 (Amos):* Ledger is a LEED tracker for Armature, not an importer with capture added. The tracker's own cycle is decide, revisit, iterate, and the revisit is the part a spreadsheet leaves to memory.
 
-1. **Import.** Bring existing LEED tracker logs (the MIT template, a team's adaptation of it, or a narrative decision document) into the graph as addressable, anchored, versioned decisions.
-2. **Capture.** Make recording a new decision cheap enough, at the moment it is made, that a designer keeps doing it after week three.
+1. **Capture.** Make recording a new decision, with its source and justification (the tracker's columns A to C), cheap enough at the moment it is made that a designer keeps doing it after week three.
+2. **Revisit.** Bring decisions back when something calls for it (a cycle ends, data arrives, what a decision concerns changes, a source changes) and guide the team through columns D to F: still the right decision, on the right source, with the right justification? Each revisit ends in a decision of its own: keep, revise, or something new for the next iteration (ADR-0093 decision 4; §9.1).
+3. **Import.** Bring existing LEED tracker logs (on the suggested columns, a team's adaptation of them, or a narrative decision document) into the graph as addressable, anchored, versioned decisions, and export them back.
 
-The second job is the harder one. Totino & Kessler (2025) coded 283 decisions recorded across 18 projects at MIT between fall 2021 and fall 2024. Three quarters were new decisions (211), most made while a project was first taking shape. Revisions came mostly in projects that ran several LE cycles: 40% of the decisions in the four multi-cycle internal projects, 7% in the thirteen single-cycle CIF projects. Of the 27 decisions influenced by data, 14 cited an existing data source; the rest stated an intent to collect data. One external project logged five decisions at the start and nothing after. The paper's own caution is that "there is no guarantee a practitioner will remain dedicated to using it."
+Capture and revisit are the hard jobs. Totino & Kessler (2025) coded 283 decisions recorded across 18 projects at MIT between fall 2021 and fall 2024. Three quarters were new decisions (211), most made while a project was first taking shape. Revisions came mostly in projects that ran several LE cycles: 40% of the decisions in the four multi-cycle internal projects, 7% in the thirteen single-cycle CIF projects. Of the 27 decisions influenced by data, 14 cited an existing data source; the rest stated an intent to collect data. One external project logged five decisions at the start and nothing after. The paper's own caution is that "there is no guarantee a practitioner will remain dedicated to using it."
 
 Armature's reading, from the research doc (`docs/research/learning-data-standards-precedents.md`), is that *tracking fades without a payoff*. The paper does not test that cause; Ledger's evaluation does (§10). The plan is written to it, so Ledger has three obligations, not two:
 
 - **Capture** at near-zero cost.
 - **Anchor and link** after capture, cheaply, ideally by someone or something other than the designer at the moment of decision.
-- **Pay back**: show the designer something they could not see without the log: decisions whose subjects have changed, decisions that outcome data now bears on, and decisions resting on a source (a stakeholder's goal, a platform) that has changed.
+- **Pay back** by bringing decisions back: open a revisiting round (§9.1) on what the designer could not see without the log: decisions whose subjects have changed, decisions that outcome data now bears on, decisions resting on a source (a stakeholder's goal, a platform) that has changed, and every decision when a cycle ends.
 
 ### What it demonstrates
 
-From `docs/demo-coverage.md`, the importer alone covers External references and Attachments. With capture and the payoff reads it also exercises: history and changes-since (staleness), attestations (reaffirmation), agent provenance (AI-proposed decisions), trace (decision → evidence → need → objective), and branches (review before merge).
+From `docs/demo-coverage.md`, the importer alone covers External references and Attachments. With capture and the payoff reads it also exercises: history and changes-since (staleness), the event feed (revisiting rounds), attestations (endorsing an agent's proposal), agent provenance (AI-proposed decisions), trace (decision → evidence → need → objective), and branches (review before merge).
 
 ### What it triggers
 
@@ -50,27 +54,36 @@ From `docs/demo-coverage.md`, the importer alone covers External references and 
 
 ### 2.1 What practitioners write
 
-The MIT template's columns (Totino, Kessler & Fruchtman 2024 template; teams are told to adapt):
+LEED has no published template. Totino & Kessler (2024, Fig. 2; the ICICLE book has the same figure) suggest six columns and tell teams to adapt them, as every example in both papers does. *Corrected 2026-12-14 against that figure;* the first draft listed seven columns from notes. The figure shades the six in two groups: three written when the decision is made, three when it is revisited.
 
-| LEED column | What it holds | Where it goes in Armature |
-|---|---|---|
-| Date | When the decision was made | `Decision-Decided-At` (§3), distinct from commit time |
-| Key Design Decision | One sentence | `DesignNote.label` + first line of `rationale` |
-| Influence/Source | Who or what the decision rests on, in the practitioner's words | `Decision-Source`, verbatim; influence codes from it (§2.3) |
-| Justification | Why | Body of `rationale` |
-| Revisited Decision? When? | Free text | **Derived**: a later reaffirming `Attestation` or a superseding decision (§3.3) |
-| Source (data, feedback, context change) | What prompted the revisit | Evidence links and sources on the superseding decision |
-| Resulted in change/iteration? | Yes/no + what | **Derived**: commits carrying a `Decision:` trailer (§3.4) |
+| | Suggested column | What it holds (the 2024 paper's account) | In `DesignDecision` (ADR-0093) |
+|---|---|---|---|
+| A | Design Decision | A decision enacted in the design | `label` |
+| B | Influence or Source of Decision | The source of influence the decision rests on | `source`, verbatim; `basedOn` where the source is a record |
+| C | Justification | Why: "often a part of the thought process that loses critical nuance or is difficult to communicate unless written down" | `rationale` |
+| D | Revisited Decision? | Whether the team came back to the decision, to see if it was still the right decision, on the right source, with the right justification (Amos's reading, 2026-12-14; Fig. 5: "Yes - prep for 2nd round of enrollment strategy implementation") | **Read**: the later decisions that revisit it, each naming it among its subjects (ADR-0093 decision 4) |
+| E | Source (i.e., data collected) | The evidence the revisit looked at; at decision time, "what further evidence needs to be collected from the implementation to understand whether the solution is effective for learning" | The revisit's `basedOn` and `source`; a plan to measure stays in the decision's text |
+| F | Resulted in Iteration? | What the revisit led the team to change in the next iteration of the learning experience (Fig. 5: "Now start pulling TA assignment data before, during, and after semester to watch for dept trends") | **Read**: the revisit, where it supersedes the decision or is carried out; a keep answers "no" |
 
-Two of seven columns become reads, not fields. That follows ADR-0056 (nothing derived is stored) and it removes the two columns that most often go blank in practice, because they ask the designer to remember to come back.
+Two of six columns become reads, not fields, and a third, E, belongs to the revisit, not to the decision. That follows ADR-0056 (nothing derived is stored) and it removes the two columns that most often go blank in practice, because they ask the designer to remember to come back.
 
-*The template's columns are as the first draft recorded them from the ICICLE session's sheet, not checked since.* The trackers the paper shows differ from it and from each other, which is why import maps columns per tracker (§4):
+The figure corrects three things the first draft assumed. **There is no date column**; dates appear only in teams' adaptations (Fig. 4 of each paper), so `decidedAt` stays optional. **B and E are different sources**: B is what the decision rests on when it is made, E the data to come from the implementation. **D to F are one step, the revisit**, not three facts about the original decision. Fig. 5's answers say the team came back to the decision, looked at system data, and started pulling that data earlier, while the decision itself stood. In Armature the revisit is a decision of its own, and a decision can be revisited more than once (ADR-0093 decision 4; §12 question 18).
 
-| Tracker in the paper | Its columns |
+**Column E has two lives.** Written when a decision is made, it is a plan to measure: the 2025 codebook's *Data* influence includes "instrumenting to collect future data", and 13 of the 27 decisions coded *Data* cited no existing source. Written at the revisit, it is the data that came back. The record keeps the plan in the decision's text, and the data, once it is a `LearningDataset` or a piece of evidence, in the revisit's `basedOn`. Which way teams use it is one of the demonstration's questions (§14.3).
+
+The trackers the two papers show differ from the suggested columns and from each other: seven trackers, no two with the same headers. That is why import maps columns per tracker (§4):
+
+| Tracker | Its columns |
 |---|---|
-| External project 1 (Fig. 3) | Feature · Decision by Course Team · Justification · Learner Feedback · Date of change · Change in Rerun |
-| Internal project 3 (Fig. 4) | Key Decision or Edit/Update? · Description · When (starting with most recent) · Source · Justification |
-| CIF project 2, a curated document (Fig. 2) | Problem · Potential solution · Pros · Cons, the implemented solution highlighted |
+| A teaching assistant training (2024, Fig. 5) | Design Decision · Influence/Source · Justification · Revisited Decision? · Source (i.e., data collected) · Resulted in Iteration?, the six suggested |
+| An instructor training (2024, Fig. 3) | Design Decision · Justification |
+| An LMS resource site for instructors (2024, Fig. 4) | Key Decision or Edit/Update? · Description · Date of Decision or Edit/Update · Source · Justification |
+| A music course redesign (2024, Fig. 6) | Feature · Influence(s) · Justification |
+| External project 1 (2025, Fig. 3) | Feature · Decision by Course Team · Justification · Learner Feedback · Date of change · Change in Rerun |
+| Internal project 3 (2025, Fig. 4) | Key Decision or Edit/Update? · Description · When (starting with most recent) · Source · Justification |
+| CIF project 2, a curated document (2025, Fig. 2) | Problem · Potential solution · Pros · Cons, the implemented solution highlighted |
+
+Two of the adaptations name the decision's subject in a column of its own, *Feature*: the anchor a row otherwise lacks (§3.2).
 
 Internal project 3 logged 59 decisions, the most of any project, because it recorded minor edits beside key decisions ("Key Decision or Edit/Update?"), many of them answers to platform changes. In Armature those edits are already commits with messages, so Ledger never asks for them; the LEED export fills the Edit/Update rows from the history (§4.5).
 
@@ -174,6 +187,8 @@ Rejected: a local inbox outside the graph. It would be a second store, it wouldn
 
 ### 3.3 Status is derived, not stored
 
+*Superseded 2026-12-14 for revisits:* a revisit is a decision of its own (ADR-0093 decision 4), so "Reaffirmed" below becomes a later keep decision; the attestation stays a person's endorsement of a proposal.
+
 ADR-style status (Proposed → Accepted → Superseded) without a status field:
 
 | Status | Derived from |
@@ -205,23 +220,23 @@ The paper's strongest pattern is by cycle: revisions, data links and *Context* i
 
 ### 4.1 Shape
 
-Batch plugin, the person importing as author, on the designer's machine through the workspace hub (as `docs/demo-coverage.md` already places it). Built like a Zotero translator (the research doc's recommended model for importers): a **profile** maps a team's columns onto the canonical fields of §2. No single profile fits: the three trackers the paper shows have three layouts (§2.1). So `mit-2024` is one profile among several, and the dry run always shows the column mapping it chose, header by header, for the person to confirm or change; a confirmed mapping is saved as the team's own profile.
+Batch plugin, the person importing as author, on the designer's machine through the workspace hub (as `docs/demo-coverage.md` already places it). Built like a Zotero translator (the research doc's recommended model for importers): a **profile** maps a team's columns onto the canonical fields of §2. No single profile fits: the two papers show seven trackers, no two with the same headers (§2.1). So `leed-suggested` is one profile among several, and the dry run always shows the column mapping it chose, header by header, for the person to confirm or change; a confirmed mapping is saved as the team's own profile.
 
 ```text
-ledger import <file|sheet-url> [--profile mit-2024|<saved>] [--dry-run]
+ledger import <file|sheet-url> [--profile leed-suggested|<saved>] [--dry-run]
 ```
 
 ### 4.2 Pipeline
 
 1. **Read.** CSV, XLSX, or a Google Sheet (CSV export URL first; Drive API later). Hash the source bytes.
-2. **Profile.** `profiles/mit-2024.json` maps headers → fields, with tolerant matching (case, punctuation, "Influence/Source" vs "Influence"); without a named profile, the mapping is proposed from the headers and confirmed in the dry run. Unknown columns go into the rationale body verbatim under an `Imported fields:` heading, never dropped. A column that marks rows as key decisions or edits ("Key Decision or Edit/Update?") is kept the same way, verbatim; the edit rows still import, since in that tracker they carried the conversations with technical experts.
+2. **Profile.** `profiles/leed-suggested.json` maps headers → fields, with tolerant matching (case, punctuation, "Influence/Source" vs "Influence"); without a named profile, the mapping is proposed from the headers and confirmed in the dry run. Unknown columns go into the rationale body verbatim under an `Imported fields:` heading, never dropped. A column that marks rows as key decisions or edits ("Key Decision or Edit/Update?") is kept the same way, verbatim; the edit rows still import, since in that tracker they carried the conversations with technical experts.
 3. **Normalize.** Dates (US and ISO; ambiguous dates flagged; a column sorted newest first, as in Fig. 4, is read as such), multi-decision cells split only on explicit bullets. The source column is kept verbatim as `Decision-Source`. Codes are taken as written only where the tracker has coded columns (`Decision-Coded-By` the importing person); otherwise the source and justification text are left uncoded with `Decision-Needs: codes`, and triage or an agent proposes codes later (§2.3, §5.4). A synonym table guessing codes from free text is not used: the paper's own coders agreed only moderately doing that with the codebook in hand.
 4. **Stable row ids.** Row numbers shift when someone sorts the sheet. If the sheet has no id column, the dry run proposes adding one (`LEED-ID`, a short ulid) and, for Sheets, can write it back. Without it, re-import falls back to content hashing and warns.
 5. **Anchor.** Fuzzy-match each decision's text against record labels at the workspace head (objectives, modules, items, activities). Show candidates with scores; the person accepts, edits or skips per row. Skipped → the top-container fallback + `Decision-Needs: anchor` (§3.2).
 6. **Evidence.** The Source column: URLs → `ExternalRef { system: Other }` on a new `DescriptiveEvidence` (method mapped: "survey" → `Survey`, "SME" → `ExpertReview`, else `Other`); local files → `Attachment` by `sha-256`; references to existing evidence by label → fuzzy match like step 5.
-7. **Revision chains.** "Revisited? When?" with a date + changed outcome → a second decision with `Decision-Supersedes` (so of type *Revision*). A row the tracker marks as a revision of something it never logged gets `Decision-Type: Revision` alone. "Revisited, kept" → a note saying so (§12 question 9); an attestation can't be back-dated under the original person's name, since `attestedBy` is always the caller (rule 15). A cycle column, where there is one, gives `Decision-Cycle`.
+7. **Revision chains.** "Revisited? When?" with a date + changed outcome → a second decision with `Decision-Supersedes` (so of type *Revision*). A row the tracker marks as a revision of something it never logged gets `Decision-Type: Revision` alone. "Revisited, kept" → a note saying so (§12 question 9); an attestation can't be back-dated under the original person's name, since `attestedBy` is always the caller (rule 15). A cycle column, where there is one, gives `Decision-Cycle`. *Revised 2026-12-14:* a filled revisit (D to F) imports as a revisit decision naming the row's decision among its subjects, its sentence from F, its rationale from D, its `basedOn` or `source` from E (ADR-0093 decision 4); "revisited, kept" is a keep decision.
 8. **Original authors.** A "Who" column, if present, becomes `Co-Authored-By` claims the hub records as sent (ADR-0067 decision 6), and its role, when it gives one, `Decision-Made-By` (§3.5). Writing as them is refused (ADR-0068 decision 5) and Ledger does not try.
-9. **Dry run → write.** A diff of what will be created/replaced; then one atomic batch with `If-Match`. Commit message: `ledger: import <filename> (<n> decisions)` plus trailers `Ledger-Source-Hash: sha-256:<…>` and `Ledger-Profile: mit-2024`.
+9. **Dry run → write.** A diff of what will be created/replaced; then one atomic batch with `If-Match`. Commit message: `ledger: import <filename> (<n> decisions)` plus trailers `Ledger-Source-Hash: sha-256:<…>` and `Ledger-Profile: leed-suggested`.
 
 ### 4.3 Where it lands
 
@@ -233,7 +248,7 @@ Deterministic ids plus stable row ids make import idempotent. That opens a mode 
 
 ### 4.5 Export (round trip)
 
-`ledger export --format leed` writes the MIT column layout from the graph, with the derived columns (§2) filled, the alternatives considered beside each decision, and, when asked (`--edits`), the commits on the decisions' subjects as Edit/Update rows, so the minor edits a tracker like Internal project 3's recorded by hand come from the history. Designers can hand a stakeholder the familiar table.
+`ledger export --format leed` writes the suggested columns from the graph, with the derived columns (§2) filled, the alternatives considered beside each decision, and, when asked (`--edits`), the commits on the decisions' subjects as Edit/Update rows, so the minor edits a tracker like Internal project 3's recorded by hand come from the history. Designers can hand a stakeholder the familiar table. A decision revisited more than once exports its latest revisit in D to F, and each revisit as a row of its own, as the MIT trackers kept *Revision* rows.
 
 `ledger export --format codebook` writes the layout the paper's coders used (Figs. 2 to 4): design decision, extra justification, the coded text, LE cycle, type, influences, the two subcode columns, data link and what data. With `Decision-Coded-By` as a column, researchers can pool Armature-captured decisions with the existing LEED corpus and see which codes a coder applied and which the designer chose. Overlaps with the proposed Projection plugin; Ledger ships the two profiles it needs.
 
@@ -467,7 +482,7 @@ Plus one MCP **prompt**, `decision-log`, that tells the model the detection and 
 
 ## 9. The payoff reads
 
-Without these, Ledger is a better spreadsheet and will fade like one. All are computed in Ledger from hub reads; none is stored.
+Without these, Ledger is a better spreadsheet and will fade like one. All are computed in Ledger from hub reads; none is stored. The revisit queues are what open a revisiting round (§9.1).
 
 | Read | Question it answers | Built from |
 |---|---|---|
@@ -477,7 +492,7 @@ Without these, Ledger is a better spreadsheet and will fade like one. All are co
 | **Revisit queue: a source changed** | "This stakeholder's goal, or this platform, changed: which decisions rest on it?" | The person marks a source changed; every decision whose `Decision-Source` matches, with *Requirements*, *Experience*, *Context*, *TA* or *TC* among its influences |
 | **Revisit queue: data arrived** | "Which decisions does new outcome data bear on?" | `LearningDataset`/`LearningMetric` with `asOf` after `decidedAt`, reached by `trace` from the decision's subjects; a decision with `Decision-Instruments` first |
 | **Evidence gap** | "Which decisions claim an influence they cite nothing for?" | *Research* with no `Decision-Evidence`; *Data* with neither `Decision-Evidence` nor `Decision-Instruments`. A *Data* decision with an intent is **awaiting data**, not a gap, until data reaches its subjects |
-| **Enacted by** | "Did this decision result in a change?" | Commits with `Decision:` trailer |
+| **Carried out by** | "Which commits carried this decision out?" | Commits with `Decision:` trailer |
 | **Triage** | "What needs anchoring, a why, codes, or my endorsement?" | `Decision-Needs`, Proposed status |
 
 The revisit queues are the payoff. They turn the log from a record into a prompt, and each item shows the alternatives considered at the time, which the CIF instructor of the paper's Fig. 2 meant to use "as entry points to future iteration." Between them they follow what actually leads to revisions: in the paper, the revisions cited stakeholders' requirements (39), experience (29), context (28) and the platform (23 affordance, 3 constraint) far more than data (10). The source-changed queue answers the first four; the data-arrived queue answers the last, and is Armature's Narrative 1 (close the loop) with the *why* attached.
@@ -485,6 +500,31 @@ The revisit queues are the payoff. They turn the log from a record into a prompt
 A source is free text, so matching is the person's: marking "Canvas" changed lists the decisions whose sources mention it, and the person picks. If the same sources recur, that is evidence for a structured source in the `DesignDecision` ADR (§11).
 
 Surfaces: Raycast commands, `ledger revisit` in the CLI, an MCP read tool (`decisions_needing_revisit`), and a small Ledger page. The viewer stays the hub's.
+
+### 9.1 Revisiting rounds
+
+*Added 2026-12-14 (Amos):* the tool starts revisiting, not the designer's memory. A **revisiting round** is a set of decisions due for a second look, gathered by a trigger and worked through together, each ending in a revisit decision (ADR-0093 decision 4). A round can be one person's ten minutes or a team's meeting.
+
+**Triggers.** The hub calls nothing outside itself, so Ledger follows its event feed (`GET /events`, ADR-0070 decision 2), holding a cursor and long-polling, and keeps its own calendar.
+
+| Trigger | How Ledger sees it | Decisions it makes due |
+|---|---|---|
+| A cycle ends | A `merge` into `main` (a version of the design goes out), or a date the team sets, such as the end of a term | On a merge, those in force about what it changed; on a date, every decision not revisited this cycle |
+| Data arrives | A `commit` event whose `changed` counts a `LearningDataset`, `LearningMetric` or `LearningEvidence` | Those whose subjects the new data reaches by trace; first those that planned the measurement |
+| What it concerns changed | A `commit` changing a decision's subjects (`GET /branches/:name/changes`) | Those decisions, with the change shown |
+| A source changed | The person marks one, since free text cannot be matched by machine; or an attachment updated (ADR-0093 decision 4) | Those whose `source` mentions it, picked by the person |
+| Never revisited | Time since `decidedAt`, a team setting | The oldest first, a few at a time |
+
+The first two follow the tracker's own rhythm. In the 2025 paper, 57 of the 67 revisions came from the four internal projects, which ran two to six cycles each, and the external project stopped recording after its first five decisions. A round at the end of each cycle is the habit the spreadsheet leaves to memory.
+
+**The round.** Ledger gives notice (a notification, the desktop program's tray, the MCP server's `decisions_needing_revisit`), gathers what is due with the reason for each, and walks through the decisions one at a time:
+
+1. The decision as written (A to C), its alternatives, its earlier revisits, and what has come in since: the data, the change, the source marked.
+2. Three questions, from Amos's reading of the columns: still the right decision? The right source? The right justification? Answered in words, which become the revisit's rationale.
+3. The evidence looked at (E): records picked from the graph, or text.
+4. The outcome: keep, revise, or iterate (revise and iterate can come together), with the new decision's sentence.
+
+A round writes its revisits in one commit with a `Ledger-Round: <trigger>` trailer, so the history shows what started it. A decision skipped stays due for the next round, its reason kept. A decision may come up in many rounds; each revisit is its own record.
 
 ---
 
@@ -539,8 +579,8 @@ Nothing in the hub is required for Phase 1. Asked for, each by its own rule:
 6. **Ambient front end first.** (a) Raycast + CLI; (b) Tauri tray panel. *Recommendation: (a)*; (b) when a non-Mac user appears.
 7. **Write timing for in-flow capture.** (a) Two requests, id minted first; (b) one batch with the note and the design change. *Recommendation:* (b) if the batch route accepts a note whose subject is created in the same batch; otherwise (a). M0 spike settles it.
 8. **AI detection default.** (a) Explicit "log that" only; (b) detect and ask once. *Recommendation: (b)*, with (a) as a setting; revisit if Proposed→Accepted < 50%.
-9. **Import of "revisited, kept."** (a) Import-report line only; (b) a `DesignNote` saying so. *Recommendation: (b)*, as a note with `Decision-Supersedes` absent and a `Reaffirmed-At` trailer, since a back-dated attestation is impossible (rule 15).
-10. **MIT involvement.** Aaron Kessler co-created LEED and offered to read the Armature paper for Design SIG fit. *Recommendation:* show him the import and export round trip once it works (M1; under question 17's recommendation, after capture is in daily use). Ask three things: is the codebook's use in Ledger welcome (its license allows it; asking is the courtesy), would the authors code a sample of Ledger's decisions with it for §10's comparison, and would the Design SIG pilot sheet-sync mode (§4.4)? *Decided 2026-12-14 (Amos):* once there is a draft of the LEED record and a basic importer, Amos brings them to Totino and Kessler for their input. The codebook informed the record's shape; the record does not store it.
+9. **Import of "revisited, kept."** (a) Import-report line only; (b) a `DesignNote` saying so. *Recommendation: (b)*, as a note with `Decision-Supersedes` absent and a `Reaffirmed-At` trailer, since a back-dated attestation is impossible (rule 15). *Settled 2026-12-14:* a keep decision, the revisit naming the decision among its subjects (question 18).
+10. **MIT involvement.** Aaron Kessler co-created LEED and offered to read the Armature paper for Design SIG fit. *Recommendation:* show him the import and export round trip once it works (M1; under question 17's recommendation, after capture is in daily use). Ask three things: is the codebook's use in Ledger welcome (its license allows it; asking is the courtesy), would the authors code a sample of Ledger's decisions with it for §10's comparison, and would the Design SIG pilot sheet-sync mode (§4.4)? *Decided 2026-12-14 (Amos):* once there is a draft of the LEED record and a basic importer, Amos brings them to Totino and Kessler for their input. The codebook informed the record's shape; the record does not store it. Before the prototype is ready, the demonstration of §14 is what he brings.
 11. **Subcodes** (new 2026-12-14). (a) The influences with the *Requirements* and *Experience* subcodes; (b) the seven influences only. *Recommendation: (a).* The paper's Tables 3 and 4 are by subcode, so without them nothing compares, and its coders agreed on the subcodes far better than on the influences (κ 0.94 and 0.87, against 0.42). *Decided 2026-12-14 (Amos):* neither; influences and subcodes are analysis of LEED records, not fields of them. The text holds that information, and a tool may break the text into smaller questions that guide the author to write a better record.
 12. **Who applies the codes** (new). (a) The designer at capture only; (b) never at capture: free text then, codes applied in triage, by an agent or by a coder; (c) either, every set of codes recording who applied it. *Recommendation: (c)*, §2.3. (a) makes the data incomparable with the corpus; (b) adds a step to every decision for a code the designer often knows. *Decided 2026-12-14 (Amos):* no codes at capture, or in the record: capture the text now and see whether categories emerge from the data. The paper's own coders found the influences hard to apply, and the codes carry little value for designers.
 13. **The type of decision** (new). (a) A `Decision-Type` trailer, *Revision* implied by `Decision-Supersedes`; (b) derived only, from `Decision-Supersedes`. *Recommendation: (a).* (b) cannot tell a revision of a choice never logged, or a *Maintain*, from a new decision. *Reopened 2026-12-14 (Amos):* changes to a LEED record work like changes to any record, in the next commit, though there is a good argument for only adding to it, as with an ADR. A field carrying its state (proposed, accepted, superseded, rejected) may be needed. Settled with question 2.
@@ -548,6 +588,8 @@ Nothing in the hub is required for Phase 1. Asked for, each by its own rule:
 15. **The source-changed queue** (new). (a) In M3 with the other reads; (b) later, once sources recur. *Recommendation: (a).* It follows the influences behind most of the paper's revisions (122 of the 137 influences they cite, against 10 for data); without it the payoff answers one of the least common reasons to revisit. *Decided 2026-12-14 (Amos):* a LEED record is most useful linked to other records, the more the better: it links to other Armature records, a set of references to start, and whatever can be encoded rather than written as free text should be. The queue's form follows from the record's shape.
 16. **Curated documents** (new). (a) Imported as agent proposals after M4 (§4.6); (b) out of scope. *Recommendation: (a).* Seven of eighteen projects kept one; a team with such documents is otherwise left out. *Decided 2026-12-14 (Amos):* the person maps the columns of their document to the record's fields; AI-assisted import waits for M4.
 17. **The order of the first milestones** (new). (a) Import first, as §13 is written; (b) capture first, M2 before M1, the import's column mapping kept in M0. *Recommendation: (b).* Capture starts the usage clock that M6 and §10 wait for, and Amos, the first user, has no tracker of his own to import; import still comes before the meeting with Kessler (question 10). *Left on the recommendation, 2026-12-14;* with the encoding reopened, a draft of the record and a basic importer come before the meeting (question 10).
+18. **How a revisit is recorded** (new 2026-12-14). (a) An `Affirmed` attestation if kept, a superseding decision if changed, a note for why; (b) a review record of its own; (c) a decision of its own, naming the decision revisited among its subjects. *Recommendation: (c)*, how the MIT trackers recorded *Revision* rows. *Decided 2026-12-14 (Amos):* (c), which also lets a decision be revisited more than once (ADR-0093 decision 4).
+19. **What starts a revisit** (new). (a) The designer, from a queue; (b) triggers in the tool, opening a revisiting round, the designer able to start one too. *Decided 2026-12-14 (Amos):* (b), §9.1. *Recommendation for the order:* the cycle-end and data-arrived triggers in M3, the others after.
 
 ---
 
@@ -557,11 +599,11 @@ Milestones in `mossglenn/armature-ledger`, each a pull request with tests agains
 
 **M0 · Core and spike.** `ledger-core`: `DecisionDraft`, trailer codec with the codebook's codes and subcodes (round-trip property tests), id minting, the anchoring rules of §3.2 with the fallback behind one function (the `Course` today, the top unit after ADR-0080), spool, writer on `@armature/client`. Spike question 7. *Acceptance:* a draft round-trips through the hub and back to an identical draft; spool survives a hub restart.
 
-**M1 · Import.** CLI `import` with the `mit-2024` profile and the confirmed column mapping, dry run, anchoring prompts, evidence, revision chains, co-authors and roles, idempotent re-import. Fixtures: the public MIT template's example rows, the three layouts of the paper's Figs. 2 to 4 rebuilt as sheets, and a messy synthetic sheet. *Acceptance:* importing twice changes nothing; a re-sorted sheet re-imports cleanly with `LEED-ID`.
+**M1 · Import.** CLI `import` with the `leed-suggested` profile and the confirmed column mapping, dry run, anchoring prompts, evidence, revision chains, co-authors and roles, idempotent re-import. Fixtures: the seven trackers of the two papers' figures rebuilt as sheets (the demonstration's samples, §14), and a messy synthetic sheet. *Acceptance:* importing twice changes nothing; a re-sorted sheet re-imports cleanly with `LEED-ID`.
 
 **M2 · Ambient capture.** `ledger decide`, Raycast extension (Decide, Triage), pairing. *Acceptance:* hotkey → Enter → note on the workspace in < 10 s; offline capture flushes on reconnect. **Dogfooding starts here.**
 
-**M3 · Payoff reads.** Decision log, why-is-this-like-this, the three revisit queues, evidence gap with awaiting-data, enacted-by; `ledger export --format leed` and `--format codebook`; triage's one question per entry. *Acceptance:* on the seed plus a fixture dataset, a decision about *Distinguish Bias Types* surfaces in "data arrived" once the dataset is written.
+**M3 · Revisit.** Revisiting rounds (§9.1) on the cycle-end and data-arrived triggers, and the guided revisit writing revisit decisions; decision log, why-is-this-like-this, the revisit queues, evidence gap with awaiting-data, carried-out-by; `ledger export --format leed` and `--format codebook`; triage's one question per entry. *Acceptance:* on the seed plus a fixture dataset, writing the dataset opens a round in which a decision about *Distinguish Bias Types* is due; revisited twice, it reads back as two revisits and exports both.
 
 **M4 · AI partner.** `propose_decision` and the `decision-log` prompt in the MCP server's write toolset (coordinated with MCP M4); endorsement in triage. Eval: 10 scripted design conversations, scored on whether the logged evidence is what was actually discussed. *Acceptance:* the eval passes; no write without confirmation in any transcript. Then curated documents (§4.6), on the same drafting.
 
@@ -571,17 +613,68 @@ Milestones in `mossglenn/armature-ledger`, each a pull request with tests agains
 
 **Stretch.** Transcript mining (§8.3); Telegram/Slack relay into the spool; Google Sheets write-back of `LEED-ID`; tray panel.
 
-**Order rationale.** As written: import first, because it proves the mapping on real LEED data and is the most direct line to the MIT relationship; ambient second, because it's cheap and starts the usage clock ADR-0010 needs. §12 question 17 recommends swapping the two. Payoff reads before the AI channel, because without them nothing keeps any channel alive. In-flow last, because it depends on other tools' release cycles, despite being the cheapest at the moment of capture.
+**Before M0 · The demonstration** (§14): a page with no hub behind it, for the meeting with Totino and Kessler.
+
+**Order rationale.** As written: import first, because it proves the mapping on real LEED data and is the most direct line to the MIT relationship; ambient second, because it's cheap and starts the usage clock ADR-0010 needs. §12 question 17 recommends swapping the two. Revisit before the AI channel, because without them nothing keeps any channel alive. In-flow last, because it depends on other tools' release cycles, despite being the cheapest at the moment of capture.
+
+---
+
+## 14. The demonstration for Totino and Kessler
+
+*Planned 2026-12-14.* ADR-0093's prototype is not ready to show, and Amos needs something that shows he means to import LEED trackers and build `DesignDecision` on them (§12 question 10). This is that: smaller than the prototype, larger than pictures of it. It shows the record's shape working on the papers' own trackers, and the revisiting the tool is for, with no hub behind it.
+
+### 14.1 What it is
+
+One web page, published as a claude.ai artifact, private until Amos shares it. It runs in the reader's browser alone: it reads a tracker the reader pastes or opens, keeps nothing between visits, and sends nothing anywhere. The page's frame blocks requests to other hosts, so that is a property of where it runs, not a promise. Totino and Kessler can therefore try a tracker of their own without sending it to anyone. Asking for their trackers as data stays a separate, later question.
+
+It says on every screen what it is: a demonstration of a draft record (ADR-0093, Proposed), dated, with no Armature behind it.
+
+Its source is not in this repository, which keeps import formats and interface code out (`.claude/CLAUDE.md`, What Not To Do). It goes in the Ledger repository (§12 question 1), as that repository's first commit, in `demo/`, local until Amos asks to publish it. Its column mapping and row-to-record functions become `ledger-core`'s in M0, so the page is the first draft of M1's import, not a throwaway.
+
+### 14.2 What a reader does, in order
+
+1. **Pick a tracker.** The seven trackers of §2.1, retyped from the two papers' figures, or the reader's own: rows pasted from a spreadsheet (tab-separated), or a CSV or XLSX file opened. Both papers are CC BY; each sample names its figure and says "retyped, layout as published".
+2. **Map the columns.** Each header beside the field it goes to, proposed by matching the headers to the suggested columns and changed with a menu. D and F are marked "answered from the links", E "kept as text for now" (§2.1). A column with no field is kept word for word in `description` under "Imported fields", never dropped. The curated document (2025, Fig. 2) has its own mapping: the highlighted solution is the decision, the problem and that solution's pros and cons its rationale, and the solutions not taken go into `alternatives` with theirs. The reader maps; nothing is guessed by AI (§12 question 16).
+3. **See each row as a decision.** A card per row in the record's terms (the decision, why, the source, who was responsible, when) with its JSON beside it, in ADR-0093's shape. What a row lacks is shown, never filled in. Every row lacks `subject`, the anchor a tracker never had.
+4. **Anchor it.** A small design to link to: the subjects the tracker names itself (a *Feature* column: "Perusall", "Consistent course structure"), any the reader adds, and the course as the fallback top unit (§3.2). The reader gives each decision a subject; a drawing beside the cards shows each decision's links to its subjects and to what it is based on.
+5. **Follow the tracker's own follow-ups.** A row that follows up an earlier one becomes a decision of its own. An Edit/Update row (2024, Fig. 4) builds on its key decision. A filled revisit (2024, Fig. 5) becomes a revisit decision naming the original among its subjects: its sentence from F, its rationale from D, its source from E (ADR-0093 decision 4). The reader says which earlier decision a row follows, and whether it keeps, revises or iterates on it.
+6. **Run a revisiting round.** A timeline under the cards stands in for time passing and for the hub's event feed: "the spring term ends", "enrollment data arrives", "the LMS publishes release notes". Each event the reader moves to is a trigger of §9.1 and opens a round listing the decisions it makes due, with the reason for each. The reader revisits one: the decision as written, its earlier revisits and the new data; the three questions (still the right decision? the right source? the right justification?); the evidence picked; keep, revise or iterate; the new sentence. On the teaching assistant training (2024, Fig. 5) this is the decision's second revisit, after the published one, so the chain reads decision, revisit, revisit, and column D says "revisited twice". The later data is a small table of training enrollment by department, invented for the demonstration, marked as sample data wherever it appears, and never attributed to the papers. The page says plainly that in the tool the hub's events open a round, and that here the timeline imitates them.
+7. **Export back.** The decisions as rows on the six suggested columns, D to F filled from each decision's latest revisit and every revisit also a row of its own, with a Copy button that copies them tab-separated for pasting into a spreadsheet (the frame refuses downloads). Beside it, what the round trip kept, and what it changed or added (the subject, the links).
+8. **Answer a few questions.** The page closes with §14.3's questions, put plainly.
+
+What it shows maps onto the prototype's five points (ADR-0093, Verification): a row becomes a record (steps 2 and 3), the record linked into a design (4), a revision and its revisits (5 and 6), the reads (6), the way back (7). The round (6) goes beyond them: it shows what the tool is for, not only the record.
+
+### 14.3 The questions it asks
+
+ADR-0093's "what would change this record", put to the authors:
+
+- **How we read columns D to F.** Amos reads them as one step: the team comes back to a decision to see whether it was still the right decision, on the right source, with the right justification (D), looks at the data that came in since (E), and says what that led them to change in the next iteration of the learning experience (F), rather than whether the original decision changed anything. Is that how the columns are meant, and how teams use them? The record is built on that reading (ADR-0093 decision 4).
+- **Column E.** Written when the decision is made, as the data to collect, or at the revisit, as the data collected, or both? If it is often a plan, should the record hold the plan in a field of its own?
+- **What starts a revisit.** When did their teams revisit: at a cycle's end, when data came in, when a stakeholder or the platform changed, on a schedule? Would a tool that opens a round on those events help a team, or intrude on it?
+- **Edit/Update rows.** Decisions in their own right, linked to the key decision, or edits whose reasons a commit message holds (§2.1)?
+- **Who decided.** The 2025 paper names, as a limitation, not knowing who on a CIF team made a decision. Is a line of text (`responsible`) enough?
+- **No codes.** The record keeps the influences in the author's words and stores no codes (ADR-0093 decision 7), leaving coding to analysis as the authors did it. Does that lose anything the codebook needs?
+- **What is missing.** A field one of their trackers has that the record lacks, or one it has that they see no use for.
+
+The answers go in a dated note on ADR-0093, as its Verification says.
+
+### 14.4 Build
+
+- One HTML file, plain JavaScript, no build step. SheetJS from cdnjs reads XLSX, the one library; without it, pasting and CSV still work.
+- The logic is plain functions (parse, propose a mapping, row to record, the chain's reads, export), tested with `node --test` before they go into the page. The tests: every sample parses to its figure's cells; every sample round-trips to the suggested columns with no source cell lost; a pasted range with quoted line breaks parses; a header the profile does not know is kept in `description`; each timeline event makes the expected decisions due; a decision revisited twice reads back two revisits and exports both.
+- Each sample checked cell by cell against its figure before publishing. One look at the published page at a phone's width and a desktop's.
+- The sample data of step 6 is written as data, separate from the samples retyped from the figures, and the page labels it wherever it shows.
+- Not in it: a hub, saving, codes, AI, accounts or analytics. It is not the prototype: that adds the class to a scratch store on the spike branch (ADR-0093, Verification). The demonstration shows the shape; the prototype tests it against a store.
 
 ---
 
 ## Sources
 
-- Totino, L. & Kessler, A. (2024). "Why did we do that?" A systematic approach to tracking decisions in the design and iteration of learning experiences. *JAID* 13(2). doi:10.59668/1269.15630
+- Totino, L. & Kessler, A. (2024). "Why did we do that?" A systematic approach to tracking decisions in the design and iteration of learning experiences. *JAID* 13(2), 277–281. doi:10.59668/1269.15630. CC BY; read whole 2026-12-14. Its Fig. 2 is the suggested columns of §2.1, Figs. 3 to 6 four of the seven trackers.
 - Totino, L. & Kessler, A. (2025). Exploring learning engineering design decision tracking: Emergent themes from practitioners' work. *TechTrends* 69(4), 816–831. doi:10.1007/s11528-025-01076-y. Open access under CC BY 4.0; read whole for the revision of 2026-12-14. Its Table 5 is the codebook of §2.2, Tables 2 to 4 the baselines of §10.
 - Dalsgaard, P. & Halskov, K. (2012). Reflective design documentation. *DIS 2012*, 428–437. doi:10.1145/2317956.2318020 (as the paper cites it, §5.4)
 - Shaffer, D. W. (2006). Epistemic frames for epistemic games. *Computers and Education* 46(3), 223–234. doi:10.1016/j.compedu.2005.11.003 (as the paper cites it, §5.4)
 - Kessler, A., Kurzweil, D., Craig, S., Goodell, J. & Greenwald, S. (2022). Learning engineering is a process. In Goodell & Kolodner (Eds.), *Learning engineering toolkit*, 29–45. Routledge. (The LEP, as the paper cites it)
-- Totino, Kessler & Fruchtman (2024). LEED Tracker template, ICICLE 2024 exploration session (Google Sheet).
+- Totino, Kessler & Fruchtman (2024). LEED tracker, ICICLE 2024 exploration session. *Corrected 2026-12-14:* the suggested columns appear as a figure in Totino & Kessler (2024) and the ICICLE book; there is no downloadable template.
 - Ali, Lis et al. (2024). Using the LEED tracker in a pK-12 context. *ICICLE 2024 Proceedings*.
 - Armature repository: ADR-0003, 0010, 0012, 0021, 0025, 0028, 0056, 0065, 0067, 0068, 0080, 0085; `docs/schema-guide.md`; `docs/mcp-server-plan.md`; `docs/desktop-program-plan.md`; `docs/demo-coverage.md`; `docs/research/learning-data-standards-precedents.md`; `docs/research/adr-candidates.md`.
