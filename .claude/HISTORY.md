@@ -6,6 +6,40 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-14, evening (the operator's check as a read; Ledger and ADR-0093; PRs #255 and #256)
+
+**Where things stood at the close.** **Phase 8, 2026-12-14, evening; `main` at `4b58f48`, client revision 2026-12-14.** Armature's own development pauses until TerminusDB 12.1.0 can be pinned (item 34); the work moves to tools, Ledger first. The operator's `check` is a read, `GET /branches/:name/violations`, for an administrator (PR #255; the browser repair plan's step 1). ADR-0093, Design Decisions, is proposed: `DesignDecision`, a record about the size of a LEED tracker's row, no stored status, a revisit a decision of its own; acceptance waits on a demonstration shown to Totino and Kessler (PR #256). Ledger is reframed as a decision tracker after the LEED tracker, with three jobs (capture, revisit, import) and revisiting rounds started by the tool, and its demonstration is planned (`docs/ledger-plan.md` §9.1, §14). The core breaking release, ADR-0071, 0081 and 0083 still wait on 12.1.0. CI is green on `main`. **Next: build the demonstration (item 39), once Amos says where its code lives; a reply from the A4L team comes first when it arrives.**
+
+### Done
+
+- **PR #255** (four commits, `b80c1fd` to `9f781ae`): `GET /branches/:name/violations`, the operator's `check` as a read, for an administrator, `{ branch, commit, documents, violations, skipped }`; the engine's findings kept by commit, the rules about the whole store judged on every read (a branch can go and a grant expire with no commit on `main`); `branches.violations(name)` in `@armature/client`; it rides client revision 2026-12-14. Not named for the check, a word the vocabulary keeps for ADR-0070's checks. A fix: `check` read `main`, ran the rules, and only then listed the branches, so a branch made or deleted meanwhile was misreported; the list is now read with the head. A test that a merge request whose branch is gone closes by the ordinary route, so it needs no operator's `put` (the plan, deployment and the explainer corrected). Notes on ADR-0062, 0072 and 0088. The browser repair plan's step 1 is done.
+- **PR #256** (eight commits, `3c3b96d` to `4b58f48`): the LEED figures corrected (14 of the 27 decisions coded *Data* cited a source, not "8 of 25"; 8 of the 67 revisions a data link) in the research doc, the explainer and the Ledger plan; the plan revised against Totino & Kessler (2025) and (2024) read whole, and Amos's answers recorded in its §12; ADR-0093 proposed, its decision 4 rewritten the same evening for revisits; Ledger reframed (§1, §9.1), its demonstration planned (§14), the name kept (§12 question 1).
+
+### Session notes
+
+- Amos started with the operator's `check` as a read, then proposed pausing Armature's own development until TerminusDB 12.1.0 and building tools. The Storyline bridge needs a license Amos does not have; the DataShop bridge's knowledge-component models are far from useful in Armature, and will mostly be files until an activity authoring tool uses them. Ledger was chosen.
+- Reviewing the 2025 paper whole corrected the plan's figures, which came from joining two of its tables. Amos's answers then reopened the encoding: a LEED record is an Armature record of its own, not trailers on a note, with no influence codes. He asked where such a record belongs; the answer was a small class, not ADR-sized, and ADR-0093 drafts it.
+- Amos corrected two readings of the tracker: there is no MIT template, only the suggested columns as a figure in the 2024 paper and the ICICLE book; and the revisit columns D to F are one step, the team coming back to a decision with new evidence and saying what it changes next, not facts about the original decision. The draft had read column F as the commits carrying a decision out.
+- From that, Amos reframed the tool: a tracker that captures decisions and guides revisiting them, the revisit started by the tool, with import as a way in. He needs something to show Totino and Kessler before the prototype is ready; §14 plans a page with no hub behind it.
+- The Tauri single-instance report was checked again (still so upstream) and noted as item 60, low priority, to go privately.
+- At the close, SESSION.md's item 42, the event feed's limits, became a one-line pointer to ADR-0070's notes of 2026-11-15 and 2026-11-25, which hold each limit with its trigger, to keep the budget.
+
+### Facts from 2026-12-14, evening, worth keeping
+
+- LEED has no published template; Totino & Kessler (2024, Fig. 2) suggest six columns, A to C written at the decision, D to F at the revisit, and the two papers show seven trackers, no two with the same headers (`docs/ledger-plan.md` §2.1).
+- The hub's event feed is enough to start revisiting rounds: a `commit` event counts the documents it changed by class, a `merge` into `main` marks a version going out, and the hub sends nothing itself, so a tool long-polls (`docs/ledger-plan.md` §9.1).
+- An artifact page cannot start a download, fetch another host or keep data unless given a capability; the demonstration exports through a Copy button and can promise it sends nothing (§14).
+- "LEED" is best known as the U.S. Green Building Council's registered trademark (§12 question 1).
+
+### Decisions taken
+
+- Armature's own development waits for TerminusDB 12.1.0; tools meanwhile, Ledger first (Amos): SESSION.md, Active Decisions.
+- `DesignDecision`, its fields, no stored status, `rationale` required, `responsible` as text, no codes: ADR-0093 decisions 1 to 7 and its five questions.
+- A revisit is a decision of its own, keep, revise or iterate, and a decision may be revisited many times: ADR-0093 decision 4; the plan's §12 question 18.
+- Revisiting rounds opened by triggers in the tool: the plan's §9.1 and §12 question 19.
+- The name stays Ledger, crediting the LEED tracker without claiming its name; the demonstration is titled "From LEED tracker to design decisions": the plan's §12 question 1 and §14.1.
+- The violations read is named for what it returns, not for the check: PR #255, ADR-0062's note.
+
 ## 2026-12-14 (an ended registration in the desktop app; removals without the instance; PRs #253 and #254)
 
 **Where things stood at the close.** **Phase 8, 2026-12-14; `main` at `dcb8062`, client revision 2026-12-14.** ADR-0092, ending a registration, is built whole: the desktop app says whose registration ended, a workspace's status still answers when the instance refuses the person, and they can take a workspace off their computer without the instance (PRs #253 and #254). `REMOTE_REVISION` did not move, so no instance needs updating; people get this with the next desktop release (item 59). The core breaking release, ADR-0071, 0081 and 0083 are accepted and not built, waiting with ADR-0084's migration on 12.1.0 being pinned (item 34). CI is green on `main`. **Next: the operator's `check` as a read (item 56, step 1), or the desktop release when Amos wants it; a reply from the A4L team comes first when it arrives.**
