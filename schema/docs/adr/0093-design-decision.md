@@ -23,7 +23,9 @@ names the person responsible apart from whoever wrote it; it carries no influenc
 are analysis of decisions, not part of them; and it is closer in size to a tracker's row than to an
 ADR. His four questions of the same day shaped decisions 1 to 4, and he answered the draft's five open
 questions that evening (§The five questions): `rationale` required, `responsible` as text, an outside
-change recorded on the decision, anchoring left to tools, and a prototype before acceptance.
+change recorded on the decision, anchoring left to tools, and a prototype before acceptance. Later that
+evening he corrected the draft's reading of the tracker's revisit columns and chose how a revisit is
+recorded: as a decision of its own (decision 4).
 
 **Acceptance waits on a prototype.** Amos means to show the decision record to the authors of the LEED
 tracker (Totino and Kessler) before it is accepted, and a draft alone will not show it well: a small
@@ -116,15 +118,15 @@ field names on purpose (`rationale`, `subject`), so a tool reads both alike.
 
 | Field | Type | Holds | A tracker's column |
 |---|---|---|---|
-| `label` (inherited) | `xsd:string` | The decision, in one sentence | Key design decision |
-| `rationale` | `xsd:string` | Why, in the author's words: the justification, and the influences as the author sees them | Justification |
-| `subject` | `Set<DesignRecord>`, at least one | What the decision concerns | (none; the anchor a row lacks) |
-| `basedOn` | `Set<DesignRecord>` | The records it rests on: evidence, datasets, metrics, design issues, earlier decisions it builds on | Source, where the source is a record; data link |
-| `source` | `Optional<xsd:string>` | What it rests on that is no record: "the director's goal", "Canvas's new home page" | Source, as text |
+| `label` (inherited) | `xsd:string` | The decision, in one sentence | Design Decision (A) |
+| `rationale` | `xsd:string` | Why, in the author's words: the justification, and the influences as the author sees them | Justification (C) |
+| `subject` | `Set<DesignRecord>`, at least one | What the decision concerns; for a revisit, the decision revisited among them | (none; the anchor a row lacks) |
+| `basedOn` | `Set<DesignRecord>` | The records it rests on: evidence, datasets, metrics, design issues, earlier decisions it builds on | Influence or Source (B), where it is a record; Source, i.e. data collected (E), on the revisit (decision 4) |
+| `source` | `Optional<xsd:string>` | What it rests on that is no record: "the director's goal", "Canvas's new home page" | Influence or Source of Decision (B), as text |
 | `alternatives` | `Optional<xsd:string>` | What else was considered, with pros and cons | (CIF project 2's pros and cons) |
-| `decidedAt` | `Optional<xsd:dateTime>` | When it was decided, where that differs from when it was written | Date |
+| `decidedAt` | `Optional<xsd:dateTime>` | When it was decided, where that differs from when it was written | A date column, where a team added one |
 | `responsible` | `Optional<xsd:string>` | Who is responsible for it, in words ("the course instructor", "the design team"), where that is not the author | (the paper's limitation: who decided) |
-| `supersedes` | `Set<DesignDecision>` | The decisions this one replaces | Revisited, with a change |
+| `supersedes` | `Set<DesignDecision>` | The decisions this one replaces | Revisited Decision? (D) and Resulted in Iteration? (F), read from the revisit (decision 4) |
 | `description` (inherited) | `Optional<xsd:string>` | More context, where a decision needs an ADR's length | |
 | `externalRefs`, `attachments` (inherited) | | The tracker row it came from; the source document by hash; what was changed outside the graph (decision 4) | |
 | `createdBy` (inherited) | `Optional<User>` | Who wrote it, filled by the hub | |
@@ -198,26 +200,56 @@ says what became of it". For a design decision, what became of it is said by rec
 (the decision that superseded it) or by an attestation, not by a field on it. Decision 3 keeps the first
 half of the rule and reads the second this way; the note on ADR-0085 says so.
 
-### 4. "Revisited" and "resulted in change" are reads
+### 4. A revisit is a decision; "revisited" and "resulted in iteration" are reads
 
-The tracker's two columns that ask a designer to come back later are answered from the graph:
+*Revised 2026-12-14 (Amos):* the first draft read "revisited, and kept" as an attestation and "resulted
+in change" as the commits that carry a decision out. That misread the tracker. Its last three columns
+record one step: the team looks at a decision again (column D), with what has come in since (column E,
+"Source (i.e., data collected)"), asks whether it was the right decision, on the right source, for the
+right reason, and decides what to change in the next iteration of the learning experience (column F).
+Totino & Kessler (2024) put the three in one sentence about revisiting, under the heading "Decisions
+become entry points to iteration, supported by new evidence".
 
-- **Revisited, and changed:** a later decision whose `supersedes` names it. When: that decision's
-  `decidedAt`, or its commit. What prompted it: that decision's `basedOn` and `source`.
-- **Revisited, and kept:** a person's claimless `Affirmed` attestation of it, made after it was written;
-  when is the attestation's `asOf`. The attestation goes `Stale` if the decision is later edited
-  (ADR-0028). What prompted the look again is said, where it matters, in a note about the decision (its
-  `subject` names the decision).
-- **Resulted in change:** the commits that carry it out. A client marks such a commit with a trailer in
-  its message, `Decision: DesignDecision/<id>`, one per decision it enacts; a decision written in the
-  same commit as the change it decides is marked by being there. The read lists those commits and what
-  they touched. It never infers a change from edits to the decision's subjects after it: those are shown
-  apart, as "changed since", since an edit near a decision is not necessarily its result.
+**A revisit ends in a decision of its own.** Its `subject` includes the decision looked at, beside
+whatever design records the tool adds; its `basedOn` names the evidence looked at, where that is a record,
+and its `source` says the rest; its `rationale` says what the review found against the three questions;
+its `label` says what was decided. That is one of three things, and the last two can come together:
+
+- **Keep it** ("Keep the second round: enrollment from the target departments rose"). It supersedes
+  nothing.
+- **Revise it.** It supersedes the decision looked at, which is then *Superseded* (decision 3).
+- **Iterate:** something new to change in the learning experience. The decision looked at stays in force,
+  and the new one builds on it.
+
+A decision can be revisited any number of times, each revisit with its own date, evidence and finding.
+Revisits made together, in a review meeting, can be written in one commit; nothing in the record groups
+them further.
+
+**The tracker's columns are then reads:**
+
+- **Revisited (D):** the later decisions whose `subject` names it, each a revisit. When: that decision's
+  `decidedAt`, or its commit.
+- **The source of the revisit (E):** that decision's `basedOn` and `source`. Written when the decision is
+  made, column E is often a plan to measure instead (the 2024 paper: "what further evidence needs to be
+  collected"); this record holds the plan in the decision's text, and the data, once it is a record, in
+  the revisit's `basedOn`.
+- **Resulted in iteration (F):** the revisit decision, if it supersedes the earlier one or is carried
+  out. A keep decision, which supersedes nothing and is carried out by nothing, answers "no".
+
+**Carried out by.** Whether a decision, a revisit included, was carried out is read from the commits that
+do it. A client marks such a commit with a trailer in its message, `Decision: DesignDecision/<id>`, one
+per decision it carries out; a decision written in the same commit as the change it decides is marked by
+being there. The read lists those commits and what they touched. It never infers a change from edits to
+the decision's subjects after it: those are shown apart, as "changed since", since an edit near a
+decision is not necessarily its result.
+
+An `Affirmed` attestation stays what decision 3 makes it, a person's endorsement of a proposal. Agreeing
+with a decision is not revisiting it, which takes evidence and a finding.
 
 **A change made outside the graph** (in a learning management system, or a course built in an authoring
 tool) leaves no commit here. The decision then carries what was changed, as an `externalRefs` entry (the
 course or page in the other system) or an `Attachment` (the delivered build, by hash and revision;
-ADR-0030), and the read counts that as its result (question 3). How a tool fills it is the tool's
+ADR-0030), and the read counts that as carrying it out (question 3). How a tool fills it is the tool's
 question. One way: an Armature tool that updates an attachment, which is a commit in the graph (a new
 `contentHash` on a record), asks whether the change carries out a decision, and marks its commit with the
 `Decision:` trailer, or offers to record one. That would make an outside change visible at the moment
@@ -328,7 +360,18 @@ question could name the option. But constraint 16 needs exactly one subject, whi
 adds (decision 5) breaks. Left out: the text says which part, and a later record adds it if a tool needs
 it.
 
-**"Resulted in change" inferred from edits to the subjects after the decision.** No trailer needed. But
+**How a revisit is recorded** (Amos, 2026-12-14).
+- *An `Affirmed` attestation if kept, a superseding decision if changed, a note for why* (the first
+  draft). No new record. But one step takes three kinds of record, and the case the 2024 paper shows
+  (Fig. 5: the decision kept, something new done next) has no place.
+- *A review record of its own* (`DecisionReview`: the decisions reviewed, the evidence, the findings, the
+  date), the decisions it leads to pointing back to it. One review can cover ten decisions. But it is a
+  second class before any evidence asks for one, and most revisits would take two records. The path if
+  reviews of many decisions at once prove common.
+- **Chosen: a revisit is a decision**, as the MIT trackers recorded one: the 2025 paper coded 67 rows as
+  *Revision* and 5 as *Maintain*, each a row of its own.
+
+**"Carried out" inferred from edits to the subjects after the decision.** No trailer needed. But
 an edit near a decision is not its result; shown as "changed since", never as the answer.
 
 ## The five questions
@@ -359,23 +402,27 @@ merges until this record is accepted. What it
 shows, in the order a reader meets it:
 
 - **A tracker row becomes a record.** One of the paper's tracker layouts (its Figs. 2 to 4), or a row of
-  the MIT template, mapped to a decision: the sentence, the justification, the source, the date.
+  the suggested columns, mapped to a decision: the sentence, the justification, the source, the date.
 - **The record linked into a design.** A decision on the seed's design, its `subject` an objective and a
   module, its `basedOn` a piece of evidence, shown in the graph with the records it touches.
 - **A revision.** A second decision that supersedes the first, and the two read as a chain: what was
   decided, what changed it, when.
 - **The reads.** For one record, "why is this like this?": the decisions in force about it, the earlier
-  ones apart. For one decision, the revisit columns filled from the graph.
+  ones apart. For one decision, the revisit columns filled from its revisits, two of them.
 - **The way back.** The same decisions exported as tracker rows, revisit columns included.
 
-**Its form,** smallest first: visuals of those five (a page of screens and the record's shape, with
-sample data from the paper's figures); then, if the visuals leave questions, a working demonstration on
-the spike branch, with the class added to a scratch store and a small import. Which is enough is Amos's
-call after the visuals.
+**Its form,** smallest first: a demonstration of those five, a page with no store behind it that imports
+the trackers of the two papers' figures into this record's shape and exports them back
+(`docs/ledger-plan.md` §14); then, if it leaves questions, a working prototype on the spike branch, with
+the class added to a scratch store and a small import. Which is enough is Amos's call after the
+demonstration. The letters in decision 2's table are the suggested columns of Totino & Kessler (2024),
+Fig. 2. The demonstration also runs a revisiting round, with sample data that arrives after a decision
+is made, so the reader revisits a decision twice (decision 4).
 
 **What would change this record.** The prototype tests the shape, not the code. What would send it back
 to Proposed with changes: a field the authors expect a decision to have and this one lacks, or one they
-see no use for; a reading of *source* or *revisited* that differs from decision 2 or 4; a reason to keep
+see no use for; a reading of *source* or of the revisit columns that differs from decision 2 or 4 (Amos's
+reading, put to them as a question); a reason to keep
 a decision's influences as codes after all (decision 7). Their answers go in a dated note here.
 
 ### Before acceptance
@@ -411,6 +458,8 @@ tool asks for one in the hub.
 - A decision carried out outside the graph still has a result on record, the build or page it changed.
 - A change of mind leaves both decisions and the link between them; the history of a design's reasons
   can be read without the commit log.
+- A decision can be revisited any number of times, each revisit with its own date, evidence and finding,
+  and a tool can see which decisions have never been revisited.
 - Ledger can import a tracker's rows as records and export them back with the revisit columns filled
   from the graph.
 - The record stays small: three fields at the moment of capture.
@@ -418,6 +467,7 @@ tool asks for one in the hub.
 **Negative.**
 
 - One more artifact class, with one rule and three rows in ADR-0085's table.
+- A revisit that changes nothing still writes a record ("keep it, because...").
 - `responsible` is free text, so the pseudonymous and institutional exports do not replace the names in
   it, as they do not in `rationale`. An export for research that needs no names reads these fields too.
 - Where a decision stands takes a read of other records (its supersessors, its endorsements), not a
