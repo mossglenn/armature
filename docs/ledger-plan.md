@@ -43,7 +43,7 @@ Armature's reading, from the research doc (`docs/research/learning-data-standard
 
 ### What it demonstrates
 
-From `docs/demo-coverage.md`: external references and attachments (import); history and what changed since a commit (the due list); attestations and agent provenance (an AI partner's proposals); the path and impact reads (decisions about a record); branches and merge requests (a decision handed in with its change).
+From `docs/demo-coverage.md`, what Ledger shows: a read at any commit (the log as it stood then); history and what changed since a commit (the due list); the one write path and its batches (a decision in the same commit as its change); external references and attachments (import); attestations (a person's yes to an AI partner's proposal). What it uses without making it the point: the impact and path reads (decisions about a record), agent provenance, the event feed, workspaces and merge requests (a decision handed in with its change), and outcome records as a reason to revisit.
 
 ### What it triggers
 
