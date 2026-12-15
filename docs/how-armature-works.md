@@ -62,7 +62,7 @@ The paper identifies two gaps.
 
 A recent example shows the external gap from the learning-data side. Goel and Thajchayapong (2026), in the first issue of the *Journal of Learning Engineering*, argue that learning engineering needs a data architecture, and describe A4L, Georgia Tech's Architecture for AI-Augmented Learning: it collects data from a course's LMS, student information system and AI learning tools, and turns it into analytics meant to show "how well instructional designs are working." It holds no record of the design itself (no objectives, no alignment, no design versions), so the design and refinement steps of its own loop leave no trace. `docs/a4l-bridge-plan.md` plans the bridge between the two.
 
-Practitioners have noticed. The LEED tracker (Totino & Kessler, 2024; the acronym is usually expanded as Learning Engineering Evidence and Decision, an expansion to verify against the source†) records design decisions and their justifications in tables. It works partly because it is low-overhead, but a table records *that* a decision was made without connecting it to the other artifacts (the internal gap) or to outcome data (the external gap).
+Practitioners have noticed. The Learning Engineering Evidence and Decision (LEED) tracker (Totino & Kessler, 2024, 2025) records design decisions, their justifications and the influences behind them, in tables or in narrative documents. It works partly because it is low-overhead, but a table records *that* a decision was made without connecting it to the other artifacts (the internal gap) or to outcome data (the external gap).
 
 Both gaps point to one problem: **the instructional design process has no system of record.** "System of record" is a software term for the authoritative store of some kind of information. Student information systems are the system of record for enrollment; LMSs are the system of record for grades. Nothing plays that role for the reasoning that connects problems to objectives to content to outcomes.
 
@@ -1565,7 +1565,7 @@ See `schema/docs/adr/README.md` for the full index with one-line summaries. In b
 - Mislevy, R. J., Steinberg, L. S., & Almond, R. G. (2003). On the structure of educational assessments. *Measurement: Interdisciplinary Research and Perspectives.*
 - Nygard, M. (2011). Documenting architecture decisions. https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions
 - Shipman, F. M., & Marshall, C. C. (1999). Formality considered harmful. *Computer Supported Cooperative Work.*
-- Totino, L., & Kessler, A. (2025). https://dspace.mit.edu/handle/1721.1/162173
+- Totino, L., & Kessler, A. (2025). Exploring learning engineering design decision tracking: Emergent themes from practitioners' work. *TechTrends, 69*(4), 816–831. https://doi.org/10.1007/s11528-025-01076-y (open access: https://dspace.mit.edu/handle/1721.1/162173)
 
 **Added for this document (†, verify before publication)**
 
