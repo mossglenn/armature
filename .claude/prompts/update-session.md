@@ -7,8 +7,8 @@ Use this workflow at the end of every work session. It keeps `SESSION.md` the st
 ## Step 1: Gather context
 
 ```bash
-# Recent commits
-git log --oneline -20
+# The commits since the state was written: the commit SESSION.md's Current Phase names
+git log --oneline <that commit>..HEAD
 
 # Files changed since the last session update commit
 git diff --name-only "$(git log -1 --format=%H --grep='update session state')"..HEAD 2>/dev/null || git diff --name-only
@@ -17,8 +17,8 @@ git diff --name-only "$(git log -1 --format=%H --grep='update session state')"..
 git status
 git diff --stat
 
-# The context files' sizes against their budgets (SESSION.md 32 KB, CLAUDE.md 42 KB, PROJECT_CONTEXT.md 20 KB)
-wc -c .claude/SESSION.md .claude/CLAUDE.md .claude/PROJECT_CONTEXT.md
+# The context files' sizes against their budgets
+npm run check:context
 ```
 
 Read `.planning/plan.md` and `.planning/log.md` first, if they exist (`prompts/planning-files.md`): written as the session went, they outlast a summarized conversation. Then review the current conversation for what they missed:
@@ -64,7 +64,7 @@ Before updating any files, present a summary:
 Confirm to apply?
 ```
 
-Wait for explicit confirmation before writing.
+Wait for explicit confirmation before writing; "update and close session" in one message is that confirmation.
 
 ---
 
@@ -92,14 +92,18 @@ Prepend one entry to `HISTORY.md`, below its introduction and the arc line, abov
 ### Decisions taken
 
 - <each decision with its home: the ADR and decision number, the dated note, the plan section, the pull request>
+
+### Moved from SESSION.md
+
+- <when step 4 moves anything: a done item's detail, an expired note, a settled decision; omitted otherwise>
 ```
 
 Nothing is ever removed from `HISTORY.md`; a correction is a dated note under the entry it corrects.
 
 ## Step 4: Rewrite the state in SESSION.md
 
-1. **Current Phase:** replace the paragraph. One paragraph, the present only, opening with the phase, the date and the commit `main` is at ("Phase 8, 2026-12-15; `main` at `494d731`"), from which the next session's start reads `git log`; the previous one is now the history entry's opening.
-2. **What's Next:** move a done item's content to the history entry and leave its number with a one-line pointer (`*Done <date> (PR #…; HISTORY.md, <entry>)*`), since documents cite the numbers; add new items; where an item has gathered "since …" clauses, collapse it to its current statement with one pointer.
+1. **Current Phase:** replace the paragraph. One paragraph, the present only, opening with the phase, the date, the commit `main` is at and the client revision ("Phase 8, 2026-12-15; `main` at `494d731`, client revision 2026-12-14"), from which the next session's start reads `git log`; the previous one is now the history entry's opening.
+2. **What's Next:** move a done item's content to the history entry and leave its number with the date and pull requests alone (`*Done <date> (PRs #… to #…).*`), since documents cite the numbers; what the item still leaves open stays after it (`**Left:** …`); add new items; where an item has gathered "since …" clauses, collapse it to its current statement with one pointer.
 3. **Active Decisions:** add decisions still in flight (not yet built, open to overrule, waiting on evidence) and rules of working not yet in CLAUDE.md; move a decision that is settled and homed to the history entry's "Decisions taken".
 4. **Blockers:** add new, remove resolved; the resolved one's story goes to the history entry.
 5. **Notes for Next Session:** replace the "First" paragraph with the next session's hand-off; add standing facts with the home each waits for or the session it expires in (two sessions without a home); remove facts that landed or expired, noting in the history entry where they went. A fact about how Amos works or about this machine goes to Claude's memory, not here.
@@ -108,11 +112,11 @@ Keep entries concrete and specific. "Worked on API" is not useful. "Added the al
 
 ## Step 5: Check the budgets
 
-`wc -c` the three files again. Over budget means move, not shorten: a What's Next item whose detail belongs in a plan, a decision that belongs in an ADR note, a fact that belongs in CLAUDE.md or a document. CI's size check fails the same way, so a session that leaves a file over budget leaves `main` red.
+`npm run check:context` again. Over budget means move, not shorten: a What's Next item whose detail belongs in a plan, a decision that belongs in an ADR note, a fact that belongs in CLAUDE.md or a document. CI's size check fails the same way, so a session that leaves a file over budget leaves `main` red.
 
 ## Step 6: Check CLAUDE.md
 
-Does anything that changed this session require updating CLAUDE.md? New architectural patterns, new constraints, a stack decision finalized, a new "don't do this" pattern, a rule of working that Active Decisions has carried for two sessions. CLAUDE.md states what is true now and where its reasons are; a date belongs there only when it settles a rule a session must follow today. Also check whether `README.md`, `docs/api.md`, `docs/schema-guide.md` or `docs/how-armature-works.md` describe something this session changed, and update them (or list them in What's Next).
+Does anything that changed this session require updating CLAUDE.md? New architectural patterns, new constraints, a stack decision finalized, a new "don't do this" pattern, a rule of working that Active Decisions has carried for two sessions. CLAUDE.md states what is true now and where its reasons are; a date belongs there only when it settles a rule a session must follow today. Also check whether a document CLAUDE.md's "Documents and records" names describes something this session changed. A change this step or step 7 finds goes on a branch and through a pull request, or into What's Next, never into the close commit.
 
 ## Step 7: Check the client changelog
 
@@ -126,7 +130,7 @@ Check that each entry of `.planning/log.md` reached the home it names in steps 3
 
 ## Commit
 
-After updates are applied, on `main`, the one commit the branch rules allow there (`.planning/` is ignored by git and never committed):
+After updates are applied, on `main`, the one commit the branch rules allow there: `HISTORY.md` and `SESSION.md` only (`.planning/` is ignored by git and never committed). Then push it.
 
 ```
 docs(.claude): update session state for [date]
