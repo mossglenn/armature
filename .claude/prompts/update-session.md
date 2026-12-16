@@ -21,7 +21,7 @@ git diff --stat
 wc -c .claude/SESSION.md .claude/CLAUDE.md .claude/PROJECT_CONTEXT.md
 ```
 
-Also review the current conversation for:
+Read `.planning/plan.md` and `.planning/log.md` first, if they exist (`prompts/planning-files.md`): written as the session went, they outlast a summarized conversation. Then review the current conversation for what they missed:
 - Decisions made (including rejected alternatives and why), and where each now lives (an ADR or a dated ADR note, a plan section, a document, CLAUDE.md)
 - Problems encountered and how they were resolved
 - Anything deferred and why
@@ -58,6 +58,8 @@ Before updating any files, present a summary:
 - Notes for Next Session: [the hand-off; standing facts added with a home or an expiry, expired ones removed]
 
 **Sizes:** [the three files against their budgets, and what moves if one is over]
+
+**Planning files:** [each entry of `.planning/log.md` with the home it goes to, and the plan's unchecked steps with where each is carried; or "none"]
 
 Confirm to apply?
 ```
@@ -116,11 +118,15 @@ Does anything that changed this session require updating CLAUDE.md? New architec
 
 Did anything that reached `main` this session change what a client tool sends, receives or must do (a route, a field, a rule, an error code, an identity or ordering requirement)? If yes, add a dated entry at the top of `docs/client-changes.md`: what changed, what a client does, a **CoQui** note for anything CoQui maps at its boundary, and links to the ADR and the `docs/api.md` section. Keep entries tool-neutral; say how CoQui maps a change, never shape the change around CoQui.
 
+## Step 8: Empty the planning files
+
+Check that each entry of `.planning/log.md` reached the home it names in steps 3 to 7, or Claude's memory; an entry with no home yet goes to Notes for Next Session with its expiry. Each unchecked step of `.planning/plan.md` is carried by a What's Next item or the hand-off's next step. Then delete the folder's files, so the next session finds it empty.
+
 ---
 
 ## Commit
 
-After updates are applied, on `main`, the one commit the branch rules allow there:
+After updates are applied, on `main`, the one commit the branch rules allow there (`.planning/` is ignored by git and never committed):
 
 ```
 docs(.claude): update session state for [date]
