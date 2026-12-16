@@ -6,6 +6,52 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-15 (ADR-0093 and the Ledger plan reviewed, the record reshaped as a decision log; PRs #257 and #258)
+
+**Where things stood at the close.** **Phase 8, 2026-12-15; `main` at `494d731`, client revision 2026-12-14.** Armature's own development still waits for TerminusDB 12.1.0 (item 34); the work is on tools, Ledger first. A review of ADR-0093 and the Ledger plan (`docs/ledger-and-adr-0093-review-2026-12-15.md`) and Amos's decisions after it reshaped the record: a `DesignDecision` belongs to a `DecisionLog`, its links optional (`subject`, `revisits`, `supersedes`, `resultedIn`), and where it stands is a hub read, nothing stored. ADR-0093 is revised, still proposed, and the plan rewritten on it with share as a third job (PR #257); the documents that described the earlier idea are brought up to it (PR #258). Documents only. CI is green on `main`. **Next: the demonstration (item 39, M1), in a new repository; a reply from the A4L team comes first when it arrives.**
+
+### Done
+
+- **PR #257** (four commits, `aa478c0` to `cfadd0a`):
+  - `docs/ledger-and-adr-0093-review-2026-12-15.md`, a kept review of ADR-0093 and the Ledger plan as they stood on 14 December: four readers over disjoint questions against one brief (one told to read the plan as a skeptic), both papers read again, every high finding spot-checked by the lead. Findings R1-01 to R4-12 and L-01 to L-17, fifteen of them high; a suggested record; twelve decisions for Amos. Its banner holds a correction and what was decided afterwards.
+  - ADR-0093 revised in place, still proposed: two classes, `DecisionLog` and `DesignDecision`; decisions 1 to 9 keep their numbers and decision 10 is the log; the standing table, the four cases of `revisits` against `supersedes`, seven rules, the questions with their answers, three still open. The index row rewritten.
+  - `docs/ledger-plan.md` rewritten on the class: three jobs (record, revisit, share), import and export, the nineteen questions of 14 December kept word for word with the decisions of 15 December after them, milestones M0 to M8. Sections 9.1, 11, 12 and 14 keep their numbers, since other records cite them.
+- **PR #258** (three commits, `45f57f6` to `494d731`): the documents that still described Ledger as an importer writing decisions as notes, or `DesignDecision` as deferred. Rewritten: `README.md`, `.claude/PROJECT_CONTEXT.md`, `docs/development-plan.md` (the needs-analysis row; §6's deferral, whose trigger arrived), `docs/how-armature-works.md`. `docs/demo-coverage.md`: Ledger's rows, column and section redrawn, ten cells changed, every row's verdict recounted from its marks; only the third scope moved (Partially 1 to 2, Fully 9 to 8). Annotated only: ADR-0076, 0083 and 0086 (a dated note each), three research snapshots (a dated banner line each), the review's banner. One sentence of the plan's §1 corrected, which claimed Ledger demonstrates reads it only uses.
+
+### Session notes
+
+- Amos asked for a careful review of ADR-0093 and the Ledger plan, reasoned from the latest understanding of the LEED tracker, ending in a document with the process and the suggestions. Claude had drafted both documents the day before, so the review says so and gave one reader the skeptic's brief.
+- After the review Amos reshaped the record over about fifteen exchanges, each by a question: whether a decision is an ordinary node at all; a log whose only purpose is to hold decisions; what records which decisions are superseded; whether the log is a record of all decisions or a model of those in force (both, the second a read); whether `revisits` and `supersedes` are two fields; what `subject` holds that `label` and `basedOn` do not; whether a state field is needed (no, once he saw a tool would otherwise check the author in three steps, and a hub read answers it); whether a `Project` class should exist (not now); whether a log needs a unit as its parent (no); whether a log should be preset on an instance (no).
+- Claude reversed two of its own recommendations and said so each time: dropping `supersedes` (restored when Amos saw that nothing then recorded what was superseded), and "write `revisits` or `supersedes`, never both" (withdrawn for Amos's two independent sets).
+- Claude's overreach, corrected: the review's §5.1 says most decisions concern things Armature has no record of, and Amos repeated it as what the research says. Neither paper counts what its decisions were about; the 2024 paper says only that a tracker holds decisions "of varying 'grain size' from overall strategy to specific content choices". Amos was told, and the review's banner carries the correction.
+- Four things Claude wrote into the merged documents that Amos did not decide in so many words, reported to him with no objection: the demonstration lives "in a new repository", leaving open whether that is Ledger's or one of its own; Ledger records no capture timing or channel; a change made outside the graph is referenced on the record named in `resultedIn`, not on the decision; a log living on `main` as the way to limit who creates one.
+- Updating the other documents showed the rewritten plan's own "What it demonstrates" sentence claiming more than its sections; the matrix was marked from the sections and the sentence brought into line.
+- At the close, the sentence about officepi's state left SESSION.md's notes for the budget; Claude's memory for this project holds it.
+
+### Facts from 2026-12-15 worth keeping
+
+- Neither Totino & Kessler paper counts how many decisions concern a design artifact. What the 2025 corpus does count: 283 decisions in 18 projects; New 211, Revision 67, Maintain 5; 57 of the revisions from three of the four internal projects; 14 of 27 *Data* decisions cited a source; kappa 0.42 on influences; the codes applied afterwards by the authors (`docs/ledger-plan.md` §2; ADR-0093's Context).
+- The 2024 paper's own word for the collection is a log ("can maintain a log of such decisions"), and column E holds, when deciding, what further evidence needs to be collected: the sources of `DecisionLog` and `evidenceNeeded` (ADR-0093).
+- The three questions at a revisit (still the right decision, source, justification) are Amos's reading and Ledger's, not the source's; `supersedes` and "in force" are Armature's addition (the plan's §9.1 labels them so).
+- `User` has no `kind` field; an agent is told by the `agent:` prefix on `externalId` (`isAgentExternalId`, `app/lib/api/identity.ts`). A pseudonymous export replaces that value, so a decision's standing cannot be worked out from one, which is a reason the hub gives the read (ADR-0093 decision 3; R3-07).
+- The trace read lists its classes and its commentary by hand (`routes/intelligence.ts`), so a new class appears in no trace until both lists change; impact and the path read are generic (ADR-0093 decision 9; R3-03).
+- A new instance holds the schema, an empty `main` and three operator-written records (the first administrator's `User`, its `Administrator` `Grant`, the `InstanceRule`); no organization, project or course. Projects sharing people and history are records in one store; projects that must not see each other are separate stores (`docs/deployment.md`).
+- On a workspace hub the event feed covers only the local store, and an update from the parent arrives as one ordinary commit; Armature has no record of a release, and a merge into `main` is not one (R2-02, R2-03; the plan's §9.1).
+- `docs/demo-coverage.md`'s matrix: split a row on `|` and Ledger is field 20, the "All" verdict field 5; the verdicts are recomputed from the marks by script (SESSION.md, Active Decisions, has the rule).
+
+### Decisions taken
+
+All Amos's, 2026-12-15, in conversation; each is in ADR-0093 ("The questions, and their answers") and the plan's §12, and listed in the review's banner.
+
+- A `DecisionLog` holds a project's decisions; every decision names its log. The log lives on `main` (so only a maintainer creates one), has an optional `subject`, no parent, and is not preset; a tool finds its log by listing: ADR-0093 decision 10 and its rules; the plan's §3.2.
+- On a decision, `subject` and `fragmentId` are optional; `revisits` and `supersedes` are two independent sets, one about the process and one about what is in force; `resultedIn` names the records created or changed: ADR-0093 decisions 2 and 4.
+- No stored state. Accepted, proposed, declined, superseded, in force and revisited are a read the hub gives under `/intelligence`, written first as a module with test vectors: ADR-0093 decision 3; the plan's §3.4.
+- Accepted as recommended: `evidenceNeeded`, `asOf`, `decidedOn` as text at the precision written, `responsible` as a role and refused as a list filter: ADR-0093 decisions 2, 5 and 6.
+- No `Project` class for now. Combining logs is a feature to remember, not to build: the plan's §3.2 and §13, "Later".
+- Share is a third job, ahead of revisit; a revisiting round is started by a date the team sets or by a person; one revisit record a decision by default; re-import and sheet sync cut until a team asks: the plan's §1, §4.4, §9.
+- The demonstration's code lives in a new repository; it is one worked example. No first project is chosen. During the pause Ledger builds against a hub from `spike/adr-0093-design-decision`; the class goes onto `main` after the authors have seen the demonstration and before the breaking release: the plan's §11, §13, §14.
+- Left open until the AI-partner milestone (M7): whether a stale endorsement counts, what one affirmation and one refusal add up to, whether a merge accepts an agent's decision: ADR-0093, "Still open".
+
 ## 2026-12-14, evening (the operator's check as a read; Ledger and ADR-0093; PRs #255 and #256)
 
 **Where things stood at the close.** **Phase 8, 2026-12-14, evening; `main` at `4b58f48`, client revision 2026-12-14.** Armature's own development pauses until TerminusDB 12.1.0 can be pinned (item 34); the work moves to tools, Ledger first. The operator's `check` is a read, `GET /branches/:name/violations`, for an administrator (PR #255; the browser repair plan's step 1). ADR-0093, Design Decisions, is proposed: `DesignDecision`, a record about the size of a LEED tracker's row, no stored status, a revisit a decision of its own; acceptance waits on a demonstration shown to Totino and Kessler (PR #256). Ledger is reframed as a decision tracker after the LEED tracker, with three jobs (capture, revisit, import) and revisiting rounds started by the tool, and its demonstration is planned (`docs/ledger-plan.md` §9.1, §14). The core breaking release, ADR-0071, 0081 and 0083 still wait on 12.1.0. CI is green on `main`. **Next: build the demonstration (item 39), once Amos says where its code lives; a reply from the A4L team comes first when it arrives.**
@@ -30,6 +76,8 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 - The hub's event feed is enough to start revisiting rounds: a `commit` event counts the documents it changed by class, a `merge` into `main` marks a version going out, and the hub sends nothing itself, so a tool long-polls (`docs/ledger-plan.md` §9.1).
 - An artifact page cannot start a download, fetch another host or keep data unless given a capability; the demonstration exports through a Copy button and can promise it sends nothing (§14).
 - "LEED" is best known as the U.S. Green Building Council's registered trademark (§12 question 1).
+
+> **Correction (2026-12-15):** the second fact above did not hold. On a workspace hub the feed covers only the local store, an update from the parent arrives as one ordinary commit, and a merge into `main` is no release: every hand-in is a merge request, and Armature has no record of a version going out. What is due for a revisit is a read, and a round is started by a date or by a person (the review's R2-02 and R2-03; `docs/ledger-plan.md` §9.1, as rewritten).
 
 ### Decisions taken
 
