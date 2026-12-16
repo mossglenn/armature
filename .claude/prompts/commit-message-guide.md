@@ -14,7 +14,7 @@ Armature uses Conventional Commits format. Every commit message must be reviewab
 <optional footer>
 ```
 
-The short summary is mandatory. The body is used when the commit needs explanation. The footer holds trailers, one per line: the `Co-Authored-By:` line the session's attribution supplies, on every commit an AI assistant writes. A GitHub issue is written "GitHub issue #n", never "issue #n" (ADR-0086 takes "issue" for the design issue).
+The short summary is mandatory and within 72 characters, the type and scope included, since every commit lands on `main` by rebase and longer summaries are cut off in some views. The body is used when the commit needs explanation. The footer holds trailers, one per line: the `Co-Authored-By:` line the session's attribution supplies, on every commit an AI assistant writes. A GitHub issue is written "GitHub issue #n", never "issue #n" (ADR-0086 takes "issue" for the design issue).
 
 ---
 
@@ -29,19 +29,21 @@ The short summary is mandatory. The body is used when the commit needs explanati
 | `test` | Test additions or changes |
 | `chore` | Build config, dependencies, tooling, Docker |
 | `ci` | The workflows in `.github/workflows/` |
-| `schema` | Changes to `schema/schema.json` — use instead of `feat` for schema-only changes |
+
+A change to `schema/schema.json` is `feat(schema)` or `fix(schema)`; there is no `schema` type (the older history has `schema(schema)`).
 
 ---
 
 ## Scopes
 
-Use the directory or system being changed:
+Use the directory or system being changed. A `docs` commit about `docs/` takes no scope (`docs: ...`); its only scopes are `adr`, `research` and `.claude`, never a document's name.
 
 | Scope | Covers |
 |---|---|
 | `schema` | `schema/schema.json` (with its regenerated `packages/types/src/types.ts`, `packages/types/src/schemas.ts` and `docs/SCHEMA_APPENDIX.md`) |
 | `adr` | `schema/docs/adr/` |
 | `api` | The Armature API, `app/lib/api/` |
+| `hub` | The hub's host and packaging: `app/server.ts`, its bundle (`npm run build:hub`) and `docker/hub.Dockerfile`; the routes and modules under `app/lib/api/` are `api` |
 | `operator` | The operator tools, `app/operator.ts` and `app/lib/operator/` |
 | `viewer` | The viewer's pages and their browser tests, `app/app/` and `app/e2e/` |
 | `desktop` | The desktop program: the shell, `desktop/`, and its core, `app/desktop.ts` and `app/lib/desktop/` |
@@ -50,7 +52,6 @@ Use the directory or system being changed:
 | `scripts` | `scripts/` |
 | `docker` | `docker/` |
 | `deps` | Dependency changes in either `package.json` |
-| `docs` | `docs/` |
 | `research` | `docs/research/` |
 | `.claude` | `.claude/` |
 
@@ -67,11 +68,13 @@ them. Nothing is stored. See ADR-0029, ADR-0056.
 ```
 
 ```
-schema(schema): add DesignFinding and FindingStatus
+feat(schema): add RegistrationEnd, the record that ends a registration
 
-An evidence-grounded concern about any design record, distinct from a
-DesignNote's settled rationale. Dismissed requires a resolutionRationale,
-enforced by the API. See ADR-0020.
+One infrastructure class on main for each User, keyed by the User, so
+ending and restoring are replaces of one record (ADR-0092 decision 1).
+It holds no reason. Both stores are held to the same id for it.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ```
 
 ```
