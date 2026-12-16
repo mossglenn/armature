@@ -14,7 +14,7 @@ Armature uses Conventional Commits format. Every commit message must be reviewab
 <optional footer>
 ```
 
-The short summary is mandatory. Body and footer are used when the commit needs explanation.
+The short summary is mandatory. The body is used when the commit needs explanation. The footer holds trailers, one per line: the `Co-Authored-By:` line the session's attribution supplies, on every commit an AI assistant writes. A GitHub issue is written "GitHub issue #n", never "issue #n" (ADR-0086 takes "issue" for the design issue).
 
 ---
 
@@ -28,6 +28,7 @@ The short summary is mandatory. Body and footer are used when the commit needs e
 | `refactor` | Code restructuring with no behavior change |
 | `test` | Test additions or changes |
 | `chore` | Build config, dependencies, tooling, Docker |
+| `ci` | The workflows in `.github/workflows/` |
 | `schema` | Changes to `schema/schema.json` — use instead of `feat` for schema-only changes |
 
 ---
@@ -41,10 +42,13 @@ Use the directory or system being changed:
 | `schema` | `schema/schema.json` (with its regenerated `packages/types/src/types.ts`, `packages/types/src/schemas.ts` and `docs/SCHEMA_APPENDIX.md`) |
 | `adr` | `schema/docs/adr/` |
 | `api` | The Armature API, `app/lib/api/` |
-| `app` | The rest of `app/`: pages, configuration, generated files when not part of a schema change |
+| `operator` | The operator tools, `app/operator.ts` and `app/lib/operator/` |
+| `viewer` | The viewer's pages and their browser tests, `app/app/` and `app/e2e/` |
+| `desktop` | The desktop program: the shell, `desktop/`, and its core, `app/desktop.ts` and `app/lib/desktop/` |
+| `app` | The rest of `app/`: configuration and the modules no other scope covers |
+| `client`, `types`, `vocabulary` | The packages in `packages/`, each by its name |
 | `scripts` | `scripts/` |
 | `docker` | `docker/` |
-| `ci` | `.github/workflows/` |
 | `deps` | Dependency changes in either `package.json` |
 | `docs` | `docs/` |
 | `research` | `docs/research/` |
@@ -71,11 +75,13 @@ enforced by the API. See ADR-0020.
 ```
 
 ```
-docs(adr): add ADR-0054, the API as a Hono application
+docs(adr): add ADR-0086 to the breaking release and retitle ADR-0083
 
-Host-neutral routes mounted in Next.js through one catch-all, so moving
-to a standalone server is a deployment change. Verified by a six-check
-spike before acceptance.
+ADR-0080 decision 9 lists ADR-0086 in the one release. ADR-0083 is now
+"What Answered a Design Issue: A Link to the Response" and points at
+ADR-0086; its body keeps "finding" until its decision 1 is revised.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ```
 
 ```
@@ -96,25 +102,23 @@ a client learns which field was refused.
 
 ## Rules
 
-1. **Show the message before committing.** Always present the proposed message for approval — don't commit silently.
+1. **One logical change per commit.** Don't bundle a schema change, an API fix, and a README update into one commit.
 
-2. **One logical change per commit.** Don't bundle a schema change, an API fix, and a README update into one commit.
+2. **Reference ADRs when relevant.** If a commit implements or is constrained by an ADR, say `See ADR-XXXX` in the body.
 
-3. **Reference ADRs when relevant.** If a commit implements or is constrained by an ADR, say `See ADR-XXXX` in the body.
+3. **Be specific in the summary.** "Update schema" is useless. "Add prerequisiteType field to PrerequisiteRecord" is useful.
 
-4. **Be specific in the summary.** "Update schema" is useless. "Add prerequisiteType field to PrerequisiteRecord" is useful.
-
-5. **Body explains why, not what.** The diff shows what changed. The body explains why it was necessary.
+4. **Body explains why, not what.** The diff shows what changed. The body explains why it was necessary, and says what a reader might expect to have changed that deliberately did not ("its body keeps 'finding' until its decision 1 is revised").
 
 ---
 
 ## Workflow
 
-When asked to generate a commit message:
+Before committing (approval is CLAUDE.md, "Branches, commits and pull requests", item 2):
 
-1. Run `git diff --staged` (or `git diff HEAD` if nothing is staged)
+1. Run `git status` and `git diff HEAD`; note every untracked file (`??`), which stays out unless it belongs to the change
 2. Read the diff hunk by hunk: each traces to the request or to a convention that moves with it (the documents describing what changed, `docs/client-changes.md` and `REVISIONS`, the generated files, the ADR). A hunk that traces to neither, such as a tidy-up of adjacent code or an improvement nobody asked for, comes out; dead code found on the way is named in the proposal, not deleted
-3. Analyze the changes — type, scope, and intent
-4. Draft the message
-5. Present it: "Here's the proposed commit message: [message] — confirm to commit?"
-6. Wait for approval before running `git commit`
+3. Divide the changes into logical commits, and give each its type, scope and intent
+4. Draft a message for each
+5. Present the sequence: each commit's files and message
+6. On approval, stage each commit's files by path (`git add <path>`, never `git add -A` or `git add .`) and commit them in order
