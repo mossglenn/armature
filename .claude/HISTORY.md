@@ -6,6 +6,47 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-16, later (PR #269 merged through a Docker Hub outage; the issue standard reviewed and the shared practice made; PRs #269 and #309, `armature-practice` PR #1)
+
+**Where things stood at the close.** **Phase 8, 2026-12-16, later; `main` at `7e3084e`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (item 34); tools meanwhile, Ledger first, its demonstration still under Amos's review (item 39). PR #269's two authorization fixes merged once Docker Hub let GitHub's runners pull again, and PR #309 brought the documents that summarize the user registry up to them. Amos's standard for GitHub issues across the seven Armature repos was reviewed, revised and given a home: `mossglenn/armature-practice` (private) holds the shared rules every repo will import, the standard, the `github-issues` skill (linked into each checkout, never personal), the templates and two scripts; `mossglenn/.github` (public) holds only a README. Moving each repo's instructions onto it is GitHub issue #2 in `armature-practice`, one session per repo, Armature last (item 63). **Next: Amos's choice, the Ledger review or the migration's first repos.**
+
+### Done
+
+- **PR #269 merged** at 16:37 (`fdb5fff`, `adcd37e`): the script on the Mac reran the failed jobs once at 16:31 and merged on green. CI on `main` passed for it.
+- **PR #309** (`b1bb86c`, `7e3084e`): CLAUDE.md's Identity bullet names `GET /documents/User/:id`, its history and diff, beside the list; `docs/how-armature-works.md`'s `GET /users` row and the history of authorization (5 November, the full export opened; 16 December, the read by id closed); `docs/deployment.md`'s summary of authorization, wrong about the full export since 2026-11-05. Found by a search of every document naming the registry's reads; the rehearsal records and dated plan entries were left as history.
+- **`mossglenn/armature-practice`** (private), created and filled: `claude/practice.md` (decisions, branches and commits, tests, the "not checked" ending, writing, issues, public and private), `claude/commit-message-guide.md` (the shared half of Armature's), `claude/issues.md` (the standard, revised), `claude/migration.md` (the method), `skills/github-issues/`, `templates/` (work, question, bug and request templates, `config.yml`, `labels.json`, `SECURITY.md`), `scripts/check-sync.sh` (read-only drift report) and `scripts/link-skill.sh` (`99ea734` to `9570bb2`, then its PR #1, `a027981`, `82a7689`). The skill is linked into all eight checkouts and excluded from git in each.
+- **`mossglenn/.github`** (public), created with a README only (`646a74b`).
+- **GitHub issue #2 in `armature-practice`:** the migration, its checklist by repo.
+
+### Session notes
+
+- Amos asked whether TerminusDB's new release candidate (rc9, 2026-12-15) caused the pull failures. It did not: the pinned `v12.0.7` tag was untouched since August, and the runners were refused `library/node` too, with a 401 from Docker Hub's token service; the Mac got a token at the same time.
+- Mirrors were checked as a fallback: no public registry carries the TerminusDB image (none on GitHub's registry or Quay; Google's pull-through mirror answered 429, not holding it), while Node's image is on AWS's public registry and Google's mirror. Not needed: the outage cleared in about 20 minutes.
+- Another agent had drafted the issue standard with Amos and filed 39 issues (#270 to #308) that duplicate `SESSION.md` items and plan §6 questions. The review found the system sound and named the gaps: no switchover from the state file, so the two already disagreed (#287, #288 against items 16 and 15); the rules not in any file Claude reads; three kinds of wait under one label; `question` blurred; the hold on hub work not reflected; 16 issues ready on day one.
+- Amos asked whether the rules could be shared across repos. A `.github` repo would apply to all 65 of the account's repos, so the practice went into its own repo with copied templates. Asked how to keep the skill out of his other projects: a personal skill loads everywhere and beats a project skill of the same name, so it is a project skill linked into each Armature checkout, and its first step checks the origin.
+- The migration runs from a session in each repo, not this one: only a session there shows what loads, and the import's approval dialog appears there.
+
+### Facts from 2026-12-16, later, worth keeping
+
+- **GitHub's `.github` repository** applies its community files (issue templates, `SECURITY.md` and the rest) to every repository of the account without its own, private ones included; it must be public; a repository with its own `.github/ISSUE_TEMPLATE/` ignores the default folder entirely (GitHub's documentation, read 2026-12-16). In `armature-practice`'s README.
+- **A personal skill wins over a project skill of the same name;** a project skill may be a symlink to a folder outside the project (Claude Code's skills documentation). The linked skill appeared in this session's list as soon as the link existed, with no approval prompt. In `armature-practice`'s README.
+- **An external `@~/…` import in a project's `CLAUDE.md` asks for approval in the project's first interactive session;** declined, it stays off (Claude Code's memory documentation). In `migration.md`, step 3.
+- **GitHub's contents API gives a file's git blob hash,** the same as `git hash-object` (checked on `README.md`); `check-sync.sh` compares by it.
+- **The "blocked by" link** is GraphQL's `addBlockedBy(input: {issueId, blockingIssueId})` (checked in the schema). In the skill.
+- **Issues and pull requests share one number sequence** here (PR #309 followed issue #308), which is why "GitHub issue #n" and "PR #n" are written out.
+- **Docker Hub's outage of 2026-12-16** (about 20:44 to 21:30 UTC as seen): anonymous pulls from GitHub's runners refused with "incorrect username or password". The fallback if it recurs is item 40.
+
+### Decisions taken
+
+- **The shared practice lives in `mossglenn/armature-practice`, private**, not `armature/docs/` or `.github`; the templates are copied into each repo and checked by `check-sync.sh`; `.github` stays a README until account-wide defaults are wanted (Amos; `armature-practice` README, `issues.md`).
+- **The `github-issues` skill is a project skill,** linked into each checkout by `link-skill.sh` and kept out of git by `info/exclude`; never in `~/.claude/skills/` (Amos; the README).
+- **All drafts accepted** (Amos): the revised standard and its three decisions as recommended (its home; CoQui's open ⚙ questions move to issues; a monthly review with outside triggers checked at each session start), and the four rules Claude had added or generalized in `practice.md` (no rewriting a pushed commit; a repo's own file wins where it disagrees, raised with Amos; nothing to an outside person without his word; `question` for his decisions only).
+- **The migration runs one session per repo,** started in the repo, Armature last (`migration.md`; item 63).
+
+### Moved from SESSION.md
+
+- Item 62's story (PR #269 waiting on CI, the script's terms, the fallback) and the PR #269 blocker: this entry.
+
 ## 2026-12-16 (how sessions run, reviewed and reworked; a security review's two findings fixed; PRs #259 to #268 merged, #269 open)
 
 **Where things stood at the close.** **Phase 8, 2026-12-16; `main` at `35db451`, client revision 2026-12-14 (2026-12-16 waits in PR #269).** Armature's own development still waits for TerminusDB 12.1.0 (item 34); tools meanwhile, Ledger first, its demonstration still under Amos's review (item 39). The day reworked how sessions run (PRs #259 to #268) and fixed two authorization gaps a security review found, in PR #269: a required check satisfied by a run posted in an agent's name, and the user registry readable one record at a time. **PR #269 is open at `8053ea2`, unmerged: CI passed on the commit before it, but on `8053ea2` Docker Hub refused anonymous pulls in every container job, three runs; a script on the Mac reruns the failed jobs and merges on green (item 62).** **Next: read that script's log; then the Ledger review.**
