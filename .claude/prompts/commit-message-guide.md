@@ -113,7 +113,8 @@ a client learns which field was refused.
 When asked to generate a commit message:
 
 1. Run `git diff --staged` (or `git diff HEAD` if nothing is staged)
-2. Analyze the changes — type, scope, and intent
-3. Draft the message
-4. Present it: "Here's the proposed commit message: [message] — confirm to commit?"
-5. Wait for approval before running `git commit`
+2. Read the diff hunk by hunk: each traces to the request or to a convention that moves with it (the documents describing what changed, `docs/client-changes.md` and `REVISIONS`, the generated files, the ADR). A hunk that traces to neither, such as a tidy-up of adjacent code or an improvement nobody asked for, comes out; dead code found on the way is named in the proposal, not deleted
+3. Analyze the changes — type, scope, and intent
+4. Draft the message
+5. Present it: "Here's the proposed commit message: [message] — confirm to commit?"
+6. Wait for approval before running `git commit`

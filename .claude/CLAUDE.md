@@ -44,7 +44,7 @@ The API is the boundary: plugins never talk to a store directly. A second role f
 
 ### Terms
 
-Used the same way in every document. The table is `docs/deployment.md` § "The terms" (`docs/workspace-hub-plan.md` §2 has the same): a server, the schema, the API, a store, a host, a hub, an instance, a client or plugin, the viewer; and the workspace terms of ADR-0065 (remote hub, workspace hub, workspace, base, local commit, push, bring in `main`, deliver), with §9 saying what a workspace hub refuses.
+Used the same way in every document. The tables are `docs/deployment.md` § "The terms" and `docs/workspace-hub-plan.md` §2 (with the workspace terms of ADR-0065), its §9 saying what a workspace hub refuses.
 
 ### Repository Structure
 
@@ -216,7 +216,7 @@ Say "update session" and follow `.claude/prompts/update-session.md`: the history
 
 ### Branches, commits and pull requests
 1. Work happens on a branch named for the unit of work (`phase-2/version-control`, `spike/adr-0054-hono`, `docs/...`), never on `main`; the one exception is the session-close commit, `docs(.claude): update session state for <date>`.
-2. Before committing, show the proposed commit sequence (one logical change per commit, Conventional Commits per `.claude/prompts/commit-message-guide.md`) and wait for approval.
+2. Work of more than one step starts with a plan pairing each step with its check (`npm run check:types`, a named test, a platform check's letter). Before committing, read the diff hunk by hunk (`.claude/prompts/commit-message-guide.md`, Workflow), then show the proposed commit sequence (one logical change per commit, Conventional Commits per that guide) and wait for approval.
 3. Commit, push and open a pull request only when asked; merge only when asked ("confirm and merge"), with a rebase merge (`--rebase --delete-branch`) so each commit stays visible on `main`, then confirm CI on `main`.
 4. Platform assumptions get a lettered check in `scripts/platform_checks.js` before an ADR relies on them; the ADR cites the letter.
 5. A pull request that changes how an instance runs (`docker/docker-compose.yml`, either Dockerfile, the `Caddyfile`, `docker/operator-entrypoint.sh`, or the steps in `docs/deployment.md`) gets a rehearsal on a fresh Lima VM before it merges; CI covers the code, not the deployment. A Droplet is for keeping an instance, before the first remote writing client, and whenever authentication changes. Never run the contract suite against a store with real data; the operator's `check` is the health check there (`docs/deployment.md` § "Testing a deployment").
