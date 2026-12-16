@@ -6,6 +6,47 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-15, later (the Ledger demonstration built in `armature-ledger`, and the first rounds of Amos's review of it; no pull request here)
+
+**Where things stood at the close.** **Phase 8, 2026-12-15, later; `main` at `494d731`, client revision 2026-12-14.** Armature's own development still waits for TerminusDB 12.1.0 (item 34); the work is on tools, Ledger first. ADR-0093 (`DesignDecision` in a `DecisionLog`, where a decision stands a hub read) is revised and still proposed, and the Ledger plan rewritten on it (PRs #257, #258). **The demonstration (item 39, M1) is built in `mossglenn/armature-ledger`, a private repository, on its branch `m1/demonstration`: pushed, no pull request, its CI never run. The page is a private artifact only Amos can open.** He reviewed steps 1 to 5 in three rounds and each round was built; **his review of the whole page is not finished.** **Next: show Amos the link to the demonstration and have him continue the review.**
+
+### Done
+
+- **A new repository, `mossglenn/armature-ledger`** (`~/Dev/armature-ledger`, private on GitHub; pnpm, Node 22 in CI). Amos named it and chose private. Its root commit `6e54d10` is on `main`; everything else is on `m1/demonstration`, ten commits, `df5c53a` to `2066692`, pushed. No pull request was asked for, so its CI (two jobs: the logic tests with the drift check, and the browser walk) has never run.
+- **M1 of `docs/ledger-plan.md` §14, the demonstration:** one HTML file, `demo/index.html`, built by a dependency-free script from tested modules (`standing` with its 22 vectors, a delimited-text reader, the column mapping with presets for the seven printed layouts, rows to records, the due read, the export). 82 logic tests and 16 browser tests (Playwright, at a desktop's and a phone's width, the page requesting nothing but itself). The seven tracker excerpts of Totino & Kessler (2024, 2025) retyped twice from the figures and compared cell by cell.
+- **Published as a private artifact,** four versions over the session, the last after the third round of notes. Only Amos can open it.
+- **Three rounds of Amos's notes built,** all on steps 1 to 5:
+  1. Step 1 shows the whole row as written in two steps, deciding and a later revisit; step 2 shows the row as two records with only the fields a column feeds, each beside its column in a tinted box outside the record; step 3 holds the rest.
+  2. Eight notes. Both records in step 2 carry the same five fields in one order, `revisits` and `supersedes` among them, with an account of how the second relates to the first; no pills on a record. Step 3 is one record, read only, no form or buttons, its explanations outside the card. Step 4 is rebuilt around the trigger and the prompt. Step 5, which Amos could not follow, is cut to one choice of two readings and a table of the four ways the two links combine.
+  3. Records and the boxes standing for the tool's screens looked alike. A record is now a flat card with a file tab, a screen of the tool a window with a title bar, the page's own boxes dashed, with a key in the page's header.
+- **Nothing in this repository** but this entry and the state file.
+
+### Session notes
+
+- Amos asked for a session building the Ledger demonstration. Two questions were put to him at the start (the repository's name; private or public) and he answered both.
+- The page was built whole before he saw it, then reviewed by him in rounds: he read it, listed what to change, and each list was built, tested at both widths, looked at in screenshots and republished before the commits were proposed. He said "commit and push" twice; no pull request and no merge were asked for.
+- **His review is not finished.** His notes so far are on steps 1 to 5 and on how the boxes look. He has said nothing yet on steps 6 to 8 (a tracker of the reader's own, back to a sheet, the questions) or on the page as a whole, and he closed the session saying so.
+- Step 5 was the builder's departure from the plan (three independent boxes in place of a replacement by default), made because Fig. 4's second row does not replace its first. Amos could not follow the step at all; it is now a choice of two readings with the likelier one first.
+- A phone-width fault was misdiagnosed once: a click that would not land was put down to smooth scrolling, and the real cause, found by measuring, was a grid item with no `min-width` letting a long line of a record shown as data widen the whole page.
+- What left SESSION.md's hand-off at this close, being done: calling the artifact server's `guide` before writing the page, retyping each sample from its figure, labeling the invented data wherever it shows.
+
+### Facts from 2026-12-15, later, worth keeping
+
+- The 2024 paper's Figs. 2 and 5 tint the six suggested columns in two groups and Fig. 2 letters them, but neither names the groups. "Written in two steps, deciding and a later revisit" is Amos's reading, and the page marks it so (`armature-ledger`, `docs/plan.md` §2, item 13).
+- Fig. 5 is the one printed example with columns D to F filled. Read as a second decision, its fields come from the far end: F is the sentence, E the source, D after "Yes" the reason (the same file, item 14).
+- The retyped Fig. 5 row in `docs/ledger-and-adr-0093-review-2026-12-15.md` prints `'target'` with straight marks; the figure has `“target”`. Not yet noted on the review; owed (SESSION.md, item 39).
+- The plan's §9.1 calls data a reason to revisit when written after the decision's `asOf`. Read alone that keeps a decision due for good, so the demonstration counts a reason only after the last look, the later of the decision's `asOf` and its latest revisit's (`armature-ledger`, `demo/src/due.js`; its plan's item 3, to confirm).
+- The artifact server's `publish_files` takes only files under the session's working folders, so a page built in another repository is copied to the scratchpad first; and Node 24's `node --test` needs its glob quoted. Both are in Claude's memory, `armature-ledger-repo`, with the artifact's link.
+- A full-page screenshot of the page at a phone's width now fails in Playwright for its height; screenshots of one step at a time work.
+
+### Decisions taken
+
+- **Amos:** the repository is `armature-ledger`, private for now. The three rounds of notes above, each recorded in that repository's `docs/plan.md` §2 (items 13 and 14).
+- **The builder's, in building, each in that file's §2 and several marked *to confirm*:** a build step with no dependency, where the plan says none; step 5's two readings in place of a replacement by default; "the last look"; a replacement starting out about what it replaces; column E read as the revisit's source when a revisit is on the row and as the plan when not; a kept browser test; the footer's "Made by Amos Glenn with Claude"; and, inside Amos's notes, the second record's field order, `basedOn` and `resultedIn` listed in step 3, an application's window for the tool's screens where he suggested a browser's.
+- **Not decided:** whether to open the pull request for `m1/demonstration`; whether steps 6 and 7 are the tool's screens too. Dated notes on `docs/ledger-plan.md` §14 wait for his word on the choices to confirm.
+
+---
+
 ## 2026-12-15 (ADR-0093 and the Ledger plan reviewed, the record reshaped as a decision log; PRs #257 and #258)
 
 **Where things stood at the close.** **Phase 8, 2026-12-15; `main` at `494d731`, client revision 2026-12-14.** Armature's own development still waits for TerminusDB 12.1.0 (item 34); the work is on tools, Ledger first. A review of ADR-0093 and the Ledger plan (`docs/ledger-and-adr-0093-review-2026-12-15.md`) and Amos's decisions after it reshaped the record: a `DesignDecision` belongs to a `DecisionLog`, its links optional (`subject`, `revisits`, `supersedes`, `resultedIn`), and where it stands is a hub read, nothing stored. ADR-0093 is revised, still proposed, and the plan rewritten on it with share as a third job (PR #257); the documents that described the earlier idea are brought up to it (PR #258). Documents only. CI is green on `main`. **Next: the demonstration (item 39, M1), in a new repository; a reply from the A4L team comes first when it arrives.**
