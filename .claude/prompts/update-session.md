@@ -98,7 +98,7 @@ Nothing is ever removed from `HISTORY.md`; a correction is a dated note under th
 
 ## Step 4: Rewrite the state in SESSION.md
 
-1. **Current Phase:** replace the paragraph. One paragraph, the present only; the previous one is now the history entry's opening.
+1. **Current Phase:** replace the paragraph. One paragraph, the present only, opening with the phase, the date and the commit `main` is at ("Phase 8, 2026-12-15; `main` at `494d731`"), from which the next session's start reads `git log`; the previous one is now the history entry's opening.
 2. **What's Next:** move a done item's content to the history entry and leave its number with a one-line pointer (`*Done <date> (PR #…; HISTORY.md, <entry>)*`), since documents cite the numbers; add new items; where an item has gathered "since …" clauses, collapse it to its current statement with one pointer.
 3. **Active Decisions:** add decisions still in flight (not yet built, open to overrule, waiting on evidence) and rules of working not yet in CLAUDE.md; move a decision that is settled and homed to the history entry's "Decisions taken".
 4. **Blockers:** add new, remove resolved; the resolved one's story goes to the history entry.

@@ -1,6 +1,6 @@
 # Armature — Claude Code Context
 
-The primary context for AI-assisted development on Armature: the rules and the map. Read this first, then `PROJECT_CONTEXT.md` (the problem, audiences, reference clients) and `SESSION.md` (the state) before any work session; read `HISTORY.md`, the log, only when `SESSION.md` points at it or no ADR or document answers a "why". Human readers start with `docs/how-armature-works.md`. Budget: 42 KB since 2026-11-01 (`docs/context-files-plan.md`).
+The primary context for AI-assisted development on Armature: the rules and the map. Read this first, then follow Workflow § "Session startup". Human readers start with `docs/how-armature-works.md`.
 
 Abbreviations: ADR (Architecture Decision Record), API, CI, WOQL (TerminusDB's query language), OIDC (OpenID Connect).
 
@@ -202,16 +202,17 @@ The index with every status and a one-line summary of each is `schema/docs/adr/R
 ## Workflow
 
 ### Session startup
-1. Read `SESSION.md` whole (it is under 32 KB) for the state and the next step, after any files in `.planning/` (a session that did not close)
-2. Check `git log` for recent commits, and CI on `main`
+1. Read any files in `.planning/` (a session that did not close; `.claude/prompts/planning-files.md`), then `SESSION.md` whole (under 32 KB) for the state and the next step, and `PROJECT_CONTEXT.md` (the problem, audiences, reference clients)
+2. Check `git status`, `git log` since the commit `SESSION.md`'s Current Phase names, and CI on `main` (`gh run list --workflow ci.yml --branch main`)
 3. Read the files relevant to today's work
-4. Read `HISTORY.md` only for a session or decision `SESSION.md` points at, or when no ADR or document says why something is as it is
+4. Read `HISTORY.md`, the log, only for a session or decision `SESSION.md` points at, or when no ADR or document says why something is as it is
+5. Report where things stand and the hand-off's First, then wait for direction
 
 ### Tests
 `npm test` in `app/` runs Vitest. The tests under `app/lib/api/` call the Hono app in-process against the TerminusDB container, which must be up with the seed loaded; they are the contract suite, which CI's `contract` job runs in three shards (`--shard=<n>/3`), each against its own service container after seeding and the operator's `check`. Files run one at a time (the store has one commit graph); the global setup warms a cold store first. A test that reads a document makes it code for CI: list it in `ci.yml`'s `changes` step, as `docs/client-changes.md` is. The Design Graph's modules are tested on a fixture and the seed; the pages in a browser by `app/e2e/graph.spec.ts` (`npm run test:e2e` after `build:hub` and `build`; CI's `viewer` job). **The rule:** a test is included unless it is very unlikely to show a real problem or very costly. The seed is a fixture the tests read (Module 1's sequences 1 and 2 are taken; who holds grants is under Identity). `authorization.test.ts` runs over a scratch database (its header says why), and every suite deletes its branches through the operator's `deleteScratchBranch`. Each test branch still leaves a revoked `Owner` grant on `main` (ADR-0068 decision 2), so a local `main` drifts from the seed; `app/README.md` § Tests says how `TERMINUS_DB=<name>` keeps a run off it.
 
 ### Session end
-Say "update session" and follow `.claude/prompts/update-session.md`: the history entry first, then the state, then the budgets.
+Say "update session" and follow `.claude/prompts/update-session.md`.
 
 ### Branches, commits and pull requests
 1. Work happens on a branch named for the unit of work (`phase-2/version-control`, `spike/adr-0054-hono`, `docs/...`), never on `main`; the one exception is the session-close commit, `docs(.claude): update session state for <date>`.
