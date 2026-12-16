@@ -38,7 +38,7 @@ Use the directory or system being changed:
 
 | Scope | Covers |
 |---|---|
-| `schema` | `schema/schema.json` (with its regenerated `app/lib/types.ts`, `app/lib/schemas.ts` and `docs/SCHEMA_APPENDIX.md`) |
+| `schema` | `schema/schema.json` (with its regenerated `packages/types/src/types.ts`, `packages/types/src/schemas.ts` and `docs/SCHEMA_APPENDIX.md`) |
 | `adr` | `schema/docs/adr/` |
 | `api` | The Armature API, `app/lib/api/` |
 | `app` | The rest of `app/`: pages, configuration, generated files when not part of a schema change |
