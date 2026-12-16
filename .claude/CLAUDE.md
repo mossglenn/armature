@@ -203,7 +203,7 @@ The index with every status and a one-line summary of each is `schema/docs/adr/R
 
 ### Session startup
 1. Read `SESSION.md` whole (it is under 32 KB) for the state and the next step, after any files in `.planning/` (a session that did not close)
-2. Check `git log` for recent commits
+2. Check `git log` for recent commits, and CI on `main`
 3. Read the files relevant to today's work
 4. Read `HISTORY.md` only for a session or decision `SESSION.md` points at, or when no ADR or document says why something is as it is
 
@@ -216,7 +216,7 @@ Say "update session" and follow `.claude/prompts/update-session.md`: the history
 ### Branches, commits and pull requests
 1. Work happens on a branch named for the unit of work (`phase-2/version-control`, `spike/adr-0054-hono`, `docs/...`), never on `main`; the one exception is the session-close commit, `docs(.claude): update session state for <date>`.
 2. Work of more than one step starts with a plan pairing each step with its check (`npm run check:types`, a named test, a platform check's letter), kept in `.planning/` (`.claude/prompts/planning-files.md`). Before committing, read the diff hunk by hunk (`.claude/prompts/commit-message-guide.md`, Workflow), then show the proposed commit sequence (one logical change per commit, Conventional Commits per that guide) and wait for approval.
-3. Commit, push and open a pull request only when asked; merge only when asked ("confirm and merge"), with a rebase merge (`--rebase --delete-branch`) so each commit stays visible on `main`, then confirm CI on `main`.
+3. Commit, push and open a pull request only when asked; merge only when asked ("confirm and merge"), with a rebase merge (`--rebase --delete-branch`) so each commit stays visible on `main`; CI's run on `main` is checked at the next session's start, not waited for.
 4. Platform assumptions get a lettered check in `scripts/platform_checks.js` before an ADR relies on them; the ADR cites the letter.
 5. A pull request that changes how an instance runs (`docker/docker-compose.yml`, either Dockerfile, the `Caddyfile`, `docker/operator-entrypoint.sh`, or the steps in `docs/deployment.md`) gets a rehearsal on a fresh Lima VM before it merges; CI covers the code, not the deployment. A Droplet is for keeping an instance, before the first remote writing client, and whenever authentication changes. Never run the contract suite against a store with real data; the operator's `check` is the health check there (`docs/deployment.md` § "Testing a deployment").
 
