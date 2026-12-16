@@ -1,6 +1,6 @@
 # Armature — Session State
 
-The state a session needs: where things stand, what is next, what is in flight. Updated at the end of every session by `prompts/update-session.md`, which also appends the session's record to `HISTORY.md`, the log; read that only when an item here points at it. Budget: 32 KB.
+The state a session needs: where things stand, what is next, what is in flight. Updated at the end of every session by `prompts/update-session.md`, which also appends the session's record to `HISTORY.md`, the log; read that as CLAUDE.md's Session startup says. Budget: 32 KB.
 
 ---
 
