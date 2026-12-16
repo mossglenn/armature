@@ -506,6 +506,51 @@ describe("the reads kept for maintainers of main and administrators under oidc (
     expect((await operator('GET', '/users')).status).toBe(200);
   });
 
+  it("reads one person's record by id only where the export would carry it: their own, an agent's, or one the records name (the note of 2026-12-16)", async () => {
+    const sam = await person('sub-7', 'sam@example.edu');
+    const admin = await token({ sub: ADMIN_SUB, name: 'Pat Admin' });
+    // main's log names every registration, so the record by id is the list one at a time unless it is held to the list's boundary.
+    const registered = await json(await operator('POST', '/users', { message: 'Registered, named by nothing', user: { displayName: 'Hidden', externalId: `hidden-${stamp}`, issuer: ISSUER } }));
+    expect(registered.status).toBe(201);
+    const { id: hidden, commit } = registered.body as { id: string; commit: string };
+    const head = (await json(await operator('GET', '/branches/main'))).body.head.commit as string;
+    // A diff is judged at main's head, so neither end of the range, which the caller picks, decides it.
+    const ranges = [`from=${commit}&to=${commit}`, `from=${head}&to=${commit}`, `from=${commit}&to=${head}`];
+    for (const path of [`/documents/${hidden}`, `/documents/${hidden}?ref=${commit}`, `/documents/${hidden}/history?branch=main`, ...ranges.map((r) => `/documents/${hidden}/diff?${r}`)]) {
+      const refused = await json(await as(sam, 'GET', path));
+      expect(refused.status, path).toBe(403);
+      expect(refused.body).toMatchObject({ error: 'forbidden', permission: 'list_users' });
+      expect((await as(admin, 'GET', path)).status, path).toBe(200);
+    }
+    // Under header the read stays open, as the list does.
+    expect((await operator('GET', `/documents/${hidden}`)).status).toBe(200);
+    // A person who is not there has nothing to keep: their history is empty for anyone, never a refusal that would mislead.
+    const absent = await json(await as(sam, 'GET', `/documents/User/absent-${stamp}/history?branch=main`));
+    expect(absent.status).toBe(200);
+    expect(absent.body.entries).toEqual([]);
+    // A person the records name, oneself, and an agent stay readable to anyone.
+    expect((await as(sam, 'GET', `/documents/${DESIGNER}`)).status).toBe(200);
+    const samId = (await json(await as(sam, 'GET', '/users/me'))).body['@id'];
+    expect((await as(sam, 'GET', `/documents/${samId}`)).status).toBe(200);
+    const viewer = (await json(await as(sam, 'GET', '/users?kind=agent'))).body.find((u: { externalId: string }) => u.externalId === `agent:${VIEWER_CLIENT}`);
+    expect((await as(sam, 'GET', `/documents/${viewer['@id']}`)).status).toBe(200);
+    // Through an agent acting for them, their own record is still theirs (ADR-0088 item 11).
+    expect((await as(sam, 'GET', `/documents/${samId}`, undefined, { 'Armature-Agent': `agent:${VIEWER_CLIENT}` })).status).toBe(200);
+    // Once a record names the person, at the commit that does, their record is readable: the boundary moves with the head.
+    const named = await json(
+      await operator('POST', '/documents?branch=main', {
+        message: 'A grant withdrawn names the person all the same',
+        documents: [{ '@type': 'Grant', user: hidden, role: 'Maintainer', branch: 'main', status: 'Revoked', rationale: 'Named, holding nothing' }],
+      })
+    );
+    expect(named.status).toBe(200);
+    expect((await as(sam, 'GET', `/documents/${hidden}`)).status).toBe(200);
+    expect((await as(sam, 'GET', `/documents/${hidden}/history?branch=main`)).status).toBe(200);
+    // A read at a commit is judged at main's head too, never at the commit the caller picks: the record as registered reads now.
+    expect((await as(sam, 'GET', `/documents/${hidden}?ref=${commit}`)).status).toBe(200);
+    expect((await as(sam, 'GET', `/documents/${hidden}/diff?from=${commit}&to=${named.body.commit}`)).status).toBe(200);
+  });
+
   it('exports pseudonymously by default and keeps the full profile for an administrator', async () => {
     const sam = await person('sub-7', 'sam@example.edu');
     const byDefault = await json(await as(sam, 'GET', '/export?slice=full'));

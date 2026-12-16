@@ -2,6 +2,7 @@ import type { ArmatureClient } from '@armature/client';
 import type { ClassName } from '@armature/types';
 import type { HubConfig } from '../config';
 import { ApiError } from '../errors';
+import { referencedIds } from '../export/exporter';
 import { canonical } from '../fragments';
 import { changesOf, createOperatorStore, isRecord, type Commit, type OperatorStore, type TerminusDocument } from '../store';
 import { localCommitsSince } from './commits';
@@ -77,9 +78,40 @@ async function changedDocuments(hub: HubConfig, remote: ArmatureClient, branch: 
   }
   const documents: TerminusDocument[] = [];
   for (const change of changes) {
-    documents.push((await fromRemote(hub, () => remote.documents.get(typeOf(change.id), change.id, { ref: at }))).data as unknown as TerminusDocument);
+    try {
+      documents.push((await fromRemote(hub, () => remote.documents.get(typeOf(change.id), change.id, { ref: at }))).data as unknown as TerminusDocument);
+    } catch (err) {
+      // A person the remote's records do not name, such as one registered at a first sign-in, is the
+      // registry's under oidc and is refused to an owner who may not list it (ADR-0068 decision 4, note
+      // of 2026-12-16). Nothing here names them, so nothing needs their record: it stays on the remote,
+      // as the clone leaves such people there (the note of 2026-11-05).
+      if (typeOf(change.id) === 'User' && err instanceof ApiError && err.status === 403 && err.details?.permission === 'list_users') continue;
+      throw err;
+    }
   }
   return documents;
+}
+
+/**
+ * The people `documents` name whom the workspace lacked at `localHead` and the documents do not carry,
+ * read from the remote at the branch's head, where the merged records name them. A person skipped at an
+ * earlier update, as one the remote's records did not yet name, or an author named only on a parent other
+ * than main (a read at a commit is judged at main's head), arrives this way when a record first names them
+ * here: the file-backed store checks no reference's target, so nothing else would bring them (the code
+ * review of PR #269). Judged against `localHead`, the state before the update, so a retry reads the same
+ * list and `wroteExactly` still recognizes a commit already made.
+ */
+async function namedUsers(hub: HubConfig, remote: ArmatureClient, local: OperatorStore, branch: string, localHead: string, documents: readonly TerminusDocument[]): Promise<TerminusDocument[]> {
+  const carried = new Set(documents.map((doc) => doc['@id']));
+  const named = [...referencedIds([...documents])].filter((id) => typeOf(id) === 'User' && !carried.has(id));
+  if (!named.length) return [];
+  const held = new Set((await local.at({ commit: localHead }).getDocuments(named)).documents.map((doc) => doc['@id']));
+  const missing = named.filter((id) => !held.has(id));
+  const read: TerminusDocument[] = [];
+  for (const id of missing) {
+    read.push((await fromRemote(hub, () => remote.documents.get('User', id, { branch }))).data as unknown as TerminusDocument);
+  }
+  return read;
 }
 
 /** Whether a local commit wrote exactly these documents: the same ids, each the same but for the store's nested ids. */
@@ -109,7 +141,8 @@ export async function writeMerged(hub: HubConfig, records: WorkspaceRecords, rec
   if (!marker?.merged) throw new Error(`No merge of ${record.branch} is waiting to be written`);
   const { branch } = record;
   const local = createOperatorStore({ branch }, hub.store());
-  const documents = await changedDocuments(hub, remote, branch, marker.ifMatch, marker.merged);
+  const changed = await changedDocuments(hub, remote, branch, marker.ifMatch, marker.merged);
+  const documents = [...changed, ...(await namedUsers(hub, remote, local, branch, marker.localHead, changed))];
   // Oldest first: what has been committed here since the marker was written.
   const since = (await localCommitsSince(local, marker.localHead)).reverse();
   let localCommit = marker.localHead;

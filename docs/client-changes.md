@@ -15,6 +15,21 @@ them in full. It is updated whenever a change reaches `main` that a client would
 
 ---
 
+## 2026-12-16 · A person's record by id is held to the user list's boundary
+
+Under `oidc`. `GET /documents/User/:id`, and its `/history` and `/diff`, used to answer anyone with a
+token, and `main`'s log names every registration, so the registry the list keeps for maintainers of `main`
+and administrators could be read one record at a time. To anyone else they now answer only their own
+record (under `Armature-Agent`, the person's the agent acts for too), an agent's, or a person's the records at the head of the branch read name (`main`'s for a read
+at a commit or a diff), the users the full export carries; anyone else's is **403** `forbidden` with
+`permission: "list_users"` (ADR-0068 decision 4, note of 2026-12-16). Under `header` nothing changes. A
+workspace hub's update from its parent leaves such a person on the remote until a record it carries names them.
+
+**What a client does.** A tool that shows who wrote a record reads that person at the record's branch
+(`?branch=`), where a write carries its author's record: at `main`, the default, a person named only on
+another branch is 403. A tool that read people by ids it took from the log treats 403 as "not yours to
+read". This rides the day's revision. **CoQui** reads no person by id and needs nothing.
+
 ## 2026-12-16 · A check run posted for a person never counts toward a required check
 
 On a remote hub. A run posted under `Armature-Agent` used to count as the named agent's, and any person

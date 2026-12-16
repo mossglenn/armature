@@ -1,11 +1,13 @@
 import type { Context } from 'hono';
 import type { GrantRole } from '@armature/types';
-import { hubOf, type HubConfig } from './config';
+import { hubOf, storeFor, type HubConfig } from './config';
 import { ApiError } from './errors';
 import { grantsAt, isActive, ruleInForce, type GrantDocument } from './grants';
 import { isAgentExternalId, principalOf, registry, REGISTRY_BRANCH, resolveUser, type ResolvedUser } from './identity';
 import type { DocumentReader, TerminusDocument } from './store';
 import { findExisting } from './write';
+import { referencedIds } from './export/exporter';
+import { CommitMemo } from './memo';
 
 /**
  * Authorization (architecture decision record ADR-0068 decisions 1 and 4):
@@ -255,6 +257,63 @@ export async function mayListUsers(c: Context): Promise<boolean> {
   if (isAgentExternalId(who.user.externalId) && !who.onBehalfOf) return false;
   if (who.relayedBy) return false;
   return refusal(principalOf(who), { permission: 'list_users' }, await activeGrants(c), false) === undefined;
+}
+
+/** The ids named at a commit, kept by the commit (a read at a commit never changes, ADR-0025); a read in flight is shared. */
+const namedAt = new CommitMemo<Promise<Set<string>>>(50);
+
+function namedAtCommit(at: DocumentReader, commit: string): Promise<Set<string>> {
+  const key = CommitMemo.key(commit);
+  const kept = namedAt.get(key);
+  if (kept) return kept;
+  const reading = at.allDocuments().then(({ documents }) => referencedIds(documents));
+  namedAt.set(key, reading);
+  // A failed read is not kept: the next request reads again.
+  reading.catch(() => {
+    if (namedAt.get(key) === reading) namedAt.delete(key);
+  });
+  return reading;
+}
+
+/**
+ * The read of one `User`'s record, or of its history or a diff of it (ADR-0068
+ * decision 4, note of 2026-12-16). The list is kept for maintainers of `main`
+ * and administrators, but the ids of everyone registered are in `main`'s log,
+ * so an open read by id would be the list one record at a time. Anyone who may
+ * not list reads their own record, an agent's, or a person's the records at
+ * the head of `branch` name: the boundary the export's `full` profile draws
+ * (`withoutUnreferencedUsers`). Anyone else's is 403 `forbidden`, as the list is.
+ *
+ * Judged at a branch's head, `main`'s for a read at a commit or a diff, never
+ * at a commit the caller picks: a head moves only by a write, so a reader
+ * makes at most one scan of the branch per write, and requests together share
+ * it (the code review of PR #269). `record` is the document the route read
+ * already, when it did.
+ *
+ * A later form asks the store which records name the id, by template over
+ * each field that references `User` (`CLASS_FIELDS` gives them); but
+ * `createdBy`, `attestedBy` and `decidedBy` are `Optional` and `relayedUsers`
+ * a `Set`, on which a template was a 500 on 12.0.7 (check Y2, Y3), so that
+ * form needs those probes run again, or a WOQL query over the adapter, as a
+ * lettered check first.
+ */
+export async function requireUserRead(c: Context, id: string, branch: string, record?: TerminusDocument): Promise<void> {
+  if (await mayListUsers(c)) return;
+  const who = await resolveUser(c);
+  if (id === who.id || id === principalOf(who).id) return;
+  const store = storeFor(c, { branch });
+  const held = record ?? (await store.getDocuments([id])).documents[0];
+  // No record, nothing to read: the history or the diff of a person who is not there is empty for anyone,
+  // and a 403 would only mislead (no route deletes a User; the code review of PR #269).
+  if (!held || isAgentExternalId(held.externalId)) return;
+  const head = (await store.head())?.id;
+  if (head && (await namedAtCommit(store.at({ commit: head }), head)).has(id)) return;
+  throw new ApiError(
+    403,
+    'forbidden',
+    `${who.user.externalId} may read their own record, an agent's, or a person's the records on ${branch} name; anyone else's is the user list's (ADR-0068 decision 4, note of 2026-12-16)`,
+    { permission: 'list_users' }
+  );
 }
 
 /** Refuses with 403 `forbidden` when `who` may not perform `op` on this hub. */
