@@ -1,6 +1,6 @@
 import { CLASS_ANCESTORS, CLASS_FIELDS, type FieldShape } from '@armature/types';
 import type { TerminusDocument } from '../store';
-import { handleFor, handleOf } from '../identity';
+import { handleFor, handleOf, isAgentExternalId } from '../identity';
 import slicesJson from './slices.json';
 
 /**
@@ -67,15 +67,13 @@ export function unresolvedReferences(documents: TerminusDocument[]): Unresolved[
 }
 
 /**
- * The export with every `User` the exported records do not name left out
- * (ADR-0068 decision 4, note of 2026-11-05): what a caller who may not list
- * the registry gets under the `full` profile, since the authors of records
- * one may read are readable one by one already, and the registry of everyone
- * registered is what the list keeps. `keep` names ids kept whatever
- * references them, the caller's own. Agents are tools, not people, and stay.
+ * Every id a document other than a `User` names in a reference field: the
+ * people the records name, among the rest. One boundary for the export below
+ * and for the single read of a `User` (`requireUserRead` in authorization.ts;
+ * ADR-0068 decision 4, notes of 2026-11-05 and 2026-12-16).
  */
-export function withoutUnreferencedUsers(documents: TerminusDocument[], keep: Iterable<string> = []): TerminusDocument[] {
-  const referenced = new Set<string>(keep);
+export function referencedIds(documents: TerminusDocument[]): Set<string> {
+  const referenced = new Set<string>();
   for (const doc of documents) {
     if (doc['@type'] === 'User') continue;
     for (const [field, shape] of Object.entries(fieldsOf(doc['@type']))) {
@@ -86,7 +84,22 @@ export function withoutUnreferencedUsers(documents: TerminusDocument[], keep: It
       }
     }
   }
-  return documents.filter((doc) => doc['@type'] !== 'User' || referenced.has(doc['@id']) || String(doc.externalId ?? '').startsWith('agent:'));
+  return referenced;
+}
+
+/**
+ * The export with every `User` the exported records do not name left out
+ * (ADR-0068 decision 4, note of 2026-11-05): what a caller who may not list
+ * the registry gets under the `full` profile, since the people the records
+ * name are readable one by one (the note of 2026-12-16 holds that read to the
+ * same boundary), and the registry of everyone registered is what the list
+ * keeps. `keep` names ids kept whatever references them, the caller's own.
+ * Agents are tools, not people, and stay.
+ */
+export function withoutUnreferencedUsers(documents: TerminusDocument[], keep: Iterable<string> = []): TerminusDocument[] {
+  const referenced = referencedIds(documents);
+  for (const id of keep) referenced.add(id);
+  return documents.filter((doc) => doc['@type'] !== 'User' || referenced.has(doc['@id']) || isAgentExternalId(doc.externalId));
 }
 
 /**

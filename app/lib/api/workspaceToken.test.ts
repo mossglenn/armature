@@ -167,6 +167,39 @@ describe('a workspace hub reaching a remote under oidc with the owner’s token'
     expect(forwarded.headers.get('etag')).toBe(`"${commit}"`);
   });
 
+  it("brings in main past a person no record names, leaving them on the remote, and carries a person the records name (ADR-0068 decision 4, note of 2026-12-16)", async () => {
+    const operator = createApp(() => ({ ...configFromEnv(), store: () => ({ ...storeConfigFromEnv(), db: REMOTE_DB }) }));
+    const asOperator = (method: string, path: string, body: unknown) =>
+      operator.request(`/api/v1${path}`, { method, headers: { 'Content-Type': 'application/json', 'Armature-User': SEED_DESIGNER }, body: JSON.stringify(body) });
+    // A first sign-in registers someone on main whom nothing names: the owner, no maintainer, may not read them.
+    const hidden = await json(await asOperator('POST', '/users', { message: 'Registered at a first sign-in', user: { displayName: 'Hidden', externalId: `hidden-${stamp}`, issuer: ISSUER } }));
+    expect(hidden.status).toBe(201);
+    const named = await json(await asOperator('POST', '/users', { message: 'Registered, then named', user: { displayName: 'Named', externalId: `named-${stamp}`, issuer: ISSUER } }));
+    expect(named.status).toBe(201);
+    const granted = await json(
+      await asOperator('POST', '/documents?branch=main', {
+        message: 'A grant withdrawn names the person all the same',
+        documents: [{ '@type': 'Grant', user: named.body.id, role: 'Maintainer', branch: 'main', status: 'Revoked', rationale: 'Named, holding nothing' }],
+      })
+    );
+    expect(granted.status).toBe(200);
+    const broughtIn = await json(await on('POST', `/workspace/${BRANCH}/bring-in`, { message: 'Catch up with main' }));
+    expect(broughtIn.status, JSON.stringify(broughtIn.body)).toBe(200);
+    expect((await on('GET', `/documents/${hidden.body.id}?branch=${BRANCH}`)).status).toBe(404);
+    expect((await on('GET', `/documents/${named.body.id}?branch=${BRANCH}`)).status).toBe(200);
+    // Named later, by a record a second update carries: the person comes with it, though their own record did not change.
+    const later = await json(
+      await asOperator('POST', '/documents?branch=main', {
+        message: 'The person skipped is named now',
+        documents: [{ '@type': 'Grant', user: hidden.body.id, role: 'Maintainer', branch: 'main', status: 'Revoked', rationale: 'Named, holding nothing' }],
+      })
+    );
+    expect(later.status).toBe(200);
+    const again = await json(await on('POST', `/workspace/${BRANCH}/bring-in`, { message: 'Catch up again' }));
+    expect(again.status, JSON.stringify(again.body)).toBe(200);
+    expect((await on('GET', `/documents/${hidden.body.id}?branch=${BRANCH}`)).status).toBe(200);
+  });
+
   it('answers the remote’s refusal of a stale token as the remote gave it', async () => {
     currentToken = () => token(OWNER, Math.floor(Date.now() / 1000) - 60);
     try {

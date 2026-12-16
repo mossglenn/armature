@@ -1,7 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { CLASS_FIELDS, type FieldShape } from '@armature/types';
 import { storeFor } from '../config';
-import { requireReadPermission, requireWrite } from '../authorization';
+import { requireReadPermission, requireUserRead, requireWrite } from '../authorization';
 import { inheritsFrom, isKnownType, isWritable } from '../classes';
 import { ApiError } from '../errors';
 import {
@@ -143,6 +143,8 @@ documents.get('/:type/:id', async (c) => {
     // under this type" is the honest answer.
     throw new ApiError(404, 'not_found', `No ${type} with id ${docId}`);
   }
+  // Under oidc, one person's record by id is not the user list a record at a time (ADR-0068 decision 4, note of 2026-12-16).
+  if (type === 'User') await requireUserRead(c, docId, 'commit' in ref ? 'main' : ref.branch, document);
   setEtag(c, commit);
   return c.json(document);
 });
@@ -214,6 +216,9 @@ documents.get('/:type/:id/history', async (c) => {
   const count = intQuery(c, 'count', 20);
   const diff = boolQuery(c, 'diff', true);
   const docId = `${type}/${id}`;
+  // A User's history is its record, change by change: the same read as the record, judged before the
+  // walk, which a refused caller would otherwise cost the hub (ADR-0068 decision 4, note of 2026-12-16).
+  if (type === 'User') await requireUserRead(c, docId, branch);
   // The store reads history only at a branch (check AM2), so the head is
   // read around the answer: the same head before and after proves the answer
   // is that commit's, since history is never rewritten (ADR-0025 decision 6),
@@ -266,6 +271,8 @@ documents.get('/:type/:id/diff', async (c) => {
   const docId = `${type}/${id}`;
   const store = storeFor(c, { branch: 'main' });
   await Promise.all([requireCommit(store, from, 'from commit'), requireCommit(store, to, 'to commit')]);
+  // Judged at main's head, so neither end of the range, which the caller picks, decides it (the code review of PR #269).
+  if (type === 'User') await requireUserRead(c, docId, 'main');
   const diff = await store.diff(from, to, docId);
   return c.json({ id: docId, from, to, diff });
 });

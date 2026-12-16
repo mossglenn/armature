@@ -325,6 +325,28 @@ answers for, and not for another person, who never consented.
    > branch list naming owners is the maintainer's working view, and the registry's gate keeps the
    > rest of a person's record (the full address, the name, the institution) where it was.
 
+   > **Note (2026-12-16), from the security review of that day:** the note of 2026-11-05 rested on
+   > "the authors of records one may read are readable one by one already", but the read by id was
+   > open to every record, not only authors', and `main`'s log names each registration, so anyone
+   > with a token could read the whole registry one record at a time: the people who have written
+   > nothing too, whom the gate is for. `GET /documents/User/:id`, and its history and diff, now
+   > hold to the boundary the full export draws: under `oidc`, to anyone who may not list, one's own
+   > record (and, for an agent acting for a person, the person's), an agent's, or a person's the
+   > records name (`referencedIds`, which the export shares); anyone else's is 403 `forbidden` with
+   > `permission: list_users`. The records are those at the head of the branch read, `main`'s for a
+   > read at a commit and for a diff, never at a commit the caller picks (the code review of PR #269):
+   > a head moves only by a write, so a reader causes at most one read of the whole branch per write,
+   > and `requireUserRead` in `authorization.ts` shares a read in flight and keeps its answer by the
+   > commit. A client reads a record's author at the record's branch, where a write carries the
+   > author's record (ADR-0032 decision 5). A workspace hub's update from its parent leaves a person
+   > the remote refuses it on the remote, as the clone does, and reads them at the branch once a record
+   > it carries names them. The cheaper form, asking the store which
+   > records name the id by a template over each field that references `User`, waits on the store:
+   > `createdBy`, `attestedBy` and `decidedBy` are `Optional` and `relayedUsers` is a `Set`, where a
+   > template was a 500 on 12.0.7 (platform check Y2, Y3). It needs those probes run again, or a
+   > WOQL query over the adapter (ADR-0055's first such use), behind a lettered check, before the
+   > scan is replaced. The 2026-11-16 note's branch names are unchanged by this.
+
 5. **Who may be named as an author.** Each write's author is the caller; or a registered agent
    acting for the caller (ADR-0067 decision 3), any agent whoever registered it, with the caller
    recorded in `Armature-On-Behalf-Of`; or, for a service holding an active `Relay` grant, the
