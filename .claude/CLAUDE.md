@@ -189,6 +189,7 @@ Say "update session" and follow `.claude/prompts/update-session.md`.
 3. Commit, push and open a pull request only when asked; merge only when asked ("confirm and merge"), with a rebase merge (`--rebase --delete-branch`) so each commit stays visible on `main`; CI's run on `main` is checked at the next session's start, not waited for.
 4. Platform assumptions get a lettered check in `scripts/platform_checks.js` before an ADR relies on them; the ADR cites the letter.
 5. A pull request that changes how an instance runs (`docker/docker-compose.yml`, either Dockerfile, the `Caddyfile`, `docker/operator-entrypoint.sh`, or the steps in `docs/deployment.md`) gets a rehearsal on a fresh Lima VM before it merges; CI covers the code, not the deployment. A Droplet is for keeping an instance, before the first remote writing client, and whenever authentication changes. Never run the contract suite against a store with real data; the operator's `check` is the health check there (`docs/deployment.md` § "Testing a deployment").
+6. A reply that finishes a piece of work ends with what was skipped or not checked and any risk left, in a line or two (a test not run, a file not read, a case not tried); "nothing" is an answer too.
 
 ### After schema changes
 1. Write or update the ADR
