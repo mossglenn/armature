@@ -90,6 +90,27 @@ describe('personal requirements and the trailers (decisions 7 and 8)', () => {
     expect(checkTrailers([verdict])).toEqual([`Armature-Check: "lint mine" fail run=${verdict.run!.id} params=${paramsHash({ a: 1 })} overridden`, 'Armature-Check-Override: "lint mine" reason="It is fine"']);
   });
 
+  it('a requirement naming a reporter counts only that agent’s own runs: one a person posted in its name neither counts nor hides the agent’s (decision 4; the review of 2026-12-16)', () => {
+    const runs = new RunStore();
+    const requirement = { '@id': 'CheckRequirement/lint', '@type': 'CheckRequirement', check: 'lint/team', reporter: 'User/ci', level: 'Required', params: { a: 1 } };
+    const hash = paramsHash({ a: 1 });
+    const at = (s: number) => new Date(Date.UTC(2026, 11, 16, 0, 0, s));
+    // A person names the service in Armature-Agent and posts a pass: advisory, the gate still waits.
+    runs.record({ check: 'lint/team', commit: 'c1', branch: 'b', conclusion: 'pass', paramsHash: hash }, 'User/ci', at(1), 'User/person');
+    expect(verdictsOf([requirement], runs, 'c1')[0]).toMatchObject({ conclusion: 'pending', satisfied: false });
+    // The service's own fail, then a newer pass in its name: the fail is what the gate reads.
+    runs.record({ check: 'lint/team', commit: 'c2', branch: 'b', conclusion: 'fail', paramsHash: hash }, 'User/ci', at(2));
+    const own = runs.list({ commit: 'c2' })[0];
+    runs.record({ check: 'lint/team', commit: 'c2', branch: 'b', conclusion: 'pass', paramsHash: hash }, 'User/ci', at(3), 'User/person');
+    expect(verdictsOf([requirement], runs, 'c2')[0]).toMatchObject({ conclusion: 'fail', satisfied: false, run: { id: own.id } });
+    // The service's own pass counts.
+    runs.record({ check: 'lint/team', commit: 'c2', branch: 'b', conclusion: 'pass', paramsHash: hash }, 'User/ci', at(4));
+    expect(verdictsOf([requirement], runs, 'c2')[0]).toMatchObject({ conclusion: 'pass', satisfied: true });
+    // A personal requirement names no reporter, so a tool acting for the owner still counts (decision 8).
+    const [mine] = personalFor(parsePersonalChecks(JSON.stringify({ requirements: [{ check: 'lint/team', params: { a: 1 } }] })), 'b');
+    expect(verdictsOf([mine], runs, 'c1')[0]).toMatchObject({ conclusion: 'pass', satisfied: true });
+  });
+
   it('overrides are [{ check, reason }], each check once, each reason given', () => {
     expect([...parseOverrides(undefined)]).toEqual([]);
     expect([...parseOverrides([{ check: 'a', reason: ' why ' }])]).toEqual([['a', 'why']]);
@@ -150,13 +171,15 @@ describe('POST /checks/runs and GET /checks (decisions 3 and 4)', () => {
     expect((await post(run(), { 'Content-Type': 'application/json' })).status).toBe(401);
   });
 
-  it('the agent under Armature-Agent is the reporter, and an agent as the credential itself may post: a run is not a write to the graph (decision 4)', async () => {
+  it('the agent under Armature-Agent is the reporter, with the person it acted for, and an agent as the credential itself may post: a run is not a write to the graph (decision 4)', async () => {
     const acting = await json(await post(run({ check: `lint/acting-${stamp}` }), headers(DESIGNER, { 'Armature-Agent': AGENT })));
     expect(acting.status).toBe(201);
     expect(acting.body.reporter).toBe(agentId);
+    expect(acting.body.onBehalfOf).toBe('User/demo-designer');
     const itself = await json(await post(run({ check: `lint/service-${stamp}`, conclusion: 'error' }), headers(AGENT)));
     expect(itself.status).toBe(201);
     expect(itself.body.reporter).toBe(agentId);
+    expect(itself.body).not.toHaveProperty('onBehalfOf');
     // The same credential still writes nothing to the graph (ADR-0067 decision 10).
     const write = await app.request(`/api/v1/documents/LearningNeed/by-agent-${stamp}?branch=${BRANCH}`, {
       method: 'PUT',

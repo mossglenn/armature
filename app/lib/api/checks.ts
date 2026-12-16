@@ -65,11 +65,13 @@ export interface CheckRun {
   detailsUrl?: string;
   /** `User/<id>`: the author of the request, an agent under `Armature-Agent` (decision 4). */
   reporter: string;
+  /** `User/<id>`: the person an agent under `Armature-Agent` acted for; absent when the reporter posted under its own credential. */
+  onBehalfOf?: string;
   /** When the hub recorded it, ISO 8601. */
   reportedAt: string;
 }
 
-export type RunInput = Omit<CheckRun, 'id' | 'reporter' | 'reportedAt'>;
+export type RunInput = Omit<CheckRun, 'id' | 'reporter' | 'onBehalfOf' | 'reportedAt'>;
 
 export interface RunQuery {
   commit?: string;
@@ -81,8 +83,8 @@ export interface RunQuery {
 export class RunStore {
   private readonly runs = new Map<string, CheckRun[]>();
 
-  record(input: RunInput, reporter: string, now = new Date()): CheckRun {
-    const run: CheckRun = { ...input, id: randomUUID(), reporter, reportedAt: now.toISOString() };
+  record(input: RunInput, reporter: string, now = new Date(), onBehalfOf?: string): CheckRun {
+    const run: CheckRun = { ...input, id: randomUUID(), reporter, ...(onBehalfOf !== undefined ? { onBehalfOf } : {}), reportedAt: now.toISOString() };
     const key = `${run.branch}\u0000${run.check}`;
     const kept = this.runs.get(key) ?? [];
     kept.unshift(run);
@@ -140,7 +142,11 @@ export function requirementsFor(requirements: TerminusDocument[], target: string
  * What the merge gate found for one requirement (decision 6): the newest run
  * at the source's head by the requirement's reporter under its current
  * `paramsHash`, or `pending` when there is none. A run by anyone else, or
- * under other settings, is advisory and does not count.
+ * under other settings, is advisory and does not count; so is one a person
+ * posted naming the reporter in `Armature-Agent`, since any person may name
+ * any agent there and the reporter's verdict is the authority here
+ * (decision 4: a service holding its own credential; the review of
+ * 2026-12-16).
  */
 export interface CheckVerdict {
   check: string;
@@ -166,7 +172,10 @@ export function verdictsOf(requirements: TerminusDocument[], runs: RunStore, com
     const check = String(requirement.check);
     const hash = paramsHash(requirement.params);
     // A personal requirement names no reporter: every tool on the machine acts as its owner (decision 8).
-    const run = runs.list({ commit, check }).find((r) => (requirement.reporter === undefined || r.reporter === requirement.reporter) && r.paramsHash === hash);
+    // One that names a reporter counts only its own credential's runs, filtered before the newest is taken,
+    // so a run posted for a person under that agent's name neither counts nor hides the reporter's own.
+    const counts = (r: CheckRun) => requirement.reporter === undefined || (r.reporter === requirement.reporter && r.onBehalfOf === undefined);
+    const run = runs.list({ commit, check }).find((r) => counts(r) && r.paramsHash === hash);
     const satisfied = run?.conclusion === 'pass' || run?.conclusion === 'neutral';
     const level = requirement.level === 'Advisory' ? 'Advisory' : 'Required';
     const reason = overrides.get(check);

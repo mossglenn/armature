@@ -28,7 +28,7 @@
 import type { CheckRequirement, ClassMap, ClassName, Grant, MergeRequest, TerminusDocument, User, Workspace } from '@armature/types';
 
 /** The contract revision this client was written against (a dated entry of docs/client-changes.md). */
-export const CLIENT_REVISION = '2026-12-14';
+export const CLIENT_REVISION = '2026-12-16';
 
 // ── Options and results ──────────────────────────────────────────────────────
 
@@ -418,10 +418,12 @@ export interface CheckRun {
   detailsUrl?: string;
   /** `User/<id>`, the request's author: the agent under `agent`, else the caller. */
   reporter: string;
+  /** `User/<id>`, the person the agent acted for under `agent` (since 2026-12-16). Such a run never counts toward a requirement naming the agent. */
+  onBehalfOf?: string;
   reportedAt: string;
 }
 
-export type RunInput = Omit<CheckRun, 'id' | 'reporter' | 'reportedAt'>;
+export type RunInput = Omit<CheckRun, 'id' | 'reporter' | 'onBehalfOf' | 'reportedAt'>;
 
 /** The requirements in force that apply to a merge into `target` from `from`, each with the hash a run must carry. */
 export interface RequirementsResult {

@@ -15,6 +15,20 @@ them in full. It is updated whenever a change reaches `main` that a client would
 
 ---
 
+## 2026-12-16 · A check run posted for a person never counts toward a required check
+
+On a remote hub. A run posted under `Armature-Agent` used to count as the named agent's, and any person
+may name any registered agent there, so anyone who could read a branch could satisfy a required check.
+The hub now records the person on such a run as `onBehalfOf` (`User/<id>`), and the merge gate counts
+toward a requirement only the runs its `reporter` posted under its own credential; a run carrying
+`onBehalfOf` is advisory, and a newer one does not hide the agent's own (ADR-0070 decision 4, note of
+2026-12-16). A personal requirement on a workspace hub names no reporter and still counts a run an agent
+made for its owner. `@armature/client`: `CheckRun.onBehalfOf?`.
+
+**What a client does.** A service that reports a required check posts under its own token, never
+through a person's request naming it in `Armature-Agent`. A tool that shows runs may show `onBehalfOf`
+beside `reporter`. **CoQui** posts no runs and needs nothing.
+
 ## 2026-12-14 · An administrator can read what breaks a rule
 
 On a remote hub. `GET /branches/:name/violations` answers what only the operator's `check` command could:
