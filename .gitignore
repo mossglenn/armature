@@ -59,3 +59,6 @@ docker/sites/*.caddy
 
 # The tools an instance lists on its start page (docker/start/README.md): the server's too
 docker/start/tools.json
+
+# A session's working files, emptied into their homes at the close (.claude/prompts/planning-files.md)
+.planning/
