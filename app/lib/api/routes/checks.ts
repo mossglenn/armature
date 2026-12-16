@@ -88,8 +88,10 @@ checks.post('/runs', async (c) => {
   const store = storeFor(c, { branch: input.branch });
   await store.head();
   await requireCommit(store, input.commit);
-  // The author is the reporter: the agent under Armature-Agent, else the caller (decision 4).
-  const run = runsOf(c).record(input, who.id);
+  // The author is the reporter: the agent under Armature-Agent, else the caller (decision 4). Under
+  // Armature-Agent the person is kept too, so the merge gate can tell the agent's own runs from runs
+  // a person posted in its name, which never count toward a requirement naming it.
+  const run = runsOf(c).record(input, who.id, undefined, who.onBehalfOf?.id);
   return c.json(run, 201);
 });
 

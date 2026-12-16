@@ -442,6 +442,16 @@ third.
    > **Later change (2026-12-11):** who may post a run is ADR-0088's table (accepted that day), as this
    > decision's note of 2026-11-13 already has it: anyone who may read, a relay excepted.
 
+   > **Note (2026-12-16), from the security review of that day:** "its reporter is the agent the
+   > requirement names" now means the agent's own credential. A run posted under `Armature-Agent`
+   > named its agent as `reporter`, and any person may name any registered agent there (ADR-0067
+   > decision 3), so anyone who could read a branch could post a `pass` that satisfied a required,
+   > even a locked, check. The hub now keeps the person as the run's `onBehalfOf`, and the gates
+   > (`verdictsOf` in `checks.ts`, the merge gate and the push gate alike) count toward a requirement
+   > naming a reporter only that reporter's runs without one, filtered before the newest is taken,
+   > so a run in the agent's name neither counts nor hides the agent's own. A personal requirement,
+   > which names no reporter, still counts a run an agent made for its owner.
+
 5. **Requirements are records on `main`.** A new infrastructure class, `CheckRequirement`
    (ADR-0027 category `infrastructure`; not under `DesignRecord`, as `Grant` is not):
 
