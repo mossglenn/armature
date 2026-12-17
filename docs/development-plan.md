@@ -1030,7 +1030,7 @@ what evidence would be enough.
   500 (checks Y2, Y3, Y5). The list route now lists the type and filters those in the hub, then
   pages, as `Graph.where` does; Phase 5's non-aggregation guard landed with it. A WOQL query over
   the adapter replaces the full listing when a type outgrows it.
-- **Merge policy.** The store's three-way merge lands in Phase 2; what remains open is policy:
+- **Merge policy** (GitHub issue #296). The store's three-way merge lands in Phase 2; what remains open is policy:
   who may merge a branch, whether findings and attestations merge without approval (CoQui's
   O-P), which needs a per-type filtered merge the store does not offer, and where a
   fragment-by-fragment conflict view lives. Evidence: a second writer on any branch, or the
@@ -1057,7 +1057,7 @@ what evidence would be enough.
   CoQui's "a round is merged only when every item is affirmed" and for a request for delivery
   (ADR-0068 open question 2), each as a check a tool owns. Still open: findings and attestations
   reaching `main` without approval, and the fragment-by-fragment conflict view.
-- **Project boundaries.** One TerminusDB database per course, per program, or per institution?
+- **Project boundaries** (GitHub issue #297). One TerminusDB database per course, per program, or per institution?
   Cross-database queries do not exist, and the research path wants comparability across
   courses. Evidence: a second course in any deployment, or the first research slice.
 - **AI provenance beyond `createdBy`.** Whether an AI-proposed, human-accepted artifact needs
@@ -1082,7 +1082,7 @@ what evidence would be enough.
   (`docs/ledger-plan.md`), and ADR-0093, proposed that day and revised the next, is the record: a
   `DesignDecision` in a `DecisionLog`, on the evidence of the LEED tracker's published corpus. Not
   accepted: that waits on a demonstration shown to the tracker's authors.*
-- **A fourth `DesignFinding` status.** CoQui stretches `Dismissed` to cover a reviewer's own
+- **A fourth `DesignFinding` status** (GitHub issue #294). CoQui stretches `Dismissed` to cover a reviewer's own
   withdrawal. Evidence: a second tool needing the distinction (ADR-0018 §5's test).
 - **One placement per item per assessment.** `ItemInstance`'s Hash key over `(assessment,
   implements)` means an item appears at most once in an assessment, a client never mints a
@@ -1113,7 +1113,7 @@ what evidence would be enough.
   Evidence for change: DQ, with the outcomes importer (items arriving from an LMS unaligned) and
   the AI design assistant (drafts) as reference clients. Evidence to settle it: the first real
   import of an unaligned bank.
-- **Encouraging alignment without requiring it.** *Opened 2026-10-20 by ADR-0060.* An item may
+- **Encouraging alignment without requiring it** (GitHub issue #295). *Opened 2026-10-20 by ADR-0060.* An item may
   now exist with no objective, so nothing at write time asks for alignment; the alignment read
   lists items that assess nothing. The question is how the hub encourages alignment without
   requiring it at all times. Candidates, each a decision and none built: a readiness rule in the
@@ -1137,7 +1137,7 @@ what evidence would be enough.
   Evidence already in hand: QuiQui (live polls) and Tessera (standalone questions on content
   pages), with the activity and strategy designer reference client. Decide before the ordered
   module-content view is built, since that view is where an activity's items would appear.
-- **Evidence that argues against a need.** *Raised 2026-10-20* (the precedents survey,
+- **Evidence that argues against a need** (GitHub issue #293). *Raised 2026-10-20* (the precedents survey,
   `docs/research/schema-precedents-and-plugin-candidates.md`, Part 1 §A: Micropublications keeps
   *supports* and *challenges* as distinct claim-evidence relations).
   `NeedEvidenceLink.confidence` records the designer's assessment of a piece of evidence's
@@ -1179,7 +1179,7 @@ what evidence would be enough.
   issuer) before its release. Still open in the two records: several issuers on one instance,
   the provider for a hosted demonstration, and revocation (ADR-0067); read permissions and a
   request for delivery (ADR-0068).
-- **One person, several logins, and affiliation over time.** *Raised 2026-11-08 (Amos, after the
+- **One person, several logins, and affiliation over time** (GitHub issue #298). *Raised 2026-11-08 (Amos, after the
   desktop program's Keycloak rehearsal), left open.* What is settled: the identity is the `User`
   document, whose `@id` every attribution names (commit authors, `createdBy`, `attestedBy`,
   grants) and history never rewrites; a login is bound to it by `(issuer, externalId)`, the
@@ -1197,7 +1197,7 @@ what evidence would be enough.
   instance, or a study that must match contributors across instances or by affiliation at the
   time of the work. Until then a person's own edits of their attributes wait with `User` edits
   (the operator's `put` on `main`).
-- **Which store the hub operates for attachments, and when.** The reference shape (ADR-0030) is
+- **Which store the hub operates for attachments, and when** (GitHub issue #299). The reference shape (ADR-0030) is
   backend-neutral and versioned-tree-capable on purpose, so this question is about operations
   and timing, not about what the graph can express. Two workloads are in view and they want
   different stores:
