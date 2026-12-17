@@ -6,6 +6,44 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-17, later (the in-use check, the memory removals and the issue switchover; PR #311, `armature-practice` PRs #12, #17 to #19)
+
+**Where things stood at the close.** **Phase 8, 2026-12-17, later; `main` at `373061b`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (GitHub issues #270 to #275); tools meanwhile, Ledger first, its demonstration still under Amos's review (item 39). The move onto the shared practice is complete (item 63): the in-use check passed, the memory it made redundant is removed, and each item and §6 question with a GitHub issue points to it, its trigger in the issue. `armature-practice` may now be changed from any repo's session through a worktree and a pull request (its `practice.md` § Branches 2). **Next: Amos's choice; the Ledger review (item 39) is the one waiting on him.**
+
+### Done
+
+- **The in-use check (item 63, part 1):** `practice.md` loaded with no approval dialog (Amos), both import flags `true` in `~/.claude.json`, `check-sync.sh armature` all `ok`, and the session answered the merge, start and tooling rules from it. Recorded as row G6 in `armature-practice` PR #17 (merged, `4a82b54`), with the exception below; Quiver's matching row G14, PR #12, merged (`f8c0469`). GitHub issue #2 there: Armature's box ticked, then closed as completed with a dated comment.
+- **Memory (part 2):** the fourteen files the table's N rows marked "After" removed and `armature-practice-repo` and `armature-tooling-facts` trimmed (13.0 to 6.7 KB, Armature's twelve facts), each checked against its new home first (`practice.md`, `CLAUDE.md`, `tooling.md`, `SESSION.md`) and shown to Amos; ten files and `MEMORY.md` remain; a backup of all 25 in this session's scratchpad, `memory-backup-2026-12-17`.
+- **D1, the issue switchover (part 3):** **PR #311**, merged by rebase (`d1e43c9`, `373061b`; CI's `app` job green, the code jobs skipped as documents only): 22 `SESSION.md` items to pointers or inline pointers, bare issue numbers as "GitHub issue #n" (backward check D), seven `docs/development-plan.md` §6 questions given #293 to #299. On GitHub, approved by Amos: `enhancement` on #270 to #272, #274, #275; #288 `question` to `enhancement` with `waiting` and a trigger; `waiting` and a trigger on #171, #173, #176, #279 and #287; details added to #285 and #307; "blocked by" links #275 ← #272, #272 ← #270 and #271, #273 ← #272, #274 ← #273. **`armature-practice` PR #18** (merged, `54cb8a9`): `migration/armature.md` section I (26 rows, item by item), S8 checked, section N's removals noted, two boxes of `issues.md`'s "To put this in place" ticked.
+- **`armature-practice` PR #19** (open): four facts in `tooling.md` (below).
+- Two stale local branches in `armature-practice` (`docs/quiver-table`, `docs/quiver-in-use-check`) deleted after `git cherry` showed nothing would be lost.
+
+### Session notes
+
+- The hand-off for the G6 record was first written as a prompt for a session started in `armature-practice`; Amos expected an issue, and asked whether that repo should import its own rules. It does not (no `CLAUDE.md`), so a session started there loads none of them: the hand-off sent the work to the place with the fewest rules. That led to the exception.
+- The memory removals were verified home by home before deleting: each general tooling fact matched in `tooling.md` by a phrase unique to it; the one unmatched (the hub bundle as a child process) is the one the table keeps.
+- D1 compared each of 42 issues with its item: four "when" clauses lived only in items (#287, #288, #171/#173/#176) and two sets of details (#285, #307); all moved into the issues before the items shrank. Item 15's "§3" was stale (the stamp is the Storyline plan's §4).
+- Amos wrote "confirm and merge PR #331"; no #331 exists, so it was taken as #311 and said so.
+- A built-in safety check refused an `rm` with unguarded variables, nothing ran; the guarded form passed.
+
+### Facts from 2026-12-17, later, worth keeping
+
+- A session started in `armature-practice` loads none of the practice's rules (it has no `CLAUDE.md`, only `skills/`); now the reason in `practice.md` § Branches 2.
+- After a rebase merge `git branch -d` calls a branch unmerged; `git cherry -v main <branch>` is the check. `gh pr merge -R <repo> --delete-branch` from another checkout deletes only the remote branch. `gh issue view --json blockedBy` returns nothing; GraphQL reads the links. The `rm` safety check and `${VAR:?}`. All four in `armature-practice` PR #19 (`tooling.md`).
+
+### Decisions taken
+
+- **`armature-practice` is the one exception to "a session commits only in the repo it was started in":** any repo's session may change it, in a worktree of its own (removed once pushed), on a branch, through a pull request naming the repo the session ran in, never in a close commit (Amos, option (b) of three; the others were keeping the rule, or allowing only Armature's sessions). Home: `practice.md` § Branches 2 and `update-session.md` step 6 (`armature-practice` PR #17).
+- **GitHub issue #279 (`PUT /users/:id`) waits on the hold on hub work** (Amos), not "whenever convenient" as item 56 had it. Home: the issue's trigger.
+- **The G6 hand-off became a pull request, not an issue:** a new issue would have duplicated GitHub issue #2's open step (the issue standard's "steps inside work under way").
+
+### Moved from SESSION.md
+
+- Item 63's "Left" (the in-use check, the memory removals, D1): done, above.
+- The detail of each item that became a pointer: in its issue, in what the issue links to, or kept in the item; item by item in `armature-practice`'s `migration/armature.md` section I.
+
+---
+
 ## 2026-12-17 (Armature's instructions on the shared practice, the migration's last step; PR #310, `armature-practice` PR #16)
 
 **Where things stood at the close.** **Phase 8, 2026-12-17; `main` at `deaebc7`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (item 34); tools meanwhile, Ledger first, its demonstration still under Amos's review (item 39). Armature's instructions are on the shared practice: `.claude/CLAUDE.md` has the template's shape and imports `armature-practice`'s `practice.md`, the close and the planning files are the shared ones, and the tool repositories' state lives in their own `.claude/SESSION.md` (PR #310; `armature-practice` PR #16). All seven repositories have moved (GitHub issue #2 there); Armature's in-use check, the rest of its memory removals and the issue switchover remain (item 63). **Next: this session is the in-use check (item 63).**
