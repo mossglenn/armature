@@ -6,6 +6,38 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-16, evening (the shared practice sorted against Armature's instructions; `armature-practice` PR #3)
+
+**Where things stood at the close.** **Phase 8, 2026-12-16, evening; `main` at `d0d4aa6`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (item 34); tools meanwhile, Ledger first, its demonstration still under Amos's review (item 39). The shared practice now has the pieces every repo's migration needs: Armature's instructions sorted statement by statement (`migration/armature.md` in `armature-practice`), a hub-client module, a tooling file, a CLAUDE.md template that `check-sync.sh` holds each repo to, and the session files' rules, all merged as `armature-practice` PR #3. The revised brief is on that repo's GitHub issue #2; the migration starts with Ledger, in a session started there (item 63). **Next: Amos's choice, the Ledger review (item 39) or Ledger's migration step (item 63).**
+
+### Done
+
+- **`migration/armature.md`** in `armature-practice`: every statement of Armature's `.claude/CLAUDE.md` (A1–A59), its prompts (B1–B17), other sources (C1–C15), Claude's memory (M1–M45) and the hub-client candidates (H1–H9), 136 rows, each with its kind (core, slot, hub-client, armature, tooling, memory, other repo, conflict, obsolete) and whether the practice already holds it; six findings and the decisions table "For Amos: decided 2026-12-16".
+- **`claude/modules/hub-client.md`:** the boundary, the pin (by commit with `&path:` under pnpm; `HUB_REVISION` moves with it; `docs/client-changes.md` read when it moves), tests against a real hub (the repo's own database and port, never `armature` or `armature_icicle`), the shared names. Imported after `practice.md` by CoQui, Quiver, Lint, MCP and A4L, never by Armature.
+- **`claude/tooling.md`:** the cross-repo machine facts moved out of Armature's memory (shell, editing, git, gh and Actions, auto mode's refusals, Claude Code's loading).
+- **`templates/CLAUDE.md`** with nine fixed `##` headings and the imports; **`check-sync.sh`** now checks each repo's CLAUDE.md for the headings, the practice import, and the hub-client import exactly where the repo calls a hub (Ledger reports six headings missing; Lint has no CLAUDE.md yet).
+- **`practice.md`:** decisions' rationale where a reader meets it; decisions reopened on evidence; history on `main` never rewritten, a rebase pushed with `--force-with-lease=<branch>:<sha>` on an unmerged PR's own branch; "Each repo's CLAUDE.md"; "CI"; the writing exceptions. The commit guide's opening names the future reader. README rows; `migration.md` §2 and §4.
+- **The session files' rules** (another session's work, committed at Amos's word): `practice.md`'s Sessions, `claude/update-session.md`, `claude/planning-files.md`, `migration.md` §6.
+- **PR #3** merged 2026-12-17T00:38Z by rebase (`main` at `83579e7`), nine commits. **The revised brief** posted on GitHub issue #2 (comment 7790757136); `link-skill.sh --dry-run` showed all eight checkouts linked.
+- **Claude's memory** (X2, D5): `adr-0071-checks-asap` and `if-match-write-queue-decision` deleted; the close-commit ADR line and A4L's stale item-52 line removed; `armature-practice-repo` given PR #3's files and the revised brief.
+
+### Session notes
+
+- Amos asked how every repo could work the same way without carrying what only Armature needs. The answer was three layers, a core every repo imports, opt-in modules, and named slots each repo fills under fixed headings, with Armature's own facts staying in Armature; and sorting Armature first, as classification only, before building anything.
+- The table's counts were first written by hand and wrong; a script gave the true ones. H2 and H8 were wrong too (Quiver already pins `@armature/vocabulary`); the package files corrected them.
+- Amos's docs/sessions work was found uncommitted in the practice's checkout; the sorting was built in a worktree so it was never touched, then rebased onto it once he had it committed. Its two commits were made without the messages shown first, which was said at the time.
+- The first brief on issue #2 predated the template and the modules, so a revised brief was posted as a new comment rather than an edit to the old one.
+
+### Facts from 2026-12-16, evening, worth keeping
+
+- **Claude's memory is per project folder:** a session in one repo never loads another's (`~/.claude/projects/-Users-amosglenn-Dev-<repo>/memory/`). In `armature-practice`'s README.
+- **`gh pr merge --match-head-commit` takes the full SHA only;** a short one fails with "Could not coerce value".
+- **After a rebase merge, `git branch -d` calls a branch "not fully merged";** `git cherry -v main <branch>` showing `-` on every commit confirms it is.
+
+### Decisions taken
+
+- **X1, X2, D1–D6 as recommended** (Amos, 2026-12-16): the hub-client module, the tooling file, the template checked by `check-sync.sh`, the D4 rules into `practice.md`, the memory removals, the brief's order. Recorded in `migration/armature.md`, "For Amos: decided 2026-12-16", with where each was built.
+
 ## 2026-12-16, later (PR #269 merged through a Docker Hub outage; the issue standard reviewed and the shared practice made; PRs #269 and #309, `armature-practice` PR #1)
 
 **Where things stood at the close.** **Phase 8, 2026-12-16, later; `main` at `7e3084e`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (item 34); tools meanwhile, Ledger first, its demonstration still under Amos's review (item 39). PR #269's two authorization fixes merged once Docker Hub let GitHub's runners pull again, and PR #309 brought the documents that summarize the user registry up to them. Amos's standard for GitHub issues across the seven Armature repos was reviewed, revised and given a home: `mossglenn/armature-practice` (private) holds the shared rules every repo will import, the standard, the `github-issues` skill (linked into each checkout, never personal), the templates and two scripts; `mossglenn/.github` (public) holds only a README. Moving each repo's instructions onto it is GitHub issue #2 in `armature-practice`, one session per repo, Armature last (item 63). **Next: Amos's choice, the Ledger review or the migration's first repos.**
