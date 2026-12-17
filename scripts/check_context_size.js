@@ -28,7 +28,7 @@ for (const [file, budget] of Object.entries(BUDGETS)) {
   const kb = (n) => (n / 1024).toFixed(1);
   if (size > budget) {
     failed = true;
-    console.error(`OVER  ${file}: ${kb(size)} KB against a budget of ${kb(budget)} KB. Move something out (prompts/update-session.md, step 5), do not shorten words.`);
+    console.error(`OVER  ${file}: ${kb(size)} KB against a budget of ${kb(budget)} KB. Move something out (the shared close, armature-practice/claude/update-session.md, step 5), do not shorten words.`);
   } else {
     console.log(`ok    ${file}: ${kb(size)} KB of ${kb(budget)} KB`);
   }
