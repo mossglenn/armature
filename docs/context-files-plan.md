@@ -2,6 +2,8 @@
 
 *Written 2026-10-30; Amos decided every question in §7 as recommended the same night, and step 1 was done then (the pull request that adds this file); steps 2 and 3, the CLAUDE.md pass and the budgets check in CI with PROJECT_CONTEXT's pointer pass, followed the same night. The plan is done; its rules live on in CLAUDE.md's "Documents and records", `prompts/update-session.md` and `scripts/check_context_size.js`.*
 
+> **Note (2026-12-17):** the close and the planning files are now the practice shared by the Armature repositories (`armature-practice/claude/update-session.md` and `planning-files.md`), and this repository's prompts folder holds only the commit guide's Armature part. CLAUDE.md's "Documents and records" became "Documents that follow a change" and "Sessions", which keep the three budgets and `scripts/check_context_size.js`. The tables and steps below describe the files as this plan left them.
+
 ## 1. Purpose
 
 Three files are read at the start of every session: `CLAUDE.md`, which Claude Code injects into every turn automatically, and `PROJECT_CONTEXT.md` and `SESSION.md`, which `CLAUDE.md` tells a session to read. They have grown into history books. This plan separates the state a session needs from the history it does not, gives each file one job and a size budget, and makes the session-close workflow keep them that way.
