@@ -6,6 +6,42 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-17 (Armature's instructions on the shared practice, the migration's last step; PR #310, `armature-practice` PR #16)
+
+**Where things stood at the close.** **Phase 8, 2026-12-17; `main` at `deaebc7`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (item 34); tools meanwhile, Ledger first, its demonstration still under Amos's review (item 39). Armature's instructions are on the shared practice: `.claude/CLAUDE.md` has the template's shape and imports `armature-practice`'s `practice.md`, the close and the planning files are the shared ones, and the tool repositories' state lives in their own `.claude/SESSION.md` (PR #310; `armature-practice` PR #16). All seven repositories have moved (GitHub issue #2 there); Armature's in-use check, the rest of its memory removals and the issue switchover remain (item 63). **Next: this session is the in-use check (item 63).**
+
+### Done
+
+- **`migration/armature.md`, "The switchover"** in `armature-practice`: 70 rows, P (the prompts), S (`SESSION.md`), G (GitHub and the stale lines the other steps found), N (each of the 33 memory files under `migration.md` §5); the classification's rows brought up to date; the Checked column filled by the forward check (170 rows; G6, S7, S8 wait); the backward check and what was done; D1 to D13.
+- **PR #310**, merged by rebase (`main` at `deaebc7`; CI green on the PR, nine jobs), five commits: `.claude/CLAUDE.md` in `templates/CLAUDE.md`'s shape, importing `practice.md` and not `hub-client.md` (41.1 of 42 KB); `.claude/prompts/update-session.md` and `planning-files.md` deleted for the shared ones, the commit guide cut to Armature's types, scopes and examples; the issue templates and `SECURITY.md`; the explainer's §8.8, `docs/context-files-plan.md`'s note and `docs/naming-vocabulary.md`'s pointer; items 13, 39, 51 and 52 as pointers to the tool repositories' own state, item 1 and Active Decisions given what lived only in memory; `README.md`:62, `docs/mcp-server-plan.md`'s note, `docs/a4l-bridge-plan.md`'s §16 and Node 22.
+- **`armature-practice` PR #16**, merged by rebase (`e2ef44c`), three commits: the table; `practice.md` (a session commits only in its own repo; the check before a merge; the decision rules' nuances from memory), `update-session.md` and `planning-files.md` (the merged state at the close; a fact about the Mac goes to `tooling.md`); `tooling.md` (Armature's general facts).
+- **On GitHub:** private vulnerability reporting on for `mossglenn/armature` (D9); `armature-practice` GitHub issue #5's boxes for Lint's M25a and M22a ticked, with a comment; `mossglenn/coqui` GitHub issue #152 filed (D13).
+- **After the merges:** `~/.claude.json`'s two import flags set for this checkout (backup `~/.claude.json.bak-2026-12-17-armature`; D10); `scripts/check-sync.sh armature` all `ok`; nine memory files removed with their `MEMORY.md` lines (the tool repositories' six, `claude-code-scoped-loading`, `github-actions-prequeue-stuck`, `shell-ssh-is-iterm-function`), and the `ssh` links in `digitalocean-token-keychain` and `tailnet-pc-rehearsal` repointed to `tooling.md`.
+
+### Session notes
+
+- Armature's table already existed as a classification (2026-12-16), so the switchover was added to it rather than written fresh; Armature's `CLAUDE.md` had not changed since, so its rows stood.
+- The new `CLAUDE.md` came out at 41.4 KB against the table's estimate of 36 to 38. Two passages repeated a header elsewhere (`ci.yml`'s job list, `client-changes.md`'s entry form) and became pointers: 41.1 KB as merged.
+- The backward check (a reader that had not seen the table, whole files) found no high loss, 16 low ones (nuances of the memory files, two broken pointers, "schema comments" dropped from the commit guide) and one medium contradiction: the shared close still sent a fact about the Mac to Claude's memory, which would have refilled the per-project memory `tooling.md` replaced. All fixed in the two PRs, but C, sent to CoQui (D13), and D, older than this step.
+- Amos asked for the nine removals in plain terms before deciding, then removed all nine.
+
+### Facts from 2026-12-17 worth keeping
+
+- **`CLAUDE.md` has 0.9 KB of headroom** (41.1 of 42): the next addition moves something out first (`SESSION.md`, Notes).
+- **The A4L plan's citation of §14 for "Before M0" was wrong from the start** (it was always §16), not made stale by a renumbering; the plan is corrected, this log's entry of 2026-11-30 to 12-01 is left as written.
+- **Principles are cited by number** in Armature's plans and in Quiver's and MCP's, so they keep their numbers; 3 and 8 point to `practice.md`.
+
+### Decisions taken
+
+- **D1 to D12 as recommended** (Amos, "accept all", 2026-12-17): the table's "For Amos: the switchover's decisions". Among them: the issue switchover as a second PR (D1), the commit guide kept as Armature's part (D2), the principles by number with 9 added (D3), the shared gaps into `armature-practice` (D7), vulnerability reporting on (D9).
+- **D13:** Armature's needs of CoQui go through an issue there, not untracked notes in its `docs/`; `mossglenn/coqui` GitHub issue #152 (Amos, 2026-12-17).
+- **The nine "now" memory removals** (Amos, 2026-12-17); the rest wait for the in-use check (`migration.md` §5).
+
+### Moved from SESSION.md
+
+- Item 63's text before this session: the practice made 2026-12-16 and sorted that evening (`armature-practice` PR #3; this log's two entries of 2026-12-16), the skill linked into all eight checkouts, the migration's order, and Armature's turn bringing the switchover.
+- From Notes: "Then Amos chooses: the Ledger review, or Ledger's migration step" (the step is done); "A reply from the A4L team comes first when it arrives (item 52, M0)", now in `armature-a4l`'s `SESSION.md` (its table's X2).
+
 ## 2026-12-16, evening (the shared practice sorted against Armature's instructions; `armature-practice` PR #3)
 
 **Where things stood at the close.** **Phase 8, 2026-12-16, evening; `main` at `d0d4aa6`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (item 34); tools meanwhile, Ledger first, its demonstration still under Amos's review (item 39). The shared practice now has the pieces every repo's migration needs: Armature's instructions sorted statement by statement (`migration/armature.md` in `armature-practice`), a hub-client module, a tooling file, a CLAUDE.md template that `check-sync.sh` holds each repo to, and the session files' rules, all merged as `armature-practice` PR #3. The revised brief is on that repo's GitHub issue #2; the migration starts with Ledger, in a session started there (item 63). **Next: Amos's choice, the Ledger review (item 39) or Ledger's migration step (item 63).**
