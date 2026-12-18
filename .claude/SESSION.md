@@ -85,6 +85,8 @@ Numbered items keep their numbers, since documents cite them. A done item keeps 
 
 ## Active Decisions
 
+- **Whether a multi-repo task folder is adopted → `armature-practice` GitHub issue #34, waiting for Amos.** HISTORY.md (2026-12-18, Decisions taken) says not adopted and `tooling.md` says undecided, while every session since has run in one and Orca now opens this project that way; item 66's four faults all came from that layout. Adopting it changes `practice.md` § Branches, item 2; declining it means configuring Orca otherwise, and the setup keeps its task-folder handling either way
+
 In flight, or rules of working not yet in CLAUDE.md. A decision taken moves to its ADR, or to `HISTORY.md` with its pull request. The summaries of settled decisions that used to live here are in `HISTORY.md`'s appendix.
 
 - `docs/development-plan.md` is the roadmap; SESSION.md tracks state against it
@@ -110,7 +112,7 @@ None. **Watch:** a 0.1.5 app cannot merge into `main` on an instance at revision
 
 The conventions every session applies are the shared practice's Writing section and CLAUDE.md's "Documents that follow a change" (which documents follow a change, `client-changes.md` as the revision list); `CLIENT_REVISION` is 2026-12-16 on `main`.
 
-**First:** `~/Dev/armature` is seven commits behind `main`, so pull it before running anything there — `scripts/worktree-setup.sh` is among them. The workspaces this session made are tidied: `setup-e2e` and its database are gone, `workspace-test` is reset onto `main`, and `oyster` went with Orca's own cleanup. **Then Amos chooses where effort goes:** the planning step for GitHub issue #329 is ready and needs no release (item 65; read `docs/graph-view-plan.md` §15 whole first, since it settles ten decisions a plan must not reopen); the other seven repos' Orca setup is `armature-practice` GitHub issue #31, CoQui first; here, #277 (the 12.0.7 merge check) is the one bug; CoQui had 19 ready issues and seven of his questions on 2026-12-18, the heaviest queue of the eight repos. Both machines run the 0.2.2 release on `desktop-channel`, so the next release reaches them through the updater, unless a rehearsal build is installed again.
+**First:** GitHub PR #339 is open, a one-line correction to `orca.yaml`'s header that a review of this session's own work found; merge or close it. Both checkouts are current, the workspaces are tidied — `setup-e2e` and its database gone, `workspace-test` reset onto `main` — and nothing else is owed before the next piece of work. **Then Amos chooses where effort goes:** the planning step for GitHub issue #329 is ready and needs no release (item 65; read `docs/graph-view-plan.md` §15 whole first, since it settles ten decisions a plan must not reopen); the other seven repos' Orca setup is `armature-practice` GitHub issue #31, CoQui first; here, #277 (the 12.0.7 merge check) is the one bug; CoQui had 19 ready issues and seven of his questions on 2026-12-18, the heaviest queue of the eight repos. Both machines run the 0.2.2 release on `desktop-channel`, so the next release reaches them through the updater, unless a rehearsal build is installed again.
 
 **Also waiting on Amos:** the rehearsal's leftovers, harmless (the drafter and an Open merge request on `armature_oidc`); starting Armature on the PC from the Start menu if not yet done; the Tauri report, low priority (item 60).
 
