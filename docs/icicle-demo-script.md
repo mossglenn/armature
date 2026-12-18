@@ -15,33 +15,7 @@ Three commands, from the repository root: `npm run demo:reset` seeds the demo's 
 1. **Docker Desktop**, installed and running.
 2. **The store**: `cd docker && docker compose up -d`, which starts TerminusDB on `localhost:6363` and nothing else. `docker compose ps` should show `terminusdb` running.
 3. **Dependencies**: `npm install` at the repository root, and `npm install` in `scripts/`.
-4. **The MCP server**, beside this repository:
-
-   ```sh
-   cd ~/Dev && git clone https://github.com/mossglenn/armature-mcp.git && cd armature-mcp
-   corepack enable          # gives pnpm, once per machine
-   pnpm install && pnpm run build   # → dist/armature-mcp.mjs
-   ```
-
-   After a `git pull` there, run `pnpm install && pnpm run build` again.
-5. **Attach it to Claude Desktop.** Settings → Developer → Edit Config opens `claude_desktop_config.json`. Add the server, with two absolute paths: Node's, from `which node` (Claude Desktop does not read your shell's `PATH`, so a bare `node` may not be found, or may be an older one), and the built server's:
-
-   ```json
-   {
-     "mcpServers": {
-       "armature": {
-         "command": "/absolute/path/from/which/node",
-         "args": ["/Users/<you>/Dev/armature-mcp/dist/armature-mcp.mjs"],
-         "env": {
-           "ARMATURE_HUB_URL": "http://localhost:3100",
-           "ARMATURE_USER": "demo-designer@example.edu",
-           "ARMATURE_AGENT": "agent:armature-mcp",
-           "ARMATURE_WRITES": "on"
-         }
-       }
-     }
-   }
-   ```
+4. **The MCP server and Claude Desktop.** Follow [the server's README](https://github.com/mossglenn/armature-mcp#readme): it sets the server up for Claude Desktop, including the hub address, `ARMATURE_USER` as `demo-designer@example.edu`, and, for beat 4, `ARMATURE_AGENT` as `agent:armature-mcp` with `ARMATURE_WRITES` on.
 
    The assistant reads as the demo's designer and writes as the seed's agent, *Design assistant (AI)*, acting for them; nothing needs registering. Quit and reopen Claude Desktop. In a new conversation, the tools menu lists `armature` with 20 tools, `propose_finding` among them.
 

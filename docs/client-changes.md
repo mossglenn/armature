@@ -2,8 +2,9 @@
 
 What changed in the Armature API (application programming interface) and schema that a client
 tool must know about, newest first. Each entry says what changed, what a client does differently,
-and where the detail lives. Entries are tool-neutral; where CoQui, the first plugin, has to map
-something at its boundary, a **CoQui** note says how.
+and where the detail lives. Entries are tool-neutral; how a particular tool maps a change is that
+tool's own business, in its own repository. Entries before 2026-12-17 carry a **CoQui** note, kept
+as written.
 
 This file starts where CoQui's handoff stops: [`armature-asks-from-Coqui.md`](armature-asks-from-Coqui.md)
 records what CoQui asked for on 2026-10-05, reading the repository at commit `3f00f40`. A client
