@@ -675,7 +675,9 @@ for; a reading of the revisit columns that differs from decision 4; and their an
 record puts to them as questions: whether column E is written when deciding, at the revisit, or both;
 whether the yes or no in column F matters apart from its sentence; what a team writes in column D;
 whether a team marks a replaced decision; who revisits a decision, and for what reasons; a reason to
-keep a decision's influences as codes after all (decision 7). Their answers go in a dated note here.
+keep a decision's influences as codes after all (decision 7). Their answers are kept in Ledger's own
+repository, which is private; a dated note here says what the record changed because of them, without
+quoting them.
 
 ### Before acceptance
 
