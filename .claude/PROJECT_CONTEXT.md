@@ -108,13 +108,13 @@ This demonstrates Armature as pre-delivery design-time intelligence.
 
 ## Reference Clients
 
-CoQui was the only real client when this table was written (since then: the viewer, which reads; Quiver, `mossglenn/quiver`, built 2026-10-26 to 28 and paused 2026-10-30 as the workspace hub's first real test; the MCP server and the Storyline bridge, planned in `docs/`), and a hub shaped to fit one client is a backend, not infrastructure. To keep the hub generic, every ask is tested against the tools below (the two-client test, CLAUDE.md Development Principle 6): a capability enters the hub only when at least two of these clients would need it, and only in the generic form they share. The table is a checklist, not a commitment to build anything. `docs/development-plan.md` §2 applies it to each of CoQui's asks; the table below is copied from there, which is the authoritative version. `docs/demo-coverage.md` maps every built, planned and proposed client.
+CoQui was the only real client when this table was written (since then: the viewer, which reads; tools in their own repositories, Quiver (`mossglenn/quiver`, a client of the desktop app's hub), Lint (`mossglenn/armature-lint`, which posts check runs), the MCP server (`mossglenn/armature-mcp`), Ledger (`mossglenn/armature-ledger`) and the A4L bridge (`mossglenn/armature-a4l`); and the Storyline bridge, planned in `docs/`), and a hub shaped to fit one client is a backend, not infrastructure. To keep the hub generic, every ask is tested against the tools below (the two-client test, CLAUDE.md Development Principle 6): a capability enters the hub only when at least two of these clients would need it, and only in the generic form they share. The table is a checklist, not a commitment to build anything. `docs/development-plan.md` §2 applies it to each of CoQui's asks; the table below is copied from there, which is the authoritative version. `docs/demo-coverage.md` maps every built, planned and proposed client.
 
 | Reference client | What it does | What it needs from the hub |
 |---|---|---|
 | **CoQui** (real) | SME review of assessment items in rounds | Read by id at a commit; branch per round; replace-by-id writes; findings; attestations on item parts; users; history |
 | **Objective and curriculum mapper** | Author objectives, prerequisites, module declarations; link to CASE competencies | Transitive prerequisite queries; objective history and impact analysis; external competency references; ModuleObjective writes; coverage reads |
-| **Needs-analysis intake** | Record evidence, needs, priorities; the LEED-tracker decision log as a graph (its decision half proposed as Ledger, `docs/ledger-plan.md`, rewritten 2026-12-15) | Evidence and need writes; NeedEvidenceLink confidence; DesignNote, and DesignDecision in a DecisionLog (ADR-0093, proposed); provenance trace from objective back to evidence |
+| **Needs-analysis intake** | Record evidence, needs, priorities; the LEED-tracker decision log as a graph (its decision half is Ledger, `mossglenn/armature-ledger`) | Evidence and need writes; NeedEvidenceLink confidence; DesignNote, and DesignDecision in a DecisionLog (ADR-0093, proposed); provenance trace from objective back to evidence |
 | **Activity and strategy designer** | Plan activities and lessons per module; see strategy coverage | Sequenced module content (ADR-0005); "which objectives have no Practice activity" queries; Lesson flatness enforced |
 | **Outcomes importer** | Pull results from an LMS, DataShop, Torus or A4L; close the loop (Narrative 1) | LearningDataset and LearningMetric writes; item statistics as metrics about the item (ADR-0058); xAPI and QTI references; bulk atomic writes |
 | **Research exporter** | Produce comparable, anonymized design-data corpora across courses | Schema slices; JSON-LD export at a commit; export profiles with pseudonymization (ADR-0021); schema self-description; attachments resolvable or deliberately excluded per profile |
@@ -139,7 +139,7 @@ CoQui is the first plugin built on Armature. It is an assessment-item tool that 
 
 **CoQui is a separate repository.** It is not part of this repo. The boundary: anything that is Armature graph infrastructure lives here. Anything that is CoQui's authoring UX, workflow, or SME collaboration features lives in the CoQui repo.
 
-CoQui will be built fresh against the Armature API — not retrofitted from a previous table-based design.
+CoQui was built fresh against the Armature API, not retrofitted from its earlier table-based design.
 
 ---
 

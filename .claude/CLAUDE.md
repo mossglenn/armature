@@ -105,8 +105,8 @@ A pull request that changes how an instance runs (`docker/docker-compose.yml`, e
 
 ## Documents that follow a change
 
-- **A change to a route, the schema, a decision or what runs where** updates, in the same pull request, the human-facing documents that describe it: `README.md`, `docs/api.md` (the reference), `docs/schema-guide.md` (the guide), `docs/how-armature-works.md` (the explainer), `docs/deployment.md`, `docs/research-path.md`, `docs/demo-coverage.md` and the plans. `docs/demo-coverage.md` is the working map of the demonstration tools: when a tool changes status or the hub gains a capability, its cells change and its verdicts are recounted from them (only ● counts).
-- **`docs/client-changes.md` is also the revision list.** Every change a client would act on gets a dated, tool-neutral entry with a CoQui note; a dated entry is a revision `REVISIONS` in `version.ts` must name (a test fails otherwise), and `CLIENT_REVISION` follows. A read added on a day that already has a revision rides it (its capability tells a client whether a hub has it); a header the contract already promised is a fix, not a revision.
+- **A change to a route, the schema, a decision or what runs where** updates, in the same pull request, the human-facing documents that describe it: `README.md`, `docs/api.md` (the reference), `docs/schema-guide.md` (the guide), `docs/how-armature-works.md` (the explainer), `docs/deployment.md`, `docs/research-path.md`, `docs/demo-coverage.md` and the plans. `docs/demo-coverage.md` maps which tool exercises which of the hub's capabilities: a new capability changes its rows; no tool's progress is kept there.
+- **`docs/client-changes.md` is also the revision list.** Every change a client would act on gets a dated, tool-neutral entry; a dated entry is a revision `REVISIONS` in `version.ts` must name (a test fails otherwise), and `CLIENT_REVISION` follows. A read added on a day that already has a revision rides it (its capability tells a client whether a hub has it); a header the contract already promised is a fix, not a revision.
 - **An ADR** has status links both ways (its "In brief" is under Adding an ADR). Once accepted it changes only by dated notes, and a consistency fix goes in before its Status changes; a review's finding on an accepted ADR becomes a dated note.
 - **The kept records:** the position paper (`docs/positionpaper/`) is never edited; `docs/research/` and the kept handoffs and reviews get dated status banners.
 - **The explainer** is for learning scientists: third person ("the project"), `[Brevity candidate]` and `[Interpretive framing]` markers, † for a reference cited nowhere else in the repository. It describes the AI-assisted development openly, as a methods note (its §8.8).
@@ -120,6 +120,7 @@ A pull request that changes how an instance runs (`docker/docker-compose.yml`, e
 ## What not to do
 
 - **Don't** write directly to TerminusDB; everything goes through the API
+- **Don't** keep another repo's plans, status or work here: a tool with its own repo gets a line on what it is and how it uses the hub, and a link; its work goes to that repo or its GitHub issues. Plans for tools with no repo stay here
 - **Don't** add owned subdocuments for relationships: every relationship between documents is a reference (ADR-0002). The embedded exceptions are an item's parts, addressed by `fragmentId`, never by nested store ids, and `ExternalRef` and `Attachment`, which have no identity
 - **Don't** put UI logic, import or export formats, or plugin-specific code in this repository
 - **Don't** change `schema.json` without an ADR, or edit `packages/types/src/` by hand
