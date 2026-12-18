@@ -6,6 +6,46 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-17, evening (Armature stops tracking the other repos; PR #312, `armature-practice` PRs #19 and #21)
+
+**Where things stood at the close.** **Phase 8, 2026-12-17, evening; `main` at `6234d89`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (`rc9` out 2026-12-15, no final; GitHub issues #270 to #275); tools meanwhile, Ledger first. Armature now holds information about itself only (PR #312; `CLAUDE.md`, What not to do; `practice.md` § Writing): other repos' status and plans left its documents, and the Ledger, Lint and A4L plans become stubs once each repository takes its design in (armature-ledger GitHub issue #3, armature-lint #10, armature-a4l #6; here GitHub issue #313). **Next: Amos's choice.**
+
+### Done
+
+- `armature-practice` PR #19 merged (four `tooling.md` facts from the session before).
+- `SESSION.md` cleared of four passages belonging to other repos: the `m1/demonstration` pull request, the steps of the Ledger review and Ledger's M1 and M2 status (all three already in Ledger's own `.claude/SESSION.md`), and whether `/code-review` becomes standing (`armature-practice` GitHub issue #20, filed). Also: Active Decisions' stale "the Droplet waits only on CoQui's container image" now points to CoQui GitHub issue #136, and item 61 no longer names the two outside readers.
+- **PR #312**, four commits: `demo-coverage.md` maps the hub's capabilities without any tool's build status (65 to 48 KB; one verdict column over every tool's marks, matching the old "All" column on every row); other repos' status, pins, pull requests and plans cut from the development plan (§7 and the "CoQui receives" lines gone, §2 rows to the relationship), the README, the explainer (which called the MCP server and Lint unbuilt), the desktop and workspace hub plans, the vocabulary, the MCP pointer, the ICICLE demo script and the deployment guide; `client-changes.md` entries no longer carry a CoQui note (past ones kept); ADR-0093's readers' answers to be kept in Ledger's private repository; `CLAUDE.md`'s new rule under What not to do, its two tracking rules removed, `PROJECT_CONTEXT.md` corrected. All nine CI checks passed before the merge.
+- **`armature-practice` PR #21:** "A repo's documents describe that repo", in `practice.md` § Writing.
+- **Fifteen issues:** armature-ledger #3 (take the plan in); armature-lint #10 (take §12 and §13 in) and #11 (decisions as commentary, waiting on ADR-0093); armature-a4l #6 (take the design in); armature-mcp #9 (stop writing status into Armature) and #10 (`propose_decision`, waiting); quiver #34 (point `asks.md` at Armature's issues, take in the text2qti reasons); here #313 (the three plans to stubs, blocked by ledger #3, lint #10, a4l #6), #314 (build ADR-0093), #315 (`ExternalSystem` values), #316 (an IRI for an outside record), #317 (`@armature/rules`), #318 (the authoring slice), #319 (refuse a write to a workspace linked elsewhere), #320 (a check-reporting helper).
+
+### Session notes
+
+- Amos asked whether the `m1/demonstration` pull request was Ledger's, then why the start had offered it as work here. Claude had relayed a SESSION.md line without asking which repository it belonged to. That led to the rule: Armature, once the central tracker, now holds information about itself, plus what each other repository is and plans for tools with no repository yet.
+- The audit ran as the practice's documents review: six readers over disjoint groups of files against one brief, each comparing a passage with what the sibling repository holds; Claude spot-checked about ten claims (all held but one count: 56 CoQui notes, not 17). The finding that shaped it: Ledger, Lint and A4L each keep their design in Armature, and their `CLAUDE.md` files tell their sessions to write status back, so for them it is a move in two halves, not a deletion.
+- Fifteen decisions went on a decision page ([the page](https://claude.ai/artifact/GD4UVn1LXrq7k6HD3iXiTY)); Amos accepted every recommendation in chat, so its database holds no picks. On card 4 he asked whether the hub checks were Lint's development tooling and a toolkit candidate: they are hub routes Lint uses at runtime, the client half is already `@armature/client` (Lint calls `checks.*`, Quiver `events.since`), the gates must stay in the hub, and the layer Lint built above the calls is a candidate helper once a second tool posts check runs (#320).
+- The edits were made by three agents (the coverage map, the development plan, the README and explainer group) and by Claude (the rest), every diff reviewed but the coverage map's, which was spot-checked.
+
+### Facts from 2026-12-17, evening, worth keeping
+
+- PR #312's merge state read `UNSTABLE` while three checks were still running; it meant pending, not failing. A branch that touches `docs/client-changes.md` runs the full contract suite, since a test reads it (CLAUDE.md § CI).
+- The `addBlockedBy` mutation links issues across repositories (armature #313 to three sibling issues).
+- Ledger's `docs/plan.md` exists only on its unmerged `m1/demonstration` branch, so armature-ledger #3 needs that branch merged, or the file on `main`, before the plan can move.
+- Two stale citations left as they are, not worth issues: ADR-0070 cites `demo-coverage.md`'s old heading "Lint (proposed)" (broken before this session; the ADR is a record), and `demo-coverage.md`'s graph-native section points to SESSION.md item 4, which still leads to GitHub issue #301.
+- The text2qti passage in the development plan's §8 stays until quiver #34 brings its reasons into Quiver's plan.
+
+### Decisions taken
+
+- **Armature holds information about itself only** (Amos): `.claude/CLAUDE.md`, What not to do (PR #312); for every repository, `practice.md` § Writing (`armature-practice` PR #21).
+- **The fifteen cards, each as recommended:** the order (sibling issues, then Armature's trims, then each plan's stub after its repository's pull request); Ledger's and A4L's designs move to their repositories with the hub asks kept here; the Lint plan splits (the hub's checks design stays, §12 and §13 move); the coverage map keeps capabilities without status; the CoQui-note rule goes, past notes stay; the hub asks become issues; the records stay as written, ADR-0093's answers kept private; the rule written here and in the practice; the six trims. Homes: PR #312, the issues above, #313.
+
+### Moved from SESSION.md
+
+- Notes for Next Session's "whether to open the pull request for `m1/demonstration`" and "whether `/code-review` becomes standing" (to Ledger's own state and `armature-practice` GitHub issue #20); the Ledger review's steps in First (Ledger's own First holds them); item 39's M1 status and its sentence on M2 settling §3.2 (Ledger's state and `docs/ledger-plan.md` §3.2, §13).
+- Items 1, 7, 12, 13, 39, 51, 52 and 61 shrunk to their issues and the other repositories (items 1's CoQui steps to CoQui GitHub issues #136 and #137; item 12's held asks to #317 to #319; item 61's owed work to #314's checklist).
+- The First note's check of `armature-practice` PR #19 (merged).
+
+---
+
 ## 2026-12-17, later (the in-use check, the memory removals and the issue switchover; PR #311, `armature-practice` PRs #12, #17 to #19)
 
 **Where things stood at the close.** **Phase 8, 2026-12-17, later; `main` at `373061b`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (GitHub issues #270 to #275); tools meanwhile, Ledger first, its demonstration still under Amos's review (item 39). The move onto the shared practice is complete (item 63): the in-use check passed, the memory it made redundant is removed, and each item and §6 question with a GitHub issue points to it, its trigger in the issue. `armature-practice` may now be changed from any repo's session through a worktree and a pull request (its `practice.md` § Branches 2). **Next: Amos's choice; the Ledger review (item 39) is the one waiting on him.**
