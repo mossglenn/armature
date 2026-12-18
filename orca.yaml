@@ -31,7 +31,11 @@ scripts:
 # instead of running the command somewhere else.
 defaultTabs:
   - title: agent
+  # Detached on purpose. Compose derives its project name from the compose file's directory, so
+  # every worktree resolves to the same project and the same container: one store, one database
+  # per worktree inside it. In the foreground, closing this tab or the workspace would stop that
+  # container for the primary checkout and every other worktree too.
   - title: store
-    command: cd "${ORCA_WORKTREE_PATH:?Orca set no ORCA_WORKTREE_PATH for this tab}" && docker compose -f docker/docker-compose.yml up
+    command: cd "${ORCA_WORKTREE_PATH:?Orca set no ORCA_WORKTREE_PATH for this tab}" && docker compose -f docker/docker-compose.yml up -d
   - title: tests
     command: cd "${ORCA_WORKTREE_PATH:?Orca set no ORCA_WORKTREE_PATH for this tab}/app"
