@@ -206,11 +206,11 @@ docs/
   mcp-server-plan.md          A pointer: the MCP server's plan moved to its repository, mossglenn/armature-mcp, on 2026-11-21
   storyline-bridge-plan.md    The Storyline bridge (draft 2026-10-27): a client that records each Storyline build in the graph by hash and brings results back as metrics
   datashop-bridge-plan.md     The DataShop bridge (draft 2026-11-09): a client that sends the alignment at a commit to DataShop as a knowledge-component model and brings the evidence back as metrics and findings
-  ledger-plan.md              Ledger, a stub since 2026-12-18: a decision tracker after the LEED tracker, and its asks of the hub (§11); its plan is in its own repository, mossglenn/armature-ledger
+  ledger-plan.md              Ledger, a stub since 2026-12-17: a decision tracker after the LEED tracker, and its asks of the hub (§11); its plan is in its own repository, mossglenn/armature-ledger
   knowledge-components-plan.md  Knowledge components and alignment models (draft 2026-11-11, nothing decided): the staged tests, studies and decisions toward a designer's knowledge-component model as design data
   lint-plan.md                Checks and the Lint plugin (draft 2026-11-12, its decisions taken the same day): the hub's event feed, check runs and required checks (ADR-0070), and Lint as a remote service and a local runner; Lint itself, its shape and its rules are in `mossglenn/armature-lint`
   crosswalk-plan.md           Crosswalk (draft 2026-11-12, nothing decided): a client that maps objectives to a standards framework as TargetAlignment records (ADR-0071, proposed), with SME affirmation and evidence per standard
-  a4l-bridge-plan.md          The A4L bridge, a stub since 2026-12-18: a client that joins the design to A4L (the Architecture for AI-Augmented Learning), and its asks of the hub (§14); its design is in mossglenn/armature-a4l
+  a4l-bridge-plan.md          The A4L bridge, a stub since 2026-12-17: a client that joins the design to A4L (the Architecture for AI-Augmented Learning), and its asks of the hub (§14); its design is in mossglenn/armature-a4l
   browser-repair-plan.md      Repair and administration in the browser (accepted 2026-12-12, ending a registration built): what an administrator still needs a server shell for, and what it would take to change that (ADR-0062)
   demo-api.md                 The retired demo-era API (historical)
   positionpaper/              The position paper (March 2026)
