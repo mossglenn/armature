@@ -6,18 +6,32 @@
 # agents and the setup script below; scripts/worktree-setup.sh refuses to run without it.
 #
 # The setup work itself lives in scripts/worktree-setup.sh so that it can be reviewed and
-# self-tested (`bash scripts/worktree-setup.sh --self-test`) like any other script here.
+# self-tested (`bash scripts/worktree-setup.sh --self-test`) like any other script here. It names
+# the worktree's database and ports after the Orca workspace's own directory, which in a task
+# folder is the folder, not the member checkout, and refuses a name that is the repository's own.
+#
+# Nothing here reaches a worktree until Orca is set to take it: Project Settings -> Worktree hooks
+# shows which source is in force, and this file's is used only once "orca.yaml scripts" is
+# Approved there and no local setup script stands in its place. A local one wins silently, and on
+# 2026-12-18 one auto-detected at import (`pnpm install`) took the first workspace, which is how
+# this file went unused in its own end-to-end run; that panel is where to look first.
 
 # The worktree has no dependencies, no store database and no settings until setup finishes,
 # so an agent that started first would reason about a half-built tree.
 setupAgentStartupPolicy: wait-for-setup
 
+# Anchored like the tabs below, and for the same reason: setup runs with the task folder as its
+# working directory, a level above this repository's checkout, so a relative path misses.
 scripts:
-  setup: bash scripts/worktree-setup.sh
+  setup: bash "${ORCA_WORKTREE_PATH:?Orca set no ORCA_WORKTREE_PATH for setup}/scripts/worktree-setup.sh"
 
+# Each command is anchored to the checkout rather than to the directory the tab opens in: a task
+# folder — several repositories opened as one workspace — opens its tabs at the folder's root, and
+# `docker/` and `app/` are a directory below that. ${VAR:?...} so that a tab says what is missing
+# instead of running the command somewhere else.
 defaultTabs:
   - title: agent
   - title: store
-    command: docker compose -f docker/docker-compose.yml up
+    command: cd "${ORCA_WORKTREE_PATH:?Orca set no ORCA_WORKTREE_PATH for this tab}" && docker compose -f docker/docker-compose.yml up
   - title: tests
-    command: cd app
+    command: cd "${ORCA_WORKTREE_PATH:?Orca set no ORCA_WORKTREE_PATH for this tab}/app"

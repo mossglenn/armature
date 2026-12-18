@@ -8,11 +8,16 @@
 #
 # Usage:
 #   bash scripts/worktree-setup.sh              # prepare the worktree named by the environment
-#   bash scripts/worktree-setup.sh --self-test  # check the guard alone; touches nothing
+#   bash scripts/worktree-setup.sh --self-test  # check the guard and the naming; reaches no
+#                                               # store and no worktree, and the directories it
+#                                               # makes are under mktemp and removed
 #
 # Environment variables:
 #   ORCA_WORKTREE_PATH  - the new worktree (Orca sets it; defaults to this file's repository)
-#   ORCA_WORKSPACE_NAME - the worktree's directory basename, which names its database and ports
+#   ORCA_ROOT_PATH      - the primary checkout (Orca sets it; defaults to git's common directory).
+#                         Its name is the one name a workspace may not take; see "The worktree's
+#                         name". ORCA_WORKSPACE_NAME is deliberately not read: it is the member
+#                         repository's name in a task folder, the same in every such workspace
 #   TERMINUS_URL        - the store (default: http://localhost:6363)
 #   TERMINUS_USER       - the store's user (default: admin)
 #   TERMINUS_PASS       - REQUIRED, and never written to disk: it comes from Orca's Local Vault,
@@ -48,18 +53,59 @@ is_worktree_database() {
   esac
 }
 
+# ---------------------------------------------------------------------------
+# The worktree's name
+# ---------------------------------------------------------------------------
+# Which directory is the Orca workspace. Orca sets ORCA_WORKSPACE_NAME to the basename of the
+# checkout it starts in. In a task folder — several repositories opened as one workspace — that
+# checkout is the member repository's own directory, so the name is "armature" in every task
+# folder of this repository, and a name shared between workspaces would put them on one database
+# and one pair of ports. The workspace there is the task folder above the checkout, which Orca
+# marks with .orca-task-folder.json. ORCA_WORKSPACE_NAME is therefore not read at all.
+orca_workspace_dir() {
+  local worktree=${1-} parent
+  parent=$(dirname "$worktree")
+  if [ -f "$parent/.orca-task-folder.json" ]; then
+    printf '%s\n' "$parent"
+  else
+    printf '%s\n' "$worktree"
+  fi
+}
+
+# The workspace directory's basename, with everything a database name will not take replaced.
+# Refused when nothing is left, and when it is the name the repository's own directory gives:
+# that is what a task folder collapses to, and it cannot tell two workspaces apart.
+workspace_name() {
+  local dir=${1-} repo=${2-} name repo_name
+  name=$(basename "$dir" | tr -c 'A-Za-z0-9' '_' | sed 's/^_*//; s/_*$//')
+  [ -n "$name" ] || return 1
+  repo_name=$(basename "$repo" | tr -c 'A-Za-z0-9' '_' | sed 's/^_*//; s/_*$//')
+  [ "$name" != "$repo_name" ] || return 1
+  printf '%s\n' "$name"
+}
+
+self_test_fails=0
+
+# Compare one result against what it should be, and count the misses.
+check() {
+  local label=$1 got=$2 expected=$3
+  if [ "$got" = "$expected" ]; then
+    printf '  ok    %-26s %s\n' "$label" "$got"
+  else
+    printf '  FAIL  %-26s %s, expected %s\n' "$label" "$got" "$expected"
+    self_test_fails=$((self_test_fails + 1))
+  fi
+}
+
 self_test() {
-  local fails=0 label db expected got
-  echo "worktree-setup.sh --self-test: only armature_wt_<name> may be recreated"
+  local db expected got dir repo tmp
+  echo "worktree-setup.sh --self-test"
+
+  echo "  the guard: only armature_wt_<name> may be recreated"
   while IFS='|' read -r db expected; do
     [ -n "$db$expected" ] || continue
     if is_worktree_database "$db"; then got=allow; else got=refuse; fi
-    if [ "$got" = "$expected" ]; then
-      printf '  ok    %-24s %s\n' "${db:-<empty>}" "$got"
-    else
-      printf '  FAIL  %-24s %s, expected %s\n' "${db:-<empty>}" "$got" "$expected"
-      fails=$((fails + 1))
-    fi
+    check "${db:-<empty>}" "$got" "$expected"
   done <<'CASES'
 |refuse
 armature|refuse
@@ -76,8 +122,43 @@ armature_wt_|refuse
 armature_wt_oyster|allow
 armature_wt_graph_systems|allow
 CASES
-  if [ "$fails" -ne 0 ]; then
-    echo "FAIL  $fails case(s) wrong"
+
+  # One name per Orca workspace. The name the repository's own directory would give is
+  # refused: it is what every task-folder workspace of this repository collapses to, so
+  # taking it would put two workspaces on one database and one pair of ports.
+  echo "  the name: one per workspace, never the repository's own"
+  while IFS='|' read -r dir repo expected; do
+    [ -n "$dir$repo$expected" ] || continue
+    got=$(workspace_name "$dir" "$repo" 2>/dev/null) || got=refuse
+    check "${dir:-<empty>}" "$got" "$expected"
+  done <<'NAMES'
+/Users/me/orca/workspaces/armature/workspace-test|/Users/me/Dev/armature|workspace_test
+/Users/me/orca/workspaces/armature/oyster|/Users/me/Dev/armature|oyster
+/Users/me/orca/workspaces/armature/graph systems|/Users/me/Dev/armature|graph_systems
+/Users/me/orca/workspaces/armature/armature|/Users/me/Dev/armature|refuse
+/Users/me/Dev/armature|/Users/me/Dev/armature|refuse
+/|/Users/me/Dev/armature|refuse
+|/Users/me/Dev/armature|refuse
+NAMES
+
+  # Which directory is the workspace. Orca sets ORCA_WORKSPACE_NAME to the basename of the
+  # checkout, which in a task folder is the member repository's own name, the same for every
+  # such workspace; the workspace is the task folder holding it. Checked against real
+  # directories, since the answer turns on a marker file. They are made under mktemp and
+  # removed; nothing outside that temporary directory is touched.
+  echo "  the workspace directory: a task folder's root, not the member checkout"
+  tmp=$(mktemp -d)
+  mkdir -p "$tmp/workspace-test/armature" "$tmp/oyster"
+  printf '{}\n' > "$tmp/workspace-test/.orca-task-folder.json"
+  check "a task folder member" "$(orca_workspace_dir "$tmp/workspace-test/armature")" "$tmp/workspace-test"
+  check "a plain worktree" "$(orca_workspace_dir "$tmp/oyster")" "$tmp/oyster"
+  check "the name it yields" \
+    "$(workspace_name "$(orca_workspace_dir "$tmp/workspace-test/armature")" /Users/me/Dev/armature)" \
+    workspace_test
+  rm -rf "$tmp"
+
+  if [ "$self_test_fails" -ne 0 ]; then
+    echo "FAIL  $self_test_fails case(s) wrong"
     exit 1
   fi
   echo "PASS  every case"
@@ -92,7 +173,18 @@ fi
 # Prepare the worktree
 # ---------------------------------------------------------------------------
 worktree="${ORCA_WORKTREE_PATH:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-name="${ORCA_WORKSPACE_NAME:-$(basename "$worktree")}"
+
+# The repository this worktree is of, whose name a workspace's may not be. Orca sets
+# ORCA_ROOT_PATH to the primary checkout; git's common directory gives the same answer when the
+# worktree was made by hand, outside Orca.
+repo_root="${ORCA_ROOT_PATH:-$(cd "$(git -C "$worktree" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)}"
+
+if ! name=$(workspace_name "$(orca_workspace_dir "$worktree")" "$repo_root"); then
+  echo "refusing to prepare $worktree: it gives no name of its own to a database and ports," >&2
+  echo "only \"$(basename "$repo_root")\", which every workspace of this repository would share." >&2
+  echo "Rename the workspace, or open it outside a task folder." >&2
+  exit 1
+fi
 
 : "${TERMINUS_PASS:?TERMINUS_PASS did not resolve. Declare it in Orca: Project Settings -> Secrets, bound to the Local Vault, then press Check.}"
 
@@ -109,7 +201,7 @@ npm ci
 # The database is named for the worktree; the ports are derived from the same name, so they are
 # stable across rebuilds and need no shared allocator. Orca does not reserve ports per worktree
 # (orca.dev/docs/model/orca-yaml), and `orca ports` reports what is actually listening.
-database="armature_wt_$(printf '%s' "$name" | tr -c 'A-Za-z0-9' '_')"
+database="armature_wt_$name"
 slot=$((($(printf '%s' "$name" | cksum | cut -d' ' -f1) % 40) + 1))
 hub=$((3100 + slot * 10))
 viewer=$((3000 + slot * 10))
