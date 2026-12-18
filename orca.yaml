@@ -25,10 +25,12 @@ setupAgentStartupPolicy: wait-for-setup
 scripts:
   setup: bash "${ORCA_WORKTREE_PATH:?Orca set no ORCA_WORKTREE_PATH for setup}/scripts/worktree-setup.sh"
 
-# Each command is anchored to the checkout rather than to the directory the tab opens in: a task
+# Each command finds the checkout rather than trusting the directory the tab opens in: a task
 # folder — several repositories opened as one workspace — opens its tabs at the folder's root, and
-# `docker/` and `app/` are a directory below that. ${VAR:?...} so that a tab says what is missing
-# instead of running the command somewhere else.
+# `docker/` and `app/` are a directory below that. A tab gets none of Orca's path variables,
+# ORCA_WORKTREE_PATH included (they reach the setup script only), so the test is the same marker
+# scripts/worktree-setup.sh keys on: at a task folder's root, descend into this repository's
+# member directory; in a plain worktree the tab already opens in the checkout.
 defaultTabs:
   - title: agent
   # Detached on purpose. Compose derives its project name from the compose file's directory, so
@@ -36,6 +38,6 @@ defaultTabs:
   # per worktree inside it. In the foreground, closing this tab or the workspace would stop that
   # container for the primary checkout and every other worktree too.
   - title: store
-    command: cd "${ORCA_WORKTREE_PATH:?Orca set no ORCA_WORKTREE_PATH for this tab}" && docker compose -f docker/docker-compose.yml up -d
+    command: '[ -f .orca-task-folder.json ] && cd armature; docker compose -f docker/docker-compose.yml up -d'
   - title: tests
-    command: cd "${ORCA_WORKTREE_PATH:?Orca set no ORCA_WORKTREE_PATH for this tab}/app"
+    command: '[ -f .orca-task-folder.json ] && cd armature; cd app'
