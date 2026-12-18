@@ -658,7 +658,7 @@ Recommended in each case:
 Before acceptance, a prototype to show Totino and Kessler. Two steps, smallest first.
 
 **A demonstration:** a page with no store behind it, in a new repository (Amos, 2026-12-15;
-`docs/ledger-plan.md` §14). One worked example from start to finish: the decision of the 2024 paper's
+Ledger's plan §14, in `mossglenn/armature-ledger` since 2026-12-17). One worked example from start to finish: the decision of the 2024 paper's
 Fig. 5, recorded in a log, given its `evidenceNeeded`, revisited when data arrives (invented, and
 labeled as invented), and exported back to the six columns as printed; then Fig. 4's two rows linked as
 a replacement. The tracker's table is what a reader sees first. Rows come in by paste or as
@@ -766,7 +766,8 @@ links may name. No field here is a `Set` with a minimum, so its migration sequen
   release), ADR-0085 (removal), ADR-0086 (`DesignIssue`), ADR-0090 (platform check BE), ADR-0091
   (rules in the engine).
 - `docs/ledger-and-adr-0093-review-2026-12-15.md`: the review this revision answers.
-- `docs/ledger-plan.md`: the first tool, and §12, Amos's answers of 2026-12-14.
+- Ledger's plan, `docs/plan.md` in `mossglenn/armature-ledger` (here `docs/ledger-plan.md` until
+  2026-12-17, now a stub): the first tool, and §12, Amos's answers of 2026-12-14.
 - `docs/research/adr-candidates.md`, candidate ADR-0049 (rationale capture conventions), which this takes
   up in part.
 - Totino, L. & Kessler, A. (2024). "Why did we do that?" A systematic approach to tracking decisions in
