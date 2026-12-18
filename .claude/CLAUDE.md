@@ -114,6 +114,7 @@ A pull request that changes how an instance runs (`docker/docker-compose.yml`, e
 ## Sessions
 
 - **Budgets:** this file 42 KB, `SESSION.md` 32 KB, `.claude/PROJECT_CONTEXT.md` 20 KB, measured by `npm run check:context` (the close's measure here) and by CI's `app` job on every push, so a close that leaves a file over budget leaves `main` red.
+- **The start adds the `github-issues` skill's cross-repo view:** the open issues of all eight Armature repos, `armature-practice` included, after Armature's own; for choosing where effort goes, never written into this repo.
 - **The close's Current Phase** opens with the client revision beside the commit: "Phase 8, 2026-12-15; `main` at `494d731`, client revision 2026-12-14".
 - **A close step after the shared step 6, the client changelog:** did anything that reached `main` this session change what a client tool sends, receives or must do (a route, a field, a rule, an error code, an identity or ordering requirement)? If so, a dated entry at the top of `docs/client-changes.md`, as its header says, with links to the ADR and the `docs/api.md` section; the change is never shaped around CoQui (principle 6). The entry goes on a branch and through a pull request, or into What's Next, never into the close commit.
 
