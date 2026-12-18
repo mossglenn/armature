@@ -2,6 +2,8 @@
 
 *Status: draft 2026-11-12, decisions taken the same day (§17). The hub's half is ADR-0070 (`schema/docs/adr/0070-checks-hooks-and-gates-for-plugins.md`), accepted 2026-11-12 and built on the hub's side whole between 2026-11-12 and 2026-11-15 (the schema, the feed, the runs, the requirements, the merge gate with its trailers, the push gate's hub side; its Status notes say how each was built and §15's note below says where the build differs from this plan); the desktop program's editor for `checks.json` and its showing of verdicts were built on 2026-11-15 too (`docs/desktop-program-plan.md` §14, step 5a), released in the program's 0.1.3 on 2026-11-16; the program's Tools list (§15 step 5, P1) built 2026-11-26 (§15's note of that day), in no release yet. Lint itself is a client of the hub, built outside this repository in `mossglenn/armature-lint`: its step L1, the rule engine with ten of §13's rules and a command line that runs it once against a hub and ref, built 2026-11-22 (§15's note of that day; that repository's `docs/plan.md` holds its decisions and building choices); its step L2, `armature-lint watch` beside a workspace hub and `armature-lint serve` beside a remote, posting check runs, built and rehearsed 2026-11-25 (§15's note of that day); its step L3, `keep`, suppression by a Dismissed finding, `requirement set` and `revoke`, and the `requirements` read in place of layering into one run, built and rehearsed 2026-11-30 (§12's note and §15's note of that day). Written in a claude.ai session from `main` at `bcbf8ff`, in two versions: v1 put the rule engine in the hub; v2, this one, keeps only hooks and gates in the hub, at Amos's request, so that rules ship with the plugin and not with Armature's releases.*
 
+*Note (2026-12-18): §12 and §13, Lint's own shape and rule catalog, moved to Lint's repository on 2026-12-17 and are pointers here; the rest of this plan is the hub's checks design and stays (GitHub issue #313).*
+
 Abbreviations: ADR (Architecture Decision Record, `schema/docs/adr/`), API (application programming interface), CI (continuous integration), CLI (command-line interface), JSON (JavaScript Object Notation), SSE (server-sent events), WASM (WebAssembly).
 
 ---
@@ -277,64 +279,11 @@ The remote suggests; the person decides. A connection profile may list plugins b
 
 ## 12. Lint's shape
 
-**Lint is a separate repository with three outputs: a pure rule engine, a remote service, and a local runner. All of them use the hub only through `/api/v1` and the four primitives.**
-
-| Piece | Runs | Does |
-| --- | --- | --- |
-| `@armature/lint` | Wherever it's imported | Rule catalog, evaluators over a graph snapshot from `GET /export` plus the intelligence reads, `effective()` layering, the result type. No I/O. |
-| Lint service | Beside the remote hub, as `agent:lint/service` with a service credential | Long-polls the remote feed, debounces pushes, evaluates every branch head that has a `lint/*` requirement, posts runs, serves `detailsUrl` pages. |
-| `armature-lint` CLI | Anywhere | `run` once against any hub and ref; `watch` against a local workspace hub; `requirement set` to write a `CheckRequirement` with the person's own credential; `keep` to record a finding. |
-
-**Rule configuration, layered inside the plugin.** The layers from v1 survive, now resolved by Lint from the requirement `params` the hub hands it:
-
-- **Graph:** `lint/team` required for merges into `main`, written by a maintainer of `main`; `params.rules` sets each rule's action. A locked entry (administrator) binds every branch.
-- **Branch:** `lint/branch` on branch B, written by B's owner, tightening or (where unlocked) loosening.
-- **Personal:** `lint/personal` in `checks.json`, evaluated only by the local runner.
-
-> **Note (2026-11-30, Amos), built in L3:** no layering into one run. Building it showed the cost: the merge gate judges each applicable Required requirement by itself, by a run under that requirement's own `paramsHash` (ADR-0070 decision 6), so a run made from several requirements' `params` would depend on settings outside its hash. A changed locked requirement would leave a branch requirement's old run satisfying the gate, and the service's rule of skipping a head already checked under the hash would stop being safe. A run is made from its own requirement's `params` over the rules' defaults, as L2 already did; the locked floor is enforced by its own run, and a branch cannot loosen it, since the two are judged apart. What `effective()` was for is the read `armature-lint requirements`: every Lint requirement that applies to a merge, each rule's action under each, and the strictest among the Required ones. ADR-0070 decision 5 leaves layering to a plugin that wants it, so nothing there changes. The layers above remain the way to organize requirements, each one its own check.
-
-Per rule and event the action is `off`, `inform`, `warn` or `require`. The run's conclusion is `fail` if any hit resolves to `require`, else `pass`. Graph rules (coverage, alignment, prerequisites) can't block commits under this design anyway, so v1's "scope caps" reduce to one sentence in Lint's docs.
-
-**Results become design records only by a person's act.** `keep` writes an Open `DesignFinding` with the hit's subject, `fragmentId`, `asOf` and an `ExternalRef` (`system: Other`, `identifier: armature/lint:<rule>`). A deliberate exception is a Dismissed finding with `resolutionRationale` (constraint 11); Lint treats a hit with a standing Dismissed finding as `inform`. Every suppression then has an author, a reason and a place on the record, with no hub support beyond what ADR-0020 already gives.
-
-> **Note (2026-11-30, Amos), built in L3:** a dismissal is not honored under a locked requirement; there it is shown and the hit keeps its action, since only an administrator passes a locked requirement, by an override at the merge (ADR-0070 decision 6), and a branch owner could otherwise pass it by dismissing on their own branch. It counts only when a person wrote it, never an agent. It answers a hit by its rule (the `ExternalRef`), its subject, its part (`fragmentId`) and its module (`regarding`, the hit's context), so a dismissal in one module leaves another's hit standing; `keep` writes `regarding` for that. A run's `counts` carry `dismissed` and `dismissalsNotHonored`, how a sweep tells a run made before a requirement's lock changed under the same `params`. The building choices are in `mossglenn/armature-lint`'s `docs/plan.md` §3.
-
-**Non-aggregation.** No result or `detailsUrl` page groups hits by author, and `review.self-attested-only` reports items, never people (ADR-0021). That's now Lint's own rule to keep; the ADR should say plugins posting runs are expected to honor it.
+*Moved 2026-12-17 to Lint's repository, [`mossglenn/armature-lint`](https://github.com/mossglenn/armature-lint), as its `docs/plan.md` §9, with its notes and their dates (Lint's GitHub issue #10; here GitHub issue #313). A citation of this section, or of its notes, reads there. As it stood here: [this file at `e40fde6`](https://github.com/mossglenn/armature/blob/e40fde612e11b46d9a49a09ffbc1622667268e88/docs/lint-plan.md), §12.*
 
 ## 13. Starting rule catalog
 
-**Thirteen rules, eleven of them named in `demo-coverage.md` already; ten need no path read and can ship on code the hub has today.** "Builds on" says what each reuses; "path read" marks rules that wait for SESSION.md item 18 or get hand-coded traversals until then. Defaults are what applies with no policy at all, which should be quiet: inform everywhere, warn at merge for the core alignment rules.
-
-| Rule id | Scope | What it flags | Builds on | Default commit / push / merge |
-| --- | --- | --- | --- | --- |
-| `coverage.uncovered` | graph | An objective Uncovered at the ref | `coverageOf`, ADR-0029 thresholds | inform / warn / warn |
-| `coverage.over-assessed` | graph | An objective OverAssessed | `coverageOf` | inform / inform / inform |
-| `coverage.regressed` | graph | An objective whose verdict drops versus the merge target | `coverageOf` at two refs | off / warn / warn |
-| `alignment.bloom-gap` | graph | An item's Bloom level below its objective's | alignment read, `bloomsRank` | inform / warn / warn |
-| `alignment.untargeted-objective` | graph | An objective no activity targets | alignment read | inform / warn / warn |
-| `alignment.triangle-incomplete` | graph | Activity, item, formative use around an objective, missing side named | module content + alignment | off / inform / inform |
-| `order.assessed-before-practiced` | graph | An item placed before the activity that practices its objective | module content read | inform / warn / warn |
-| `prereq.cycle` | graph | A cycle in `PrerequisiteRecord`s | path read | warn / warn / warn |
-| `prereq.assessed-before-taught` | graph | An objective assessed before its prerequisite is taught | path read + module order | off / inform / inform |
-| `prereq.bloom-descends` | graph | A prerequisite at a higher Bloom level than what depends on it | path read | off / inform / inform |
-| `review.self-attested-only` | document | An item whose only attestations are by its own author | attestations read | off / inform / inform |
-| `review.agent-unattested` | document | A record created by an agent `User` with no Affirmed attestation by a person | attestations, `the agent: prefix on externalId` | inform / warn / warn |
-| `orphan.unreferenced` | graph | A record nothing references | impact read | off / inform / inform |
-
-*As built in L1 (2026-11-22):* the ten rules without "path read" are in `mossglenn/armature-lint` with the defaults above. `order.assessed-before-practiced` checks formative uses only (an item used in an activity earlier than every activity targeting its objective), since an `Assessment` has no place in a module's teaching order; the other rules read as written. That repository's `docs/plan.md` §3 lists every such choice.
-
-*Changed 2026-12-01 (Amos, on his review of that repository's `docs/plan.md` §3 and §5; its §2, decisions 16 to 19):* `alignment.triangle-incomplete` is now `alignment.formative-missing`, its formative side alone, since its other two sides repeated `alignment.untargeted-objective` and `coverage.uncovered`; the triangle is those three rules. `orphan.unreferenced` no longer counts commentary as use (a note's, a finding's or an attestation's references, a metric's `subject`): counting it, as the impact read does, let a kept or dismissed hit erase itself, past a locked requirement too. `review.agent-unattested` needs an affirmation of the whole record, not of one part. `requirement set` warns when a second target would share a run, and so `coverage.regressed`'s base, with a requirement of the same check and `params`.
-
-Two notes on specific rules:
-
-- **`review.agent-unattested` is the brand rule.** "AI-created content goes through the same review process as human-created content" becomes a check an instance can require at merge. It filters on whether the author is an agent, which ADR-0068's 2026-11-05 change already treats as open (`GET /users?kind=agent`): agents are tools, not people.
-- **`review.self-attested-only` stays on the record side of ADR-0021.** It answers "is this item independently reviewed?", never "how much does this person self-review?" No rollup by author, ever, including in the CLI's summary.
-
-**Not built, a candidate: rules about wording** (2026-12-13, Amos). Every rule above reads structure; none reads what an item says. Candidates are an absolute word ("always", "never") in an answer option, a negative stem ("NOT", "LEAST"), "all of the above" as an option, and an objective whose verb cannot be observed ("understand").
-
-- **They belong in Lint,** because each depends on what the text is. [Vale](https://docs.vale.sh/), a linter for prose, was tried that day on the demonstration course's text with four such rules. Of six hits one was useful, "always" in a wrong option. The rest misfired, most because Vale could not tell an option or an objective from feedback, and the question built on "LEAST" was missed because the trial's rule did not list the word.
-- **Vale is kept for another case:** an institution that wants its own style guide enforced, since Vale runs styles that already exist. It would be a check service of its own, posting runs as Lint does, with no change to the hub. It waits for an institution to ask.
-- **Not for Armature's own documents.** Tried the same day on about 110 of them, it found little that was both real and in a document still edited.
+*Moved 2026-12-17 to Lint's `docs/plan.md` §4, joined there to its table of the rules as built (Lint's GitHub issue #10; here GitHub issue #313). As it stood here: [this file at `e40fde6`](https://github.com/mossglenn/armature/blob/e40fde612e11b46d9a49a09ffbc1622667268e88/docs/lint-plan.md), §13.*
 
 ## 14. The second client: the Structure analyzer, and one from CoQui
 
