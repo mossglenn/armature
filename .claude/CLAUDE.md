@@ -37,6 +37,8 @@ docker/                    # docker-compose.yml, Caddyfile (+ caddy/<resolver>.c
 .github/workflows/ci.yml   # Lint, typecheck, drift check, context budgets, the vocabulary, the hub bundle; the contract suite in three shards, each its own store container; the client install check; the browser test; both images; the file store's suites on Windows; documents alone run the first only (its header says which)
 .github/ISSUE_TEMPLATE/, SECURITY.md  # Copied from armature-practice's templates/; its scripts/check-sync.sh reports drift
 package.json               # The npm workspace root: app and packages/*
+orca.yaml, .worktreeinclude  # Orca's worktree defaults: `scripts/worktree-setup.sh` gives a worktree its own store
+                             #   database, ports and seed, the password from the keychain and never in a file
 packages/types/            # @armature/types, GENERATED src/ (types.ts, schemas.ts); do not edit
 packages/client/           # @armature/client, every route as a typed function; takes a fetch; install-check/ is CI's consumer test
 packages/vocabulary/       # @armature/vocabulary: vocabulary.json (terms, reserved and avoided words), findAvoided, isReserved; held to docs/naming-vocabulary.md by check:vocabulary
