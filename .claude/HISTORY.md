@@ -46,6 +46,14 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 - Item 66's detail: the four faults, the two-suite proof and the self-test's growth, left as the item's number, dates and `**Left:**` pointers
 - The Active Decision on whether a task folder is adopted, settled above
 
+**Note, later the same night.** The session carried on past this close, which is why this is a note and not a second entry.
+
+- The three pull requests the close left open were merged: PR #339 here (`ef85b10`, `orca.yaml`'s header no longer says an agent chat is given the secret) and `armature-practice` PRs #35 (`95d4b25`, the task folder adopted, closing its issue #34) and #36 (`50f2e6a`).
+- **A second review of every document found two gaps the first missed.** The shared-service lesson — one store or one container serves every worktree, and `up` from a worktree recreates it — had never reached `tooling.md`, the file issue #31 sends every other repo to read; it lived only in `orca.yaml`'s comment and in this entry. That became `armature-practice` PR #36. And issue #31 still described a task folder as a case to handle "whenever" it arises, having been written before it was adopted; corrected, with the shared-service trap and GitHub issue #338 added as a limitation every repo copying this inherits.
+- **The hand-off written at this close was stale within the hour,** twice: it named PRs #339 and #35 as wanting a decision, and both were merged straight after; then it named PR #36, merged in turn. A hand-off that names open pull requests expires as fast as they do.
+- **Twice, a check of my own reported a fact MISSING that was present.** `tooling.md` wraps at 100 characters, so a phrase spanning a line break defeats a line-based `grep`; and a pattern put a `**` in the wrong place. Both false negatives pointed the wrong way — acting on one would have duplicated text already there, which is the drift the review existed to catch. A control string, a pattern known to be absent, proves the search can return a negative; it was added on the third attempt and should have been there on the first.
+- Amos asked what causes the pattern of correcting a fact in one place and not the parallel one. The useful part of the answer: the repair gets indexed by the file in hand rather than by the fact, and prose has no feedback loop, so it accumulates exactly the errors that running things catches everywhere else. The remedy that has a loop is mechanical — grep the retired wording, with a control.
+
 ---
 
 ## 2026-12-18, night (Orca reviewed for this workflow, and Armature's worktree setup built and safety-tested; PR #334, `armature-practice` PR #30)
