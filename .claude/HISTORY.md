@@ -6,6 +6,41 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-18, night (Orca reviewed for this workflow, and Armature's worktree setup built and safety-tested; PR #334, `armature-practice` PR #30)
+
+**Where things stood at the close.** **Phase 8, 2026-12-18, night; `main` at `37ad994`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (`rc9` out 2026-12-15, no final; GitHub issues #270 to #275); tools meanwhile. Armature holds information about itself only. Nothing merged this session: the setup an Orca worktree needs — its own store database and ports, the store password from the keychain and never in a file — is PR #334, every check green, waiting on Amos's word to merge, and the Orca facts are `armature-practice` PR #30. Armature's sessions are where effort is balanced across the eight repos; the start adds the `github-issues` skill's cross-repo view. **Next:** merge PR #334, then one Orca worktree end to end, the secret now declared.
+
+### Done
+
+- **Reviewed Orca** against how Amos works: its documentation (the model, agents, review, bots, the command line, the browser, the recipes), its plugin directory, and the Orca state on this Mac. Three gaps found, all verified on disk: no `orca.yaml` or `.worktreeinclude` in any of the eight repos and no setup script in Orca's settings either; a stray `pnpm-workspace.yaml`, untracked, in the `docs-upkeep` bot's `oyster` worktree, declaring a pnpm workspace over an npm repo (removed on his word, with no `pnpm-lock.yaml` or `node_modules/.pnpm` beside it, so pnpm never ran); and a CodeGraph index of 4 KB in that worktree against the checkout's 28 MB
+- **Built Armature's worktree setup (PR #334, two commits, CI green on all nine checks):** `orca.yaml`, `.worktreeinclude` and `scripts/worktree-setup.sh`, which installs the root and `scripts/`, writes a non-secret `app/.env.local`, and creates and seeds `armature_wt_<name>`. One map line added to `CLAUDE.md`
+- **Safety-tested it before Orca ever ran it,** cheapest failure mode first: the guard as string logic (14 cases, no I/O), then a missing credential (exit 1 before `npm ci` and before any write), then a hand-made `git worktree` with the files copied in, then two suites at once. The real `armature` kept its 84 documents throughout; the worktree's own database seeded to exactly 72; all ten pre-existing databases survived; `store.test.ts` and `write.test.ts` passed in the worktree (82 tests) with the password in the environment only
+- **Wrote the Orca facts into `armature-practice/claude/tooling.md`** (PR #30 there, from a worktree, naming `armature` as the session's repo), and added Orca to that file's own opening list
+
+### Session notes
+
+- Amos asked for a review of Orca and its plugins against how he has worked, then for the plan, then step by step for its implementation and its safety testing, then for the commits, the pull request and the cleanup
+- **The plugin directory is not where the leverage is:** about 1,250 entries, 46 official, overwhelmingly themes, syntax highlighting and editors. The leverage is `orca.yaml`, bots and scheduled automations
+- **Orca answers most of the parallel-work proposal of 2026-12-18** (Active Decisions): `scripts.setup` replaces the proposed `WorktreeCreate` hook, notifications on a session stopping or asking are built in, and auto-merge is surfaced. The one piece it does not answer is ports, and deriving them removed the need rather than meeting it
+- **Two findings of Claude's own method, both corrected in the session:** a `tee` pipe reported exit 0 for a run that had failed (a pipeline reports the last command), and a passing suite was briefly offered as proof when `admin` being both the real password and the universal default made it prove nothing. The second was settled by a negative control: a wrong injected password kills Vitest in global setup
+- **A near miss on the budget:** the first `CLAUDE.md` map line was 421 bytes against the 221 measured, leaving 12 bytes of headroom — passing CI but failing the next edit anyone made. Trimmed to 207 bytes free, and the commit message says so
+
+### Facts from 2026-12-18, night worth keeping
+
+- **This store holds ten databases:** `armature`, `armature_test`, `armature_icicle`, `armature_seed_gf`, `armature_e2e`, `armature_mcp_contract`, `armature_lint`, `armature_oidc`, `armature_coqui` and `bb_probe`. Any work with `load_schema.js --recreate` has to allow rather than refuse, since a refusal list falls behind the next database added. Now in `scripts/worktree-setup.sh`'s guard and its `--self-test`
+- **The environment beats `.env.local` everywhere, by design:** `app/lib/envLocal.ts` (`if (!(key in process.env))`) and `app/vitest.env.ts` (`shell[key] ?? <file value>`, whose comment says why). Vitest merges `test.env` into `process.env` rather than replacing it, so a variable absent from the file still reaches the workers — verified by negative control. This is how CI already runs, with no `.env.local` at all
+- **The local store's password is the literal default `admin`,** so today's keychain work protects something that is not yet secret; it is the same file a real password will use, and `--profile public` already refuses to start while the password is `admin`
+- **Counts for comparison:** a fresh seed is 72 documents; the local `armature` stood at 84 and `armature_test` at 142, both drifted by suite runs
+- The Orca facts themselves went to `armature-practice/claude/tooling.md` (PR #30)
+
+### Decisions taken
+
+- **A worktree's ports are derived from `ORCA_WORKSPACE_NAME`, not allocated.** Orca reserves no ports per worktree and `orca ports` only reports listeners; deriving needs no allocator shared between repos and no state to go stale, at the cost of a possible silent collision. In `scripts/worktree-setup.sh` and PR #334's body; it shrinks the parallel-work proposal in Active Decisions
+- **The guard allows a worktree's own `armature_wt_<name>` and refuses everything else.** A refusal list was the first design and was wrong: this store holds ten databases, so it would have recreated the other eight. Found by testing the guard against the real names before any store was touched. In the script and its `--self-test`
+- **`app/.env.local` is never carried into a worktree, and no credential is written to a file.** It holds the password and names one database every worktree must not share; the password comes from Orca's Local Vault through the environment instead. In `.worktreeinclude`'s comments and the script's header
+- **`scripts.archive` is left unwritten:** dropping a worktree's database on teardown is destructive and is Amos's call. A comment in `orca.yaml`
+- **A multi-repo task folder is not adopted.** Its narrow case is `armature` plus `armature-practice`, already Branches 2's own exception, and the broad case would relax that rule; noted as undecided in `tooling.md` (PR #30)
+
 ## 2026-12-18, later (the design systems defined for the Design Graph; GitHub issue #329, PR #330)
 
 **Where things stood at the close.** **Phase 8, 2026-12-18, later; `main` at `869bab7`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (`rc9` out 2026-12-15, no final; GitHub issues #270 to #275); tools meanwhile. Armature holds information about itself only. The Design Graph gained its design systems: `docs/graph-view-plan.md` §15 defines a way of designing that the drawing's columns follow, Backward design and Action mapping, built after the breaking release (GitHub issue #329, blocked by #275). Armature's sessions are where effort is balanced across the eight repos; the start adds the `github-issues` skill's cross-repo view. **Next: Amos's choice**, the planning step for GitHub issue #329, which is unblocked, among the options.
