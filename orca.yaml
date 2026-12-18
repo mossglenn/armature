@@ -2,8 +2,10 @@
 #
 # This file is committed, and this repository is public: nothing here is secret, and no
 # credential is named. TERMINUS_PASS is declared in Orca's Project Settings, bound to this
-# machine's Local Vault (the OS keychain), and injected into the environment of terminals,
-# agents and the setup script below; scripts/worktree-setup.sh refuses to run without it.
+# machine's Local Vault (the OS keychain), and injected into the environment of terminals and of
+# the setup script below; scripts/worktree-setup.sh refuses to run without it. An agent chat is
+# not given it, so an agent that needs it takes that one variable out of the primary checkout's
+# app/.env.local and never sources the file, which would bring TERMINUS_DB=armature with it.
 #
 # The setup work itself lives in scripts/worktree-setup.sh so that it can be reviewed and
 # self-tested (`bash scripts/worktree-setup.sh --self-test`) like any other script here. It names
