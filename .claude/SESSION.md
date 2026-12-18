@@ -6,7 +6,7 @@ The state a session needs: where things stand, what is next, what is in flight. 
 
 ## Current Phase
 
-**Phase 8, 2026-12-17, night; `main` at `dca3d25`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (`rc9` out 2026-12-15, no final; GitHub issues #270 to #275); tools meanwhile. Armature holds information about itself only. The Ledger, Lint and A4L plans are stubs with their asks of the hub, their designs in their own repositories (PRs #323 and #324, GitHub issue #313). Armature's sessions are where effort is balanced across the eight repos: the start adds the `github-issues` skill's cross-repo view (PR #322; `armature-practice` PR #27). **Next: Amos's choice.**
+**Phase 8, 2026-12-18; `main` at `6779133`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (`rc9` out 2026-12-15, no final; GitHub issues #270 to #275); tools meanwhile. Armature holds information about itself only. The Ledger, Lint and A4L plans are stubs with their asks of the hub, their designs in their own repositories (PRs #323 and #324, GitHub issue #313). Armature's sessions are where effort is balanced across the eight repos: the start adds the `github-issues` skill's cross-repo view (PR #322; `armature-practice` PR #27). **Next: Amos's choice**, the parallel-work proposal (Active Decisions) among the options.
 
 ---
 
@@ -86,6 +86,7 @@ Numbered items keep their numbers, since documents cite them. A done item keeps 
 In flight, or rules of working not yet in CLAUDE.md. A decision taken moves to its ADR, or to `HISTORY.md` with its pull request. The summaries of settled decisions that used to live here are in `HISTORY.md`'s appendix.
 
 - `docs/development-plan.md` is the roadmap; SESSION.md tracks state against it
+- **Working in parallel, waiting for Amos's word (proposed 2026-12-18; HISTORY.md, that entry):** sessions each in a git worktree, this one the conductor (start, close, merges). Two layers: a slot allocator shared by every repo, as an `armature-practice` PR (ports are the machine's: CoQui's `next dev` takes 3000, the viewer's port); each repo's own setup behind Claude Code's `WorktreeCreate` hook, in Armature its own test database and hub and viewer ports, `app/playwright.config.ts` reading its ports from the environment (covers most of GitHub issue #280), CoQui's written in a session started there. Beside it: a notification hook on a session stopping or asking, and whether to use GitHub's auto-merge (changes `practice.md` § Branches, item 5). If adopted, the Claude Code facts go to `tooling.md`
 - **Armature's own development waits for TerminusDB 12.1.0** (Amos, 2026-12-14): tools meanwhile, Ledger first (item 39); a change to the hub only where a tool's need shows it, or a fix
 - **No one depends on Armature yet** (Amos, 2026-12-13): every instance is a test, so an upgrade or migration defect costs little, and updating or recreating a whole instance, officepi included, is preferred to machinery. Deleting an instance's data still needs his word. Until an instance holds a project's work to keep (item 58)
 - *The choices of 2026-12-08, later, to 2026-12-11, later (the cluster's decisions; `DesignIssue`; the `Diagnosis`, `Need`; `level` and `kind` dropped; ADR-0085's removal and its settled questions; the core release accepted) are in the records and in HISTORY.md under each entry's "Decisions taken"; ADR-0071, 0081 and 0083 accepted 2026-12-11, night, and ADR-0087 to 0089 with them*
@@ -107,7 +108,7 @@ None. **Watch:** a 0.1.5 app cannot merge into `main` on an instance at revision
 
 The conventions every session applies are the shared practice's Writing section and CLAUDE.md's "Documents that follow a change" (which documents follow a change, `client-changes.md` as the revision list); `CLIENT_REVISION` is 2026-12-16 on `main`.
 
-**First:** check CI on `main` by workflow (`dca3d25`'s run was not waited for), then report the cross-repo view, its first run at a start (`CLAUDE.md` § Sessions). **Then Amos chooses where effort goes:** here, or in a session started in another repo; here, #277 (the 12.0.7 merge check) is the one bug. Both machines run the 0.2.2 release on `desktop-channel`, so the next release reaches them through the updater, unless a rehearsal build is installed again.
+**First:** check CI on `main` by workflow (`6779133`'s run was not waited for), then report the cross-repo view (`CLAUDE.md` § Sessions). **Then Amos chooses where effort goes:** here, #277 (the 12.0.7 merge check) is the one bug; CoQui had 21 ready issues and nine of his questions on 2026-12-18; or planning the parallel-work setup (Active Decisions), whose first step is the shared allocator and Armature's own setup. Both machines run the 0.2.2 release on `desktop-channel`, so the next release reaches them through the updater, unless a rehearsal build is installed again.
 
 **Also waiting on Amos:** the rehearsal's leftovers, harmless (the drafter and an Open merge request on `armature_oidc`); starting Armature on the PC from the Start menu if not yet done; the Tauri report, low priority (item 60).
 

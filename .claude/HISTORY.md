@@ -6,6 +6,33 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-18 (the cross-repo view's first start; working in parallel across sessions and repos; no PRs)
+
+**Where things stood at the close.** **Phase 8, 2026-12-18; `main` at `6779133`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (`rc9` out 2026-12-15, no final; GitHub issues #270 to #275); tools meanwhile. Armature holds information about itself only. The Ledger, Lint and A4L plans are stubs with their asks of the hub, their designs in their own repositories (PRs #323 and #324, GitHub issue #313). Armature's sessions are where effort is balanced across the eight repos: the start adds the `github-issues` skill's cross-repo view (PR #322; `armature-practice` PR #27). **Next: Amos's choice**, the parallel-work proposal (Active Decisions) among the options.
+
+### Done
+
+- The start: CI on `main` green, `dca3d25`'s run included; TerminusDB still at `12.1.0-rc9`; the cross-repo view's first run at a start (98 open issues over the eight repos; CoQui with 21 ready and nine of Amos's questions; bugs: Armature's GitHub issue #277 and two of CoQui's). Read only, nothing of it kept here.
+- No commits but this close. A comment on GitHub issue #280 (a new worktree's tests fall back to `armature`).
+
+### Session notes
+
+- Amos asked whether an agent could be sent into another repo to start a session there. A subagent cannot: it lives inside this session, in this repo, under this repo's `CLAUDE.md`, and would break "a session commits only in the repo it was started in". A session started there can: one Amos opens, sent a brief by `SendMessage`, or one launched from here (`cd ~/Dev/coqui && claude -p|--bg …`), which cannot ask anything and so is the practice's unsupervised run.
+- Asked how to fill the waits between his reviews: parallel sessions, each in a worktree (`claude -w`, `--bg`, `claude agents`), this one the conductor that starts, closes and merges; a notification hook on a session stopping or asking; GitHub's auto-merge (`gh pr merge --auto --rebase`) to remove the wait for CI, a change to `practice.md` § Branches, item 5. His review is the real limit on how many streams.
+- Asked whether a tool could manage ports between sessions: resources given to each worktree when it is made, not coordinated at run time. Since ports are the machine's, a slot allocator shared by every repo (`armature-practice`), each repo's own setup behind its `WorktreeCreate` hook mapping the slot to its ports and, in Armature, its own test database. Third-party managers (Conductor, claude-squad, Crystal; from training, unchecked) know nothing of Armature's test database.
+- Asked whether a monorepo would help: it would make a change across hub and tool one PR, but not touch the collisions, and it breaks the public/private split (a repository is one or the other) and loosens the boundary between the hub and its tools. Rejected as a recommendation.
+
+### Facts from 2026-12-18 worth keeping
+
+- Claude Code 2.1.267 has `-w/--worktree [name]`, `--bg`, `--tmux` (with `--worktree`), `claude agents` (a view of every session, dispatching new ones; `--cwd`, `--json`), `attach`, `logs`, `stop`, `rm` (removes the worktree when safe), and hook events `WorktreeCreate` and `WorktreeRemove`. Home: `armature-practice/claude/tooling.md`, if the parallel work is adopted.
+- `app/.env.local` is gitignored, so a new worktree has none: its tests fall back to database `armature` and its hub to port 3100 (GitHub issue #280, the comment of this date).
+- `app/playwright.config.ts` fixes ports 3100 and 3000; the contract suite needs no port (in-process; `hub.test.ts` on an ephemeral one).
+- CoQui's `next dev` takes Next.js's default 3000, Armature's viewer port; its contract tests expect a hub at `localhost:3195` (its `CLAUDE.md`).
+
+### Decisions taken
+
+- None. The parallel-work proposal waits for Amos (SESSION.md, Active Decisions).
+
 ## 2026-12-17, night (the cross-repo view; the Ledger, Lint and A4L plans cut to stubs; PRs #322 to #324, `armature-practice` PRs #27 to #29)
 
 **Where things stood at the close.** **Phase 8, 2026-12-17, night; `main` at `dca3d25`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (`rc9` out 2026-12-15, no final; GitHub issues #270 to #275); tools meanwhile. Armature holds information about itself only. The Ledger, Lint and A4L plans are stubs with their asks of the hub, their designs in their own repositories (PRs #323 and #324, GitHub issue #313). Armature's sessions are where effort is balanced across the eight repos: the start adds the `github-issues` skill's cross-repo view (PR #322; `armature-practice` PR #27). **Next: Amos's choice.**
