@@ -1,0 +1,16 @@
+# Gitignored files carried into a new Orca worktree (orca.dev/docs/model/orca-yaml).
+# One literal path per line, anchored to the repository root; globs are skipped, and the copy
+# is capped at 2 GiB and 50,000 entries per worktree.
+#
+# The CodeGraph index only. Not the .codegraph directory: it also holds a live socket and two
+# pid files, and a copy of those would point a new worktree's daemon at a dead socket. The
+# index's write-ahead log is left behind too, so a carried index can lag the primary checkout
+# by whatever sits in the WAL; the file watcher catches up.
+#
+# app/.env.local is deliberately NOT carried. It holds TERMINUS_PASS, which must not be copied
+# around the disk, and its TERMINUS_DB names one database, which every worktree must not share.
+# scripts/worktree-setup.sh writes a fresh, non-secret one per worktree instead.
+#
+# node_modules is not carried either: 498 MB would exceed the 50,000-entry cap. Setup runs
+# `npm ci`.
+.codegraph/codegraph.db

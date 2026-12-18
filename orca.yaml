@@ -1,0 +1,23 @@
+# Orca's defaults for a worktree of this repository (orca.dev/docs/model/orca-yaml).
+#
+# This file is committed, and this repository is public: nothing here is secret, and no
+# credential is named. TERMINUS_PASS is declared in Orca's Project Settings, bound to this
+# machine's Local Vault (the OS keychain), and injected into the environment of terminals,
+# agents and the setup script below; scripts/worktree-setup.sh refuses to run without it.
+#
+# The setup work itself lives in scripts/worktree-setup.sh so that it can be reviewed and
+# self-tested (`bash scripts/worktree-setup.sh --self-test`) like any other script here.
+
+# The worktree has no dependencies, no store database and no settings until setup finishes,
+# so an agent that started first would reason about a half-built tree.
+setupAgentStartupPolicy: wait-for-setup
+
+scripts:
+  setup: bash scripts/worktree-setup.sh
+
+defaultTabs:
+  - title: agent
+  - title: store
+    command: docker compose -f docker/docker-compose.yml up
+  - title: tests
+    command: cd app
