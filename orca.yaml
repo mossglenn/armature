@@ -33,11 +33,13 @@ scripts:
 # member directory; in a plain worktree the tab already opens in the checkout.
 defaultTabs:
   - title: agent
-  # Detached on purpose. Compose derives its project name from the compose file's directory, so
-  # every worktree resolves to the same project and the same container: one store, one database
-  # per worktree inside it. In the foreground, closing this tab or the workspace would stop that
-  # container for the primary checkout and every other worktree too.
+  # Started only when nothing answers, and detached. Compose derives its project name from the
+  # compose file's directory, so every worktree resolves to the same project and the same
+  # container: one store, one database per worktree inside it. Running `up` from a worktree
+  # anyway recreates that container, because the project's working_dir label differs per
+  # checkout, which would restart the store under the primary checkout and under any suite
+  # running in another worktree; in the foreground, closing this tab would stop it outright.
   - title: store
-    command: '[ -f .orca-task-folder.json ] && cd armature; docker compose -f docker/docker-compose.yml up -d'
+    command: '[ -f .orca-task-folder.json ] && cd armature; curl -sf http://localhost:6363/api/info >/dev/null && echo "store already up" || docker compose -f docker/docker-compose.yml up -d'
   - title: tests
     command: '[ -f .orca-task-folder.json ] && cd armature; cd app'
