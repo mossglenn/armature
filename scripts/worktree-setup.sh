@@ -84,6 +84,16 @@ workspace_name() {
   printf '%s\n' "$name"
 }
 
+# The hub and viewer ports a slot takes: one decade each, 3110-3119 for slot 1 up to 3500-3509 for
+# slot 40, so no port belongs to two slots. The first scheme put the hubs at 3100 + 10 x slot and
+# the viewers at 3000 + 10 x slot, ranges that overlap between 3110 and 3400, so one worktree's hub
+# was another's viewer whenever their slots differed by ten: thirty ports with two owners.
+ports_for_slot() {
+  local slot=${1-} hub
+  hub=$((3100 + slot * 10))
+  printf '%s %s\n' "$hub" "$((hub + 1))"
+}
+
 self_test_fails=0
 
 # Compare one result against what it should be, and count the misses.
@@ -98,7 +108,7 @@ check() {
 }
 
 self_test() {
-  local db expected got dir repo tmp
+  local db expected got dir repo tmp dupes s
   echo "worktree-setup.sh --self-test"
 
   echo "  the guard: only armature_wt_<name> may be recreated"
@@ -157,6 +167,15 @@ NAMES
     workspace_test
   rm -rf "$tmp"
 
+  # The ports. Each slot must own a band no other slot reaches: the first scheme put the hubs in
+  # 3110-3500 and the viewers in 3010-3400, two ranges that overlap, so one worktree's hub was
+  # another's viewer whenever their slots differed by ten. Checked over every slot at once.
+  echo "  the ports: no port belongs to two slots"
+  dupes=$(for s in $(seq 1 40); do ports_for_slot "$s"; done | tr ' ' '\n' | sort | uniq -d | tr '\n' ' ')
+  check "a port in two slots" "${dupes:-none}" none
+  check "a slot keeps its ports" "$(ports_for_slot 4)" "$(ports_for_slot 4)"
+  check "slots differ" "$([ "$(ports_for_slot 4)" != "$(ports_for_slot 14)" ] && echo differ)" differ
+
   if [ "$self_test_fails" -ne 0 ]; then
     echo "FAIL  $self_test_fails case(s) wrong"
     exit 1
@@ -203,8 +222,7 @@ npm ci
 # (orca.dev/docs/model/orca-yaml), and `orca ports` reports what is actually listening.
 database="armature_wt_$name"
 slot=$((($(printf '%s' "$name" | cksum | cut -d' ' -f1) % 40) + 1))
-hub=$((3100 + slot * 10))
-viewer=$((3000 + slot * 10))
+read -r hub viewer <<<"$(ports_for_slot "$slot")"
 
 # Non-secret settings only. TERMINUS_PASS is absent on purpose; see the header.
 cat > app/.env.local <<EOF
