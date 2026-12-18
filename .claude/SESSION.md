@@ -85,7 +85,7 @@ Numbered items keep their numbers, since documents cite them. A done item keeps 
 
 ## Active Decisions
 
-- **Whether a multi-repo task folder is adopted → `armature-practice` GitHub issue #34, waiting for Amos.** HISTORY.md (2026-12-18, Decisions taken) says not adopted and `tooling.md` says undecided, while every session since has run in one and Orca now opens this project that way; item 66's four faults all came from that layout. Adopting it changes `practice.md` § Branches, item 2; declining it means configuring Orca otherwise, and the setup keeps its task-folder handling either way
+- **A multi-repo task folder is adopted** (settled 2026-12-18; `armature-practice` GitHub issue #34, its PR #35): a worktree of this repo and one of `armature-practice` under one root, one agent across both, which is how sessions run and how Orca opens this project. The rule is `practice.md` § Branches, item 2 and the mechanics are in `tooling.md`; what it costs a script is that the workspace is that root and not the checkout, which is where item 66's four faults came from. HISTORY.md's entry of that night still records it as not adopted: the close's entry carries the reversal
 
 In flight, or rules of working not yet in CLAUDE.md. A decision taken moves to its ADR, or to `HISTORY.md` with its pull request. The summaries of settled decisions that used to live here are in `HISTORY.md`'s appendix.
 
