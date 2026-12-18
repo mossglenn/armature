@@ -211,6 +211,15 @@ cat > app/.env.local <<EOF
 # Written by scripts/worktree-setup.sh for the worktree "$name". Not secret:
 # TERMINUS_PASS reaches the hub, the operator tools and the tests through the
 # environment, from Orca's Local Vault, and is deliberately not stored here.
+#
+# Do not get that password by sourcing the primary checkout's app/.env.local.
+# It also sets TERMINUS_DB=armature, a variable already in the environment wins
+# over this file (app/lib/envLocal.ts, app/vitest.env.ts), and the suite would
+# then run against the real database instead of this worktree's, drifting it
+# from the seed. Take the one variable:
+#   TERMINUS_PASS=\$(grep ^TERMINUS_PASS= ~/Dev/armature/app/.env.local | cut -d= -f2-) npm test
+# In an Orca terminal nothing is needed: Orca injects it. An agent chat does
+# not get it, so it needs the line above.
 TERMINUS_URL=${TERMINUS_URL:-http://localhost:6363}
 TERMINUS_USER=${TERMINUS_USER:-admin}
 TERMINUS_DB=$database
