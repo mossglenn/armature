@@ -150,14 +150,14 @@ Each repair is made on a short-lived branch named `operator-…` and lands on it
 
 ## A client on the same server
 
-Added 2026-10-25, for a demonstration in which CoQui writes and the viewer shows what it wrote. A writing client can run on the instance's server without an identity system: it joins the front network, calls the hub by its service name, is reachable from outside only through Caddy, and cannot reach the store. The hub's `header` resolver still trusts its caller; what makes that safe is unchanged, since nothing outside the server can reach the hub. The client becomes the one component that decides who a person is: its own sign-in, or a fixed demonstration user, chooses the `Armature-User` it sends.
+Added 2026-10-25, for a demonstration in which a client writes and the viewer shows what it wrote. A writing client can run on the instance's server without an identity system: it joins the front network, calls the hub by its service name, is reachable from outside only through Caddy, and cannot reach the store. The hub's `header` resolver still trusts its caller; what makes that safe is unchanged, since nothing outside the server can reach the hub. The client becomes the one component that decides who a person is: its own sign-in, or a fixed demonstration user, chooses the `Armature-User` it sends.
 
 What the client brings, in its own repository (Armature's files never name it):
 
 - **A container,** in a compose file whose service joins `armature` as an external network and publishes no port:
   ```yaml
   services:
-    coqui:
+    client:
       build: .
       restart: unless-stopped
       environment:
@@ -178,9 +178,9 @@ Two rules keep it safe, and the second is the client's:
 
 Rehearsed on 2026-10-25 on a fresh Lima VM (Ubuntu 24.04), with a stand-in client: a Node container in its own compose project, joined to `armature`, writing a finding through the hub as the seed's reviewer, and served through Caddy from a site file. From the laptop, the client's site answered and its write appeared in the viewer on the next load. A request carrying `Armature-User: demo-designer@example.edu` was written as the reviewer, since the client ignores what the caller sends. Ports 3000, 3100 and 6363 were closed, and `/api/v1/discover` at the public address was the viewer's 404. A reset with `--recreate` removed the write and left the seed checking clean, and after a reboot all five containers came back, the client still on the network. With no site file, Caddy logs a warning ("No files matching import glob pattern") and serves the instance alone.
 
-Run on a DigitalOcean Droplet on 2026-10-26 with CoQui as the client (its `docs/armature-demo-runbook.md` is the client's side of the same arrangement): clean clones of both repositories' `main` (Armature `24a476e`, CoQui `34ee4e4`, the private one through a read-only deploy key made on the server), `s-2vcpu-4gb` in `tor1`, x86-64. One Caddy got certificates for both names (`armature.amosglenn.com` from `ARMATURE_SITE`, `coqui-demo.amosglenn.com` from the client's file in `docker/sites/`) on the first attempt. From outside: 3000, 3100, 3200 (the client's loopback port), 6363 and Caddy's admin port 2019 were closed; both names answered `http://` with 308 to `https://` and served over HTTP/2; `/api/v1/discover` was a 404 under both. The client's walk ran in Chromium at the public address with `Armature-User: demo-designer@example.edu` added to every request the browser made: the attestation, the finding, its withdrawal and the branch head were all the reviewer's, on the visitor's branch and absent from `main`, and the client's link opened the viewer on that branch. After a reboot the viewer answered in 23 seconds and the client in 25, with no new certificate requested. The reset with the client's restart took 6 seconds, removed the visitor's branch and left the seed checking clean; the walk then passed on a new branch. Building the client's image (334 MB on x86-64) took the machine to 2.2 GB of its 4. The Droplet was deleted after the checks.
+Run on a DigitalOcean Droplet on 2026-10-26 with a real client beside the instance, each from a clean clone of its repository's `main`, one Caddy serving both domains: every check above held from outside, after a reboot, and after a reset with the client's restart. The client's side of the arrangement is in its own repository. The Droplet was deleted after the checks.
 
-Check from outside, before anyone else uses it: the hub's and the store's ports (3100, 6363) are closed; the client's domain answers through Caddy; the instance's domain still serves the viewer; and no request to the client lets the caller choose the person written as. The memory is small: the three Armature containers used about 375 MiB on the Droplet of 2026-10-21 (the store's share grows with use), and on 2026-10-26, after the walks, all five used about 380 MiB, the CoQui container 79 of it.
+Check from outside, before anyone else uses it: the hub's and the store's ports (3100, 6363) are closed; the client's domain answers through Caddy; the instance's domain still serves the viewer; and no request to the client lets the caller choose the person written as. The memory is small: the three Armature containers used about 375 MiB on the Droplet of 2026-10-21 (the store's share grows with use), and on 2026-10-26, after the walks, all five used about 380 MiB, the client's container included.
 
 ### Resetting a demonstration instance
 

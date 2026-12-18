@@ -118,7 +118,7 @@ adopted into the hub when at least two reference clients would need the same cap
 |---|---|---|
 | **CoQui** (real) | SME review of assessment items in rounds | Read by id at a commit; branch per round; replace-by-id writes; findings; attestations on item parts; users; history |
 | **Objective and curriculum mapper** | Author objectives, prerequisites, module declarations; link to CASE competencies | Transitive prerequisite queries; objective history and impact analysis; external competency references; ModuleObjective writes; coverage reads |
-| **Needs-analysis intake** | Record evidence, needs, priorities; the LEED-tracker decision log as a graph (its decision half proposed as Ledger, `docs/ledger-plan.md`, rewritten 2026-12-15) | Evidence and need writes; NeedEvidenceLink confidence; DesignNote, and DesignDecision in a DecisionLog (ADR-0093, proposed); provenance trace from objective back to evidence |
+| **Needs-analysis intake** | Record evidence, needs, priorities; the LEED-tracker decision log as a graph (its decision half is Ledger, `docs/ledger-plan.md`) | Evidence and need writes; NeedEvidenceLink confidence; DesignNote, and DesignDecision in a DecisionLog (ADR-0093, proposed); provenance trace from objective back to evidence |
 | **Activity and strategy designer** | Plan activities and lessons per module; see strategy coverage | Sequenced module content (ADR-0005); "which objectives have no Practice activity" queries; Lesson flatness enforced |
 | **Outcomes importer** | Pull results from an LMS, DataShop, Torus or A4L; close the loop (Narrative 1) | LearningDataset and LearningMetric writes; item statistics as metrics about the item (ADR-0058); xAPI and QTI references; bulk atomic writes |
 | **Research exporter** | Produce comparable, anonymized design-data corpora across courses | Schema slices; JSON-LD export at a commit; export profiles with pseudonymization (ADR-0021); schema self-description; attachments resolvable or deliberately excluded per profile |
@@ -127,8 +127,8 @@ adopted into the hub when at least two reference clients would need the same cap
 | **Course builder** | Generate a deliverable course (SCORM, cmi5, xAPI) from the design at one commit, for instance by an AI assistant writing a course framework's pages | The ordered module-content view (ADR-0005); the course tree read at one commit; interaction types with renderable data shapes, keyed to `cmi.interaction` (ADR-0034); its source commit, stamped into the package as the results' `asOf` (ADR-0057); assessment settings as data |
 | **Complex learning object designer** (distant) | Develop simulations and other multi-file learning objects, with their own asset store or the hub's | References to a revision of an asset tree, with hash and reason; impact analysis when an asset revision moves; attestations and findings against a revision; the asset store's history reachable, not replayed |
 | **The viewer** (built; this repository) | Armature's own read-only pages: the module index, the Coverage View, the Design Graph | Coverage, item statistics, module content, export and branches, every read at a ref; no write |
-| **Quiver** (built 2026-10-26 to 28, paused 2026-10-30, resumed 2026-11-17 on Armature Desktop; `mossglenn/quiver`) | A local-first item manager: a workspace bound to a branch, offline writes, push with `If-Match`, merge review | What ADR-0065 proposes: a hub on the person's machine, workspaces as branches cloned from the remote and pushed back through its API, the rules run locally |
-| **MCP server** (built in its own repository, `mossglenn/armature-mcp`: reads and proposals, M1 and M4, 2026-11-21; export, resources and prompts next; its plan there, `docs/plan.md`) | Lets an assistant ask the graph through a Model Context Protocol (MCP) server on the person's machine | The intelligence reads at a named commit; discovery (`GET /discover`); notes and findings written as an agent acting for a person (ADR-0067 decision 3) |
+| **Quiver** (`mossglenn/quiver`, private) | A local-first item manager: a workspace bound to a branch, offline writes, push with `If-Match`, merge review | What ADR-0065 proposes: a hub on the person's machine, workspaces as branches cloned from the remote and pushed back through its API, the rules run locally |
+| **MCP server** (`mossglenn/armature-mcp`) | Lets an assistant ask the graph through a Model Context Protocol (MCP) server on the person's machine | The intelligence reads at a named commit; discovery (`GET /discover`); notes and findings written as an agent acting for a person (ADR-0067 decision 3) |
 | **Storyline bridge** (planned; `docs/storyline-bridge-plan.md`) | Records each Storyline build in the graph by hash and maps its interactions to items | A hub on the designer's Windows PC; findings for differences; metrics at a build's commit (`asOf`) |
 
 Three of these need **binary attachments** today or soon: the needs-analysis intake tool
@@ -138,8 +138,8 @@ the reason the reference shape is versioned-tree-capable from the start. See the
 CoQui table.
 
 **Clients since 2026-10-21.** The table's last four rows are tools that exist or are planned
-rather than plausible ones: the viewer and Quiver are built, the MCP server and the Storyline
-bridge have plans. The workspace hub (ADR-0065, proposed 2026-10-28, accepted 2026-10-30) passed the two-client test
+rather than plausible ones: the viewer is built here, Quiver and the MCP server have their own
+repositories, and the Storyline bridge has a plan here. The workspace hub (ADR-0065, proposed 2026-10-28, accepted 2026-10-30) passed the two-client test
 on Quiver, the Storyline bridge and the MCP server, all three of which want a hub on the person's
 machine (ADR-0065 Context, decided 2026-10-30).
 
@@ -443,9 +443,6 @@ Work:
 Exit: `schema.json`, the ADR index, the seed, and the generated files agree. ADRs 0017, 0018,
 0020, 0022, 0023, 0024, 0027 are Accepted and implemented. ADR-0019 stays Proposed.
 
-CoQui receives: the target item shape its PR 3 types file is written against, and the id rules
-its outbox depends on.
-
 ### Phase 2: The version-control model (2 to 3 sessions) — done 2026-10-08, PR #5
 
 **Goal.** Make the paper's "collaboration and version control" section true at the API.
@@ -513,8 +510,6 @@ provokes one conflict, without touching the TerminusDB API directly. **Met on 20
 walkthrough is the second `describe` block of `app/lib/api/app.test.ts`, run with `npm test`
 against the container; it works on scratch branches and leaves `main` untouched.
 
-CoQui receives: asks 1, 2 and 6, and the merge its PR 6 was deferred for.
-
 ### Phase 3: Generic writes and the invariants engine (2 to 3 sessions) — done 2026-10-08, PR #7
 
 **Goal.** One write path for every type, with every ADR-0006 constraint enforced on it.
@@ -575,8 +570,6 @@ against the running store (`app/lib/api/write.test.ts`). The old per-type routes
 holds its head, because a deletion is the one mutation the store records nowhere (ADR-0025
 decision 6, amended).
 
-CoQui receives: asks 3, 4 and 5.
-
 ### Phase 4: Design intelligence (2 to 3 sessions) — done 2026-10-08, PRs #8 to #10
 
 **Goal.** Deliver the paper's §4 as read endpoints, starting with the four the paper names for a
@@ -635,9 +628,6 @@ coverage and alignment reads and Narrative 1 from a metric to the declaring modu
 trace read. What Narrative 1 then lacked, the commit an administration was taken from, is
 ADR-0057's `asOf`, accepted and built 2026-10-18; the test now reads coverage at it.
 
-CoQui receives: the coverage and alignment reads its Narrative 2 integration needs; nothing it
-asked for, which is the point. This phase exists for every client.
-
 ### Phase 5: Review vocabulary: findings and attestations (1 to 2 sessions) — done 2026-10-18, PR #16
 
 **Goal.** Give the hub a minimal, tool-neutral way to record that someone judged an artifact, so
@@ -693,8 +683,6 @@ touches the same fragment, without the plugin computing anything. **Met 2026-10-
 (`intelligence.test.ts`): attestations made on a round branch, merged into a second branch,
 then reported `Stale` there after option b changes, `Current` for option a, `FragmentRemoved`
 for a dropped option, and all `Current` on the round branch and at the attested commit.
-
-CoQui receives: ask 4's attestation half, and the type its outbox is holding rows for.
 
 ### Phase 6: Ecosystem and the research path (2 sessions) — done 2026-10-20 (PRs #24, #25 and the outcomes PR); the hub-managed attachment endpoints wait for a client with a file
 
@@ -1081,7 +1069,7 @@ what evidence would be enough.
   modeling the LEED tracker's columns. *The second arrived (2026-12-14): Ledger is that tool
   (`docs/ledger-plan.md`), and ADR-0093, proposed that day and revised the next, is the record: a
   `DesignDecision` in a `DecisionLog`, on the evidence of the LEED tracker's published corpus. Not
-  accepted: that waits on a demonstration shown to the tracker's authors.*
+  accepted: that waits on outside evidence (ADR-0093, Verification).*
 - **A fourth `DesignFinding` status** (GitHub issue #294). CoQui stretches `Dismissed` to cover a reviewer's own
   withdrawal. Evidence: a second tool needing the distinction (ADR-0018 §5's test).
 - **One placement per item per assessment.** `ItemInstance`'s Hash key over `(assessment,
@@ -1248,21 +1236,9 @@ what evidence would be enough.
 
 ---
 
-## 7. Sequencing against CoQui's outbox plan
+## 7. Sequencing
 
-| CoQui PR | Needs from Armature | Available after |
-|---|---|---|
-| 2 `feat/outcomes` | Nothing; in words only | Now |
-| 3 `feat/armature-hub` | The target item shape, id rules, `DesignFinding`, `AssessmentItem.status` as schema facts | Phase 1 |
-| 4 `feat/review-round` | Nothing from the hub; CoQui's own outbox | Now |
-| 5 `feat/armature-http` | Read at ref, branches, `PUT` by id, users, history | Phases 2 and 3; attestations after Phase 5 |
-| 6 `feat/armature-merge` | Merge with a conflict report | Phase 2 for the merge and the store's conflict report; per-type filtering stays open (§6) |
-
-CoQui's `armature:check` can begin printing accepted and refused asks as soon as Phase 2 lands;
-Armature's own contract test in Phase 7 is the durable version of the same check. The CoQui
-handoff's statement that TerminusDB "has no three-way merge with markers" is out of date for
-v12 and should be corrected on CoQui's side when PR 6 is picked up. What CoQui, or any client,
-must act on as each phase lands is kept in `docs/client-changes.md`, newest first.
+CoQui's sequencing is in its own repository; what a client acts on is `docs/client-changes.md`.
 
 ---
 
