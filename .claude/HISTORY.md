@@ -6,6 +6,51 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-17, night (the cross-repo view; the Ledger, Lint and A4L plans cut to stubs; PRs #322 to #324, `armature-practice` PRs #27 to #29)
+
+**Where things stood at the close.** **Phase 8, 2026-12-17, night; `main` at `dca3d25`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (`rc9` out 2026-12-15, no final; GitHub issues #270 to #275); tools meanwhile. Armature holds information about itself only. The Ledger, Lint and A4L plans are stubs with their asks of the hub, their designs in their own repositories (PRs #323 and #324, GitHub issue #313). Armature's sessions are where effort is balanced across the eight repos: the start adds the `github-issues` skill's cross-repo view (PR #322; `armature-practice` PR #27). **Next: Amos's choice.**
+
+### Done
+
+- **`armature-practice` PR #27** (three commits): the `github-issues` skill's cross-repo view, one search over all eight repos, `armature-practice` included, reported after the repo's own list as Amos's queue (`question` without `waiting`), bugs, ready and waiting counts per repo and a line on where effort looks needed; a read, never written into the repo. `issues.md`'s view and terminal command name the eight repos rather than all 65 of the account's. How a pull request's body closes an issue, `Closes #n` on its own line (its GitHub issue #22). The import's approval in `tooling.md` (where it is kept, how to check and set it), what `migration.md`'s in-use check does when it did not load, and four facts (its GitHub issue #5).
+- **`armature-practice` PR #28:** a worktree of an approved checkout loads the import, in `tooling.md`.
+- **PR #322:** Armature's start adds the cross-repo view (`CLAUDE.md` § Sessions).
+- **PR #323:** `docs/ledger-plan.md` and `docs/a4l-bridge-plan.md` cut to stubs (63 and 41 KB to 3 KB each: what the tool is and its asks of the hub, §11 and §14, now pointers to issues); `docs/lint-plan.md`'s §12 and §13 cut to pointers; README, the development plan, the explainer, the research path, ADR-0093 (proposed), `CLAUDE.md`'s map and SESSION.md items 39, 51, 52 and 64 updated. Closed GitHub issue #313.
+- **PR #324 and `armature-practice` PR #29:** dates corrected from 2026-12-18 to 2026-12-17, and the Ledger stub's stale line on the review's §6 documents; `tooling.md` gains that GitHub's times are UTC.
+- **Issues in `armature-practice`:** #24 closed (PR #23, from an armature-a4l session, had done it without naming it); #5 and #22 closed by PR #27; #25 and #26 filed, #5's two decisions as `question` issues.
+
+### Session notes
+
+- Amos asked which repos the start checks for issues: only its own, so `armature-practice`'s backlog went unseen. He plans to balance effort across the repos from Armature's sessions, and chose the view in the shared skill, turned on by Armature's `CLAUDE.md`, over a skill of Armature's own or a SessionStart hook.
+- The first searches returned nothing, with no error: zsh does not split an unquoted string of `--repo` flags, and `gh search` reads flags placed after its `--` as search words. The skill and `issues.md` carry the forms that work, each tested.
+- Two things had been done unseen in other repos, which is the case for the view: PR #23 did `armature-practice` #24's work without naming it, and #313's three blockers closed the same day without Armature noticing.
+- Amos asked whether a session in a worktree loads the import. Tested with headless sessions and three controls: it does, and an unapproved outside import does not load headless either.
+- Two of Claude's errors were caught at the close and corrected by PRs #324 and #29: dates written from `gh`'s UTC output, a day late; and a line in the Ledger stub carrying the review's §6 documents as owed, copied from the plan's old §11 without checking.
+
+### Facts from 2026-12-17, night, worth keeping
+
+- `gh search issues` over several repos: build `--repo` flags as a zsh array, and put every flag before `--` (the skill's cross-repo view; `issues.md`).
+- The import's approval is kept per project folder in `~/.claude.json`, and a worktree takes its checkout's (`tooling.md`, Claude Code).
+- GitHub's times are UTC; a document's date is `date +%F` (`tooling.md`, gh).
+- `armature-practice` has no CI: a pull request's `statusCheckRollup` is empty, so its merge check is the state and `CLEAN` alone.
+- Ledger's repository is private, Lint's and A4L's public; the stubs link each plan as it stood here at `e40fde6`, since a public reader gets "not found" from Ledger's.
+- The review's §6 documents were brought into line by PR #258 on 2026-12-15 (the Ledger stub, §11).
+- The bullet of Lint's §13 that Lint did not take in, Vale tried on Armature's documents, is this file's entry of 2026-12-13.
+
+### Decisions taken
+
+- **The cross-repo view at Armature's start** (Amos, option 1 of 3): the `github-issues` skill (`armature-practice` PR #27), `CLAUDE.md` § Sessions (PR #322).
+- **`armature-practice` #5's two decisions as `question` issues** #25 and #26, so the queue shows them (Amos approved).
+- **Lint's §14 and §15 stay** with the hub's checks design, since Lint took in only §12 and §13 (Amos, "do that now"; the plan's note, PR #323).
+- **The stubs' shape:** the headings records cite kept, a note that §n means the same section in the tool's repository, the plan as it stood linked at `e40fde6` (PR #323).
+- No issue for an interactive or VS Code session in a worktree: `tooling.md` states the limit.
+
+### Moved from SESSION.md
+
+- The hand-off of 2026-12-17, evening (the Ledger review in its own session; the sibling repos' issues, after which #313): done or theirs.
+
+---
+
 ## 2026-12-17, evening (Armature stops tracking the other repos; PR #312, `armature-practice` PRs #19 and #21)
 
 **Where things stood at the close.** **Phase 8, 2026-12-17, evening; `main` at `6234d89`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (`rc9` out 2026-12-15, no final; GitHub issues #270 to #275); tools meanwhile, Ledger first. Armature now holds information about itself only (PR #312; `CLAUDE.md`, What not to do; `practice.md` § Writing): other repos' status and plans left its documents, and the Ledger, Lint and A4L plans become stubs once each repository takes its design in (armature-ledger GitHub issue #3, armature-lint #10, armature-a4l #6; here GitHub issue #313). **Next: Amos's choice.**
