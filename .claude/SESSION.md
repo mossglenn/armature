@@ -6,7 +6,7 @@ The state a session needs: where things stand, what is next, what is in flight. 
 
 ## Current Phase
 
-**Phase 8, 2026-12-18; `main` at `6779133`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (`rc9` out 2026-12-15, no final; GitHub issues #270 to #275); tools meanwhile. Armature holds information about itself only. The Ledger, Lint and A4L plans are stubs with their asks of the hub, their designs in their own repositories (PRs #323 and #324, GitHub issue #313). Armature's sessions are where effort is balanced across the eight repos: the start adds the `github-issues` skill's cross-repo view (PR #322; `armature-practice` PR #27). **Next: Amos's choice**, the parallel-work proposal (Active Decisions) among the options.
+**Phase 8, 2026-12-18, later; `main` at `869bab7`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (`rc9` out 2026-12-15, no final; GitHub issues #270 to #275); tools meanwhile. Armature holds information about itself only. The Ledger, Lint and A4L plans are stubs with their asks of the hub, their designs in their own repositories (GitHub issue #313). The Design Graph gained its design systems, a way of designing the drawing's columns follow: `docs/graph-view-plan.md` §15 defines Backward design and Action mapping, built after the breaking release (item 65). Armature's sessions are where effort is balanced across the eight repos: the start adds the `github-issues` skill's cross-repo view. **Next: Amos's choice**, the planning step for GitHub issue #329, which is unblocked, or the parallel-work proposal (Active Decisions).
 
 ---
 
@@ -78,6 +78,7 @@ Numbered items keep their numbers, since documents cite them. A done item keeps 
 62. *Done 2026-12-16, later (PRs #269, #309; HISTORY.md, that entry).* **Left, each when its case arrives:** the scan per write behind the read (GitHub issue #276); the memo keyed by commit, not database, as the history memo is; no test of an update from a parent other than `main`; `/code-review` not run on the last change (`namedUsers`)
 63. *Done 2026-12-16 to 17: the shared practice made and all seven repositories moved onto it, Armature last; its in-use check, memory removals and issue switchover (PRs #310, #311; `armature-practice` PRs #3, #12, #16 to #18; GitHub issue #2 there closed; HISTORY.md, 2026-12-17, both entries).* **Left:** the desktop plan's §15 question 12 and the explainer's §29 to name GitHub issues #306 and #283, when either is next edited
 64. *Done 2026-12-17, evening (PR #312; `armature-practice` PR #21; HISTORY.md, that entry): Armature keeps only its own work; the sibling repos' issues filed.* *GitHub issue #313, the three plans cut, done 2026-12-17, night (PRs #323 and #324; HISTORY.md, that entry).*
+65. → GitHub issue #329, the Design Graph's design systems, blocked by #275 and planned now; `docs/graph-view-plan.md` §15 is the definition and holds the ten decisions of 2026-12-18. Beside it: GitHub issues #332 (the Walkthrough narrated by the system, blocked by #329) and #331 (§9.2's module paths, which predate the built tree)
 
 ---
 
@@ -108,7 +109,7 @@ None. **Watch:** a 0.1.5 app cannot merge into `main` on an instance at revision
 
 The conventions every session applies are the shared practice's Writing section and CLAUDE.md's "Documents that follow a change" (which documents follow a change, `client-changes.md` as the revision list); `CLIENT_REVISION` is 2026-12-16 on `main`.
 
-**First:** check CI on `main` by workflow (`6779133`'s run was not waited for), then report the cross-repo view (`CLAUDE.md` § Sessions). **Then Amos chooses where effort goes:** here, #277 (the 12.0.7 merge check) is the one bug; CoQui had 21 ready issues and nine of his questions on 2026-12-18; or planning the parallel-work setup (Active Decisions), whose first step is the shared allocator and Armature's own setup. Both machines run the 0.2.2 release on `desktop-channel`, so the next release reaches them through the updater, unless a rehearsal build is installed again.
+**First:** check CI on `main` by workflow (`869bab7`'s run was not waited for), then report the cross-repo view (`CLAUDE.md` § Sessions). **Then Amos chooses where effort goes:** the planning step for GitHub issue #329 is ready and needs no release (item 65; read `docs/graph-view-plan.md` §15 whole first, since it settles ten decisions a plan must not reopen); here, #277 (the 12.0.7 merge check) is the one bug; CoQui had 21 ready issues and nine of his questions on 2026-12-18; or planning the parallel-work setup (Active Decisions), whose first step is the shared allocator and Armature's own setup. Both machines run the 0.2.2 release on `desktop-channel`, so the next release reaches them through the updater, unless a rehearsal build is installed again.
 
 **Also waiting on Amos:** the rehearsal's leftovers, harmless (the drafter and an Open merge request on `armature_oidc`); starting Armature on the PC from the Start menu if not yet done; the Tauri report, low priority (item 60).
 

@@ -6,6 +6,46 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-18, later (the design systems defined for the Design Graph; GitHub issue #329, PR #330)
+
+**Where things stood at the close.** **Phase 8, 2026-12-18, later; `main` at `869bab7`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (`rc9` out 2026-12-15, no final; GitHub issues #270 to #275); tools meanwhile. Armature holds information about itself only. The Design Graph gained its design systems: `docs/graph-view-plan.md` §15 defines a way of designing that the drawing's columns follow, Backward design and Action mapping, built after the breaking release (GitHub issue #329, blocked by #275). Armature's sessions are where effort is balanced across the eight repos; the start adds the `github-issues` skill's cross-repo view. **Next: Amos's choice**, the planning step for GitHub issue #329, which is unblocked, among the options.
+
+### Done
+
+- The start: CI on `main` green through `f81df61`; TerminusDB still at `12.1.0-rc9`, so the hold stands; the cross-repo view's second run (98 open issues over the eight repos, 16 of Amos's questions, three bugs; CoQui the one repo over ten ready). Read only, nothing of it kept here.
+- **`docs/graph-view-plan.md` §15, the design systems** (PR #330, merged as `869bab7`): the two systems, Action mapping's five columns as a table, the ten decisions of this date, and what the change asks of `stages.ts`, `derive.test.ts` and `layout.ts`. Appended as §15 with a pointer sentence in §4.2 and §8 and a dated note on the status banner; §§1 to 14 are not rewritten.
+- **GitHub issue #329** filed, pointing at §15 rather than restating it, with #275 set as a blocker through GitHub's own relationship (`addBlockedBy`) as well as the body line, and no `waiting` label since the trigger is another issue.
+
+### Session notes
+
+- Amos asked for a GitHub issue defining a way to present the graph by the design approach in use, and asked to be questioned rather than assumed about. Eleven questions over three rounds; he answered every one, overruling the recommendation once (the name).
+- **`lens` was already taken,** which reshaped the feature before any assumption was made: five lenses are built, `lens` is a chosen vocabulary term meaning a coloring, and the new thing changes columns. Plan §2 had already named Bloom's *perspectives* as the abstraction. Amos chose "design system" over perspective, framing and arrangement, with the component-library confusion named; it holds because this repo calls that "the visual language".
+- **Action mapping is already in Armature's accepted schema,** which no one had connected to the viewer: `Need` (ADR-0082 decision 11), `GenericTarget` (ADR-0076), `Diagnosis` (ADR-0083, which names the action map as the method that makes it a step), and a declining declaration (ADR-0077) are four of the method's five steps, all accepted and none built. That is why the feature is defined now and built after the breaking release.
+- **The sharpest constraint was ADR-0082's,** that no figure may depend on `kindName`: after the release an action and a topic are both `GenericTarget`, told apart only by that free text. So the reader maps the kinds present to the system's columns, and the feature became the first client case for the ADR's open question 7 (GitHub issue #291).
+- Amos asked whether writing the plan first and linking the issue to it from first posting would be cleaner. It is, and it is what `issues.md` asks: an issue is not in `CLAUDE.md`'s list of where a fact lives, so ten decisions held only in an issue body had no home. The issue then came in at the standard's length.
+
+### Facts from 2026-12-18, later, worth keeping
+
+- **Sections 1 to 14 of `docs/graph-view-plan.md` are cited from outside the file** — `SESSION.md` item 2, GitHub issue #302, `layout.ts`, `state.ts`, `lenses.ts` and `@armature/vocabulary` — so a new section is appended and pointed at, never inserted. Home: this entry, and the plan's own status note.
+- **`check:vocabulary` scans `app/app` for avoided words** (ADR-0073 decision 6), so a viewer label is machine-checked against the vocabulary when built: "profile" as the selector's name would have failed CI. Home: this entry.
+- **A documents-only pull request runs two checks,** the `changes` gate and the `app` job; the other five are skipped. Home: `CLAUDE.md` § CI already says so.
+- **§9.2's module paths predate the built tree** (`app/app/graph/`, `GraphCanvas.tsx` against `app/app/(design)/graph/`, `GraphView.tsx`, and a `LensRail.tsx` the plan never named). Noted in §15.5 and filed at this close as GitHub issue #331, with #332 for the Walkthrough §15.5 promised.
+
+### Decisions taken
+
+All ten recorded in `docs/graph-view-plan.md` §15, decided with Amos this date:
+
+- **The name is "design system"**, a way of designing, with the viewer's own styling left as "the visual language" (§15 opening). Recommended against for the component-library confusion; chosen anyway, and defensible here.
+- **Today's columns are the Backward design system** (§15.1), as §14 item 13 settled them, not "performance improvement"; a performance-improvement reading is a possible third.
+- **Defined now, built after the breaking release, both systems together** (§15.1), on the intent-frameworks review's D3 against overfitting to objectives.
+- **View state only**, `?designSystem=`, no route and no class change (§15 opening, §1).
+- **The reader maps `kindName` to the system's columns** (§15.3), since ADR-0082 lets no figure depend on it; the default list waits for GitHub issue #291.
+- **A system controls columns, headers, each record's stage and what starts hidden**, and leaves hues, glyphs, edges and the panel alone (§15.2).
+- **The Design Graph and the Focus page** (§15.5); the Walkthrough's per-system text is a later addition.
+- **Action mapping has five columns**, "Not training" among them (§15.1).
+- **A system composes with a lens**, whose legend says when the read goes thin under it (§15.4, §8's pointer).
+- **An invented action map joins the seed** (§15.6), the method's published examples being copyrighted.
+
 ## 2026-12-18 (the cross-repo view's first start; working in parallel across sessions and repos; no PRs)
 
 **Where things stood at the close.** **Phase 8, 2026-12-18; `main` at `6779133`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (`rc9` out 2026-12-15, no final; GitHub issues #270 to #275); tools meanwhile. Armature holds information about itself only. The Ledger, Lint and A4L plans are stubs with their asks of the hub, their designs in their own repositories (PRs #323 and #324, GitHub issue #313). Armature's sessions are where effort is balanced across the eight repos: the start adds the `github-issues` skill's cross-repo view (PR #322; `armature-practice` PR #27). **Next: Amos's choice**, the parallel-work proposal (Active Decisions) among the options.
