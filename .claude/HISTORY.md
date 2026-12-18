@@ -6,6 +6,48 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-18, late night (Orca's worktree setup run end to end and fixed, two contract suites at once; PR #337, `armature-practice` PRs #32, #33 and #35)
+
+**Where things stood at the close.** Phase 8, 2026-12-18, late night; `main` at `7b70051`, client revision 2026-12-16. Armature's own development still waits for TerminusDB 12.1.0 (`rc9` out 2026-12-15, no final; GitHub issues #270 to #275); tools meanwhile. Armature holds information about itself only. The Ledger, Lint and A4L plans are stubs with their asks of the hub, their designs in their own repositories (GitHub issue #313). The Design Graph's design systems are defined in `docs/graph-view-plan.md` §15, built after the breaking release (item 65). An Orca worktree of this repository sets itself up and Orca has now run one end to end — its own `armature_wt_<name>` database, a decade of ports to itself, no credential in any file (`orca.yaml`, `scripts/worktree-setup.sh`; PR #337, item 66) — and two contract suites ran at once against their own databases, 923 tests green in each. A multi-repo task folder is adopted, which is the layout all four of that run's faults came from. Armature's sessions are where effort is balanced across the eight repos: the start now fetches and pulls before it reads anything.
+
+### Done
+
+- **The end-to-end run, and the four faults it found** (PR #337, six commits `311d528` to `7658db8`). Every one followed from Orca opening this project as a task folder, where the workspace is a directory above the checkout: `ORCA_WORKSPACE_NAME` is the member checkout's basename, so the database name and ports collapsed to the repository's own in every such workspace; `bash scripts/worktree-setup.sh` and both `defaultTabs` commands ran a level too high; the `store` tab's `docker compose up` recreated the shared container, since compose's `working_dir` label differs per checkout; and the hub band 3110-3500 overlapped the viewer band 3010-3400, thirty ports with two owners. The name now comes from the workspace and a name that is the repository's own is refused; every path is anchored; the store tab asks before starting, detached; a slot owns a decade.
+- **Two contract suites at once, proven:** 60 files and 923 tests green in each, run concurrently against `armature_wt_workspace_test` and `armature_wt_setup_e2e`, 802s and 808s, no throughput penalty against a single run. Each suite's transient `…_cycle_remote_…` database was namespaced to its own worktree and cleaned up by it, and the real `armature` finished with the document count it started with.
+- **The self-test grew from 14 cases to 27,** the naming and the ports beside the guard, each written before its fix and watched to fail. The port case listed all thirty doubly-owned ports when run against the old formula.
+- **`armature-practice`:** `tooling.md` § Orca corrected, three facts (PR #32); `fetch` and pull added as the session start's step 1 (PR #33); the task folder adopted in `practice.md` § Branches item 2 (PR #35).
+- **Repair and tidying:** the local `armature` recreated and reseeded to 72 after two suite runs drifted it to 226; the `setup-e2e` workspace, its branches and its database retired; both primary checkouts pulled; `workspace-test` reset onto `main`.
+
+### Session notes
+
+- Amos asked whether the plan for adding `orca.yaml` had been safe and successful. Safe, provably: the allowlist guard passed every case, the real database kept its documents, and `.worktreeinclude` carried the index without the socket or the pid files. Not successful: Orca ran a stale `pnpm install` from its own Project Settings instead, so the committed file had never run at all.
+- **The session's own worst mistake was a test harness.** To get `TERMINUS_PASS` it sourced the primary checkout's `app/.env.local`, which also sets `TERMINUS_DB=armature`, and the environment beats the file by design — so the first two "concurrent" suites were both writing to the real database. They produced 20 plausible failures apiece, clustered in long-poll and branch-lifecycle tests, exactly the signature contention would give. The theory built on them was wrong. What caught it was querying the seeded database directly and finding it correct, which made the failures impossible.
+- Five attempts were needed before a run completed, each failing one layer further in: Orca's command source, then the working directory, then the secret's value, then the tabs' environment, then compose's verb. The step size shrinking is what finally made it look finished rather than lucky.
+- A review of everything the session touched found three places where a corrected fact had been left standing elsewhere: `ORCA_WORKSPACE_NAME` in the script, `tooling.md` and `SESSION.md`; the secret's reach in `orca.yaml`'s header after `tooling.md` had it fixed. A fact that each place has its own reason to restate is where "one home per fact" leaks.
+- Orca's own fault was reported upstream as `stablyai/orca#73383`: clearing the last local setup script strands `commandSourcePolicy` on `local-only`, so setup becomes a silent no-op while Project Settings still shows the committed script as approved.
+
+### Facts from 2026-12-18, late night worth keeping
+
+- **A secret reaches terminals and setup scripts but not an agent chat** (`tooling.md`, PR #32; `orca.yaml`'s header, PR #339). That is why an agent goes looking for the password and finds the file that also carries the wrong `TERMINUS_DB`; take the one variable, never the file.
+- **Orca's Project Settings decide whether a committed `orca.yaml` runs at all:** Worktree hooks → Advanced → Command source, "orca.yaml only", scripts approved. A local setup script wins silently (`tooling.md`, PR #32)
+- **A `defaultTabs` command receives none of Orca's path variables,** and opens in the workspace, not the checkout; only the setup script gets `ORCA_WORKTREE_PATH` and `ORCA_ROOT_PATH`
+- **One store serves every worktree, one database each inside it.** Compose resolves every worktree to the same container, and running `up` from one recreates it for all of them
+- **The contract suite is ~14 minutes unsharded on this Mac,** against CI's three shards of 3m47s, 7m26s and 4m05s; two at once cost nothing measurable
+
+### Decisions taken
+
+- **A multi-repo task folder is adopted,** for the narrow case of a session's repo plus `armature-practice` (`practice.md` § Branches item 2, `armature-practice` PR #35; GitHub issue #34). This reverses "A multi-repo task folder is not adopted" in this day's night entry below: it was recorded as declined, `tooling.md` recorded it as undecided, and every session since had in fact run in one. Nothing else in Branches item 2 changes, since a member checkout is a worktree of its own.
+- **A worktree's name comes from the Orca workspace, not from `ORCA_WORKSPACE_NAME`,** and a name that is the repository's own is refused rather than shared (PR #337). This supersedes "A worktree's ports are derived from `ORCA_WORKSPACE_NAME`, not allocated" in the entry below.
+- **A port slot owns a decade,** 3110-3119 up to 3500-3509, so no port belongs to two slots. Two names hashing to one of the 40 slots still collide; left as GitHub issue #338 rather than fixed, since the choice between a wider modulus and noticing the clash at startup is open (PR #337).
+- **`HISTORY.md`'s entries are not rewritten when a decision is reversed.** The reversal is recorded here, in the entry that made it, and the superseded decision stays as the record of what was decided that night.
+
+### Moved from SESSION.md
+
+- Item 66's detail: the four faults, the two-suite proof and the self-test's growth, left as the item's number, dates and `**Left:**` pointers
+- The Active Decision on whether a task folder is adopted, settled above
+
+---
+
 ## 2026-12-18, night (Orca reviewed for this workflow, and Armature's worktree setup built and safety-tested; PR #334, `armature-practice` PR #30)
 
 **Where things stood at the close.** **Phase 8, 2026-12-18, night; `main` at `37ad994`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (`rc9` out 2026-12-15, no final; GitHub issues #270 to #275); tools meanwhile. Armature holds information about itself only. Nothing merged this session: the setup an Orca worktree needs — its own store database and ports, the store password from the keychain and never in a file — is PR #334, every check green, waiting on Amos's word to merge, and the Orca facts are `armature-practice` PR #30. Armature's sessions are where effort is balanced across the eight repos; the start adds the `github-issues` skill's cross-repo view. **Next:** merge PR #334, then one Orca worktree end to end, the secret now declared.
