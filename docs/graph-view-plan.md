@@ -2,6 +2,8 @@
 
 *Status: accepted 2026-10-22, the questions in §14 answered the same day. A plan for the viewer's graph pages, Phase 8 of `development-plan.md`. When the pages are built, this document becomes their description and the decisions here move to the explainer and SESSION.md.*
 
+> **Later change (2026-12-18):** §15 added, the design systems, decided with Amos the same day (GitHub issue #329). Nothing above it is rewritten: §4.2's table becomes one system's columns and §8's rule gains its companion, each by a pointer.
+
 Abbreviations: ADR (Architecture Decision Record, `schema/docs/adr/`), API (application programming interface), CSS (Cascading Style Sheets), DOM (Document Object Model), PNG (Portable Network Graphics), PR (pull request), SVG (Scalable Vector Graphics), URL (Uniform Resource Locator).
 
 ---
@@ -109,6 +111,8 @@ The lifecycle order is the one encoding the schema does not carry; it is a table
 | 8 | Datasets | `LearningDataset` | cyan | table |
 | 9 | Metrics | `LearningMetric` | brown | gauge |
 | 10 | Notes and findings | `DesignNote`, `DesignFinding` | gray | pencil, triangle-alert |
+
+This table is the **Backward design** system's columns. §15 adds a second system, the action map's, and says what a system controls and what it leaves alone.
 
 The order is backward design's: items (the evidence that an objective is met) before activities (the experiences that produce it), then the two containers a module holds in one column, so that every edge in that part of the drawing spans at most one column. Outcome records sit in their own two columns after the course rather than beside the modules, so the header reads as the loop the project describes: design on the left, delivery in the middle, measurement on the right, and a metric's `subject` edge reaching back across to the item it measures. Notes and findings trail everything: they are about the design, not in it.
 
@@ -233,7 +237,7 @@ A lens recolors the drawing by one intelligence read, one at a time, chosen in t
 | **Outcomes** | the export's metrics | Items tinted by their most recent metric's value (a diverging scale around the median), datasets and metrics brightened; the Walk action one click away |
 | **Changes since** | `GET /branches/:name/changes?since=<commit>` | Records added since the commit outlined green, changed amber, removed shown as ghosts; `?since=` names the commit; the panel's History tab links here |
 
-Lenses compose with the class filters and the relations. Two lenses at once was considered and declined: one question per drawing is what keeps a figure readable.
+Lenses compose with the class filters and the relations. Two lenses at once was considered and declined: one question per drawing is what keeps a figure readable. A lens and a design system do compose, since one colors and the other columns (§15.4).
 
 ---
 
@@ -368,3 +372,63 @@ Decided on reviewing PR 1 (2026-10-22):
 13. **The column order follows backward design**: evidence · needs · objectives · items · activities · assessments and lessons · modules · course · datasets · metrics · notes and findings. Items before activities (the evidence before the experiences), and both containers a module holds in one column after them, so every edge in that part of the drawing spans at most one column (a placement skips the activities, an activity's `targets` skips the items). The first build had items and activities in one column with the group first, which drew the two containment chains in opposite directions.
 14. **Paired hues for a container and what it holds**: items and assessments are two purples, activities and lessons two greens, each pair checked against the palette's adjacent-pair rules since activities and lessons are neighboring columns.
 15. **`ActivityGroup` is renamed `Lesson`** (done the same day, ADR-0064): an ordered set of activities a module schedules, the peer of an assessment (an ordered set of items); `LessonActivityLink` and `ModuleLessonLink` with it.
+
+---
+
+## 15. Design systems
+
+*Added 2026-12-18, decided with Amos the same day (GitHub issue #329). Not built: the Action mapping system's records arrive with the breaking release (GitHub issue #275), and the two systems are built together.*
+
+A **design system** here is a way of designing — action mapping, backward design — and not a component library; the viewer's own styling is the visual language (§4, `docs/visual-language.md`). The columns of §4.2 are one design system's. A design built by action mapping reads wrongly in them: its goal looks like a need, its actions like objectives, and the step that asks why people are not doing the thing has nowhere to sit at all. So the reader chooses the system the drawing is laid out by, in the URL as `?designSystem=`, and the same records are columned by the method that produced them.
+
+Choosing one is a reader's choice about a drawing, never a fact about the design: nothing records which system a design was built by, and nothing is written. A reader may look at an objectives-first design through the action map's framing and see what it does not record, which is the more interesting direction, and the reason this stays view state (§9.3) and changes no route and no class (§1).
+
+### 15.1 The two systems
+
+**Backward design**: the columns of §4.2, named for what §14 item 13 settled them as.
+
+**Action mapping**: the method's five steps, each a column.
+
+| Column | What sits in it |
+|---|---|
+| Goal | the measured goal: a `Need` (ADR-0082 decision 11) |
+| Actions | what people must do: a `GenericTarget` (ADR-0076, ADR-0082) |
+| Why not | why they are not doing it: a `Diagnosis` (ADR-0083, which names the action map as the method that makes this a step) |
+| Practice | practice activities: a `LearningActivity` with the items used formatively inside it (ADR-0061) |
+| Not training | what will not become a course: a declaration that declines a target or hands it elsewhere (ADR-0077) |
+
+The fifth column is what most distinguishes action mapping from objectives-first design, the deliberate refusal to train, and is the reason the system is worth drawing rather than describing.
+
+Two systems, not one and not six: the intent-frameworks review's D3 recommends building action mapping alongside objectives rather than after them, so that the abstraction does not overfit the objectives case (`docs/research/alignment-targets/intent-frameworks-review.md`). A third — a performance-improvement reading of the loop, a knowledge-component one — is then an addition against a mechanism two members have already tested.
+
+### 15.2 What a system controls, and what it leaves alone
+
+A system supplies the column list, each column's header, the stage of every drawn record, and which classes start hidden in the filter rail. It does not touch the hues, the glyphs, the edge rules of §4.3 or the detail panel: a record is recognizably the same record in either system, which is what makes moving between them mean anything, and §4.2's hue enumeration is run once rather than once per system.
+
+### 15.3 Finding the actions
+
+After the breaking release an action and a topic are the same class, `GenericTarget`, told apart only by `kindName`, the design's own word for the kind, free text. ADR-0082 is explicit that the hub filters and groups by `kindName` and does nothing else — "no rule, default or figure depends on it" — so the Action mapping system may not column by it on its own authority.
+
+The reader does instead: the system lists the `kindName` values the drawing holds and the reader assigns them to its columns, carried in the URL like every other view choice, so a figure's framing travels with its link and §11's stamp names it. A kind left unassigned sits in the system's trailing column.
+
+This is the first client case for ADR-0082's open question 7, whether a project agrees a list of kind names (GitHub issue #291, whose recommendation is a suggested list in `@armature/vocabulary` with nothing enforced by the hub). When that list exists the system offers it as the default mapping and the reader still overrides it; until then the mapping is the reader's each time.
+
+### 15.4 A lens and a design system compose
+
+§8 declined two lenses at once because both color the same drawing. A design system columns and a lens colors, so the two compose freely: this action map, colored by what was actually measured, is the drawing a researcher would ask for.
+
+A read can go thin under a system it was not written for — coverage counts questions per objective, so it marks little where the targets are actions — and the legend says so, rather than leaving a lens that marked nothing looking broken.
+
+### 15.5 What it asks of the code
+
+`stages.ts` holds one table keyed by class, and `derive.test.ts` requires every concrete artifact class to have a stage in it, the way the generator requires a category. Both become per-system: each system total over the classes it draws, the classes it has no step for in its trailing column and hidden by default. A system's stage cannot come from the class alone (§15.3), so a stage is a function of the record rather than a lookup.
+
+`layout.ts`'s anchor chain rests on every drawn edge running from an earlier stage to a later one, with same-stage edges marked and withheld from the ranking (§9.2). Each system is checked against that, since reordering the columns can turn an edge that spanned forward into one that does not.
+
+The selector sits in the filter rail beside the lens picker, on the Design Graph and the Focus page, which share the layout rules and would diverge visibly if only one followed the system (§3.2). The Walkthrough's step text is templated from the classes crossed (§7.2), so an action map walked as its five steps is a later addition with an issue of its own.
+
+*(The module paths in §9.2 predate the built tree: the pages are under `app/app/(design)/graph/`, the canvas is `GraphView.tsx`, and the lens picker is `LensRail.tsx`.)*
+
+### 15.6 What it is drawn against
+
+The seed holds no action-mapped design, and the method's published examples are copyrighted: the worked example of `docs/research/alignment-targets/trial-encoding-round-four.md` is described there by counts and short labels of our own precisely because it can test a model but cannot ship as seed data or as a fixture. So a small action map in Armature's own words joins the seed as a further commit (`scripts/seed_data.js`): one goal, three or four actions, their diagnoses, the practice activities, and one target declined. Without it the system's first impression is five columns with three of them empty.
