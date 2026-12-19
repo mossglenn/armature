@@ -10,7 +10,8 @@
 # The setup work itself lives in scripts/worktree-setup.sh so that it can be reviewed and
 # self-tested (`bash scripts/worktree-setup.sh --self-test`) like any other script here. It names
 # the worktree's database and ports after the Orca workspace's own directory, which in a task
-# folder is the folder, not the member checkout, and refuses a name that is the repository's own.
+# folder is the folder, not the member checkout, and refuses a name that is the repository's own
+# or a pair of ports another workspace already holds.
 #
 # Nothing here reaches a worktree until Orca is set to take it: Project Settings -> Worktree hooks
 # shows which source is in force, and this file's is used only once "orca.yaml scripts" is
