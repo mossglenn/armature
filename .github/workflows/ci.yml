@@ -29,9 +29,11 @@
 #             (`build:hub`, `build:operator` and `build:desktop`, esbuild over
 #             app/server.ts, app/operator.ts and app/desktop.ts; ADR-0062,
 #             ADR-0069). It also runs the worktree setup script's self-test,
-#             44 cases over the database guard, the workspace naming and
-#             directory, the port bands, the clash verdict, the port probe and
-#             the shared skill's link
+#             every case of it, over the database guard, the workspace naming
+#             and directory, the port bands, the clash verdict, the port probe,
+#             the shared skill's link and what teardown may drop (the count is
+#             not repeated here: the script prints it, and a number in two
+#             places goes stale in one of them)
 #             (GitHub issue #341): scripts/ is outside the npm workspace, so
 #             no other job reaches it, and nothing but a person remembering
 #             ran those cases before. Among them is the guard that keeps

@@ -27,6 +27,19 @@ setupAgentStartupPolicy: wait-for-setup
 # working directory, a level above this repository's checkout, so a relative path misses.
 scripts:
   setup: bash "${ORCA_WORKTREE_PATH:?Orca set no ORCA_WORKTREE_PATH for setup}/scripts/worktree-setup.sh"
+  # Run before Orca removes this worktree, and only when the removal asks for it
+  # (`orca worktree rm --run-hooks`; an archive hook is skipped otherwise, so a removal without
+  # that flag still leaves the database behind). It drops this worktree's own
+  # armature_wt_<name> database, which holds nothing but the seed, and refuses every other name
+  # through the same guard the recreate is held to (GitHub issue #336, decided 2026-12-18).
+  #
+  # It must not fail. A failed archive hook blocks the removal outright — nothing is stopped,
+  # deleted or deregistered, and --force does not waive it, only --allow-failed-archive-hook —
+  # so the script reports a store that is down, an unresolved password or a refused name, prints
+  # the command to finish by hand, and still exits 0. Hence no `:?` here either: a missing
+  # variable must not be the thing that keeps a worktree alive. The path is found as the tabs
+  # below find it, from the task folder's marker, and the script falls back to its own checkout.
+  archive: 'cd "${ORCA_WORKTREE_PATH:-.}"; [ -f .orca-task-folder.json ] && cd armature; bash scripts/worktree-setup.sh --archive'
 
 # Each command finds the checkout rather than trusting the directory the tab opens in: a task
 # folder — several repositories opened as one workspace — opens its tabs at the folder's root, and
