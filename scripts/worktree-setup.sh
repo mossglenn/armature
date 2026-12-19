@@ -2,13 +2,18 @@
 # worktree-setup.sh
 # Prepares a fresh Orca worktree of this repository: installs dependencies, gives
 # the worktree its own store database and ports, seeds that database, and links
-# the shared github-issues skill into it.
+# the shared github-issues skill into it. With --archive it is the other end:
+# the worktree's own database goes when the worktree does.
 # Called by orca.yaml's scripts.setup (orca.dev/docs/model/orca-yaml); it is a
 # repository file, not an inline heredoc, so that it can be read, reviewed and
 # self-tested like any other script here.
 #
 # Usage:
 #   bash scripts/worktree-setup.sh              # prepare the worktree named by the environment
+#   bash scripts/worktree-setup.sh --archive    # drop this worktree's own database, before Orca
+#                                               # removes the worktree; refuses every other name
+#                                               # and never exits non-zero, since a failed archive
+#                                               # hook blocks the removal outright
 #   bash scripts/worktree-setup.sh --self-test  # check the guard, the naming, the ports, the
 #                                               # clash and the shared skill's link; reaches no
 #                                               # store, no worktree and no linker, the
@@ -177,6 +182,64 @@ link_shared_skill() {
   fi
 }
 
+# ---------------------------------------------------------------------------
+# Teardown
+# ---------------------------------------------------------------------------
+# The database setup recorded in app/.env.local, which is the one to drop. Reading what setup
+# wrote beats deriving the name again: a workspace renamed after setup derives a second name,
+# while the database that exists is the one that was written. Empty when there is no such file
+# or it names no database, which is a worktree setup never finished.
+recorded_database() {
+  local file=${1-}
+  [ -f "$file" ] || return 0
+  sed -n 's/^TERMINUS_DB=\([A-Za-z0-9_]*\)[[:space:]]*$/\1/p' "$file" | tail -n 1
+}
+
+# What teardown may do with a recorded name: a worktree's own database goes, anything else is
+# refused by the guard above, and a worktree that recorded none has nothing to drop.
+archive_verdict() {
+  local db=${1-}
+  if [ -z "$db" ]; then
+    printf 'nothing\n'
+  elif is_worktree_database "$db"; then
+    printf 'drop\n'
+  else
+    printf 'refuse\n'
+  fi
+}
+
+# Drops this worktree's database before Orca removes the worktree (orca.yaml's scripts.archive).
+# Nothing here is a reason to keep a worktree: `orca worktree rm --run-hooks` lets a failed
+# archive hook block the removal outright, which --force does not waive, so a store that is not
+# running, a password that did not resolve, an install that never happened and a refused name are
+# each reported with the command to finish the job by hand, and the status stays 0. What is lost
+# is the seed, which load_schema.js --recreate and seed_data.js write again in under a minute.
+archive() {
+  local worktree=${1-} db verdict
+  db=$(recorded_database "$worktree/app/.env.local")
+  verdict=$(archive_verdict "$db")
+  if [ "$verdict" = nothing ]; then
+    echo "No app/.env.local naming a database in $worktree, so none is dropped."
+    return 0
+  fi
+  if [ "$verdict" = refuse ]; then
+    echo "Refusing to drop $db: only a worktree's own armature_wt_<name> database may be dropped" >&2
+    echo "on teardown. It is left alone." >&2
+    return 0
+  fi
+  if [ -z "${TERMINUS_PASS-}" ]; then
+    echo "TERMINUS_PASS did not resolve, so $db stays. Drop it with:"
+    echo "  TERMINUS_DB=$db node scripts/load_schema.js --drop"
+    return 0
+  fi
+  echo "Dropping $db, this worktree's own database"
+  if ! (cd "$worktree" && TERMINUS_DB="$db" node scripts/load_schema.js --drop); then
+    echo "  $db was not dropped, so it stays; the store may not be running. Drop it with:" >&2
+    echo "  TERMINUS_DB=$db node scripts/load_schema.js --drop" >&2
+  fi
+  return 0
+}
+
 self_test_fails=0
 
 # Compare one result against what it should be, and count the misses.
@@ -328,6 +391,23 @@ time.sleep(20)' > "$tmpf" &
   check "a linker that is not" "$(skill_link_verdict "$tmpf")" absent
   check "no path at all" "$(skill_link_verdict "")" absent
 
+  # Teardown. The name comes from the file setup wrote, and the verdict from the same guard the
+  # recreate is held to; nothing here reaches a store.
+  echo "  the recorded database: the name setup wrote, not one derived again"
+  tmp=$(mktemp -d)
+  printf 'TERMINUS_DB=armature_wt_oyster\nPORT=3250\n' > "$tmp/with"
+  printf 'PORT=3250\n' > "$tmp/without"
+  check "a file naming one" "$(recorded_database "$tmp/with")" armature_wt_oyster
+  check "a file naming none" "$(recorded_database "$tmp/without")" ""
+  check "no file at all" "$(recorded_database "$tmp/absent")" ""
+  rm -rf "$tmp"
+
+  echo "  teardown: a worktree's own database goes and nothing else does"
+  check "armature_wt_oyster" "$(archive_verdict armature_wt_oyster)" drop
+  check "armature" "$(archive_verdict armature)" refuse
+  check "armature_test" "$(archive_verdict armature_test)" refuse
+  check "<empty>" "$(archive_verdict "")" nothing
+
   if [ "$self_test_fails" -ne 0 ]; then
     echo "FAIL  $self_test_fails case(s) wrong"
     exit 1
@@ -337,6 +417,17 @@ time.sleep(20)' > "$tmpf" &
 
 if [ "${1-}" = "--self-test" ]; then
   self_test
+  exit 0
+fi
+
+# The worktree being removed is this script's own checkout, since the hook runs the copy inside
+# it. That location is read from this file rather than from ORCA_WORKTREE_PATH on purpose: in a
+# task folder the variable has held the member checkout, but a workspace where it holds the
+# folder's root instead would send the archive one directory up, where there is no
+# app/.env.local, and it would report that there was nothing to drop and leave the database
+# behind. The file's own path cannot be wrong.
+if [ "${1-}" = "--archive" ]; then
+  archive "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
   exit 0
 fi
 
