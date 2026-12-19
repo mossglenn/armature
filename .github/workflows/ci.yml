@@ -28,7 +28,13 @@
 #             the operator tools and the desktop program's core bundle
 #             (`build:hub`, `build:operator` and `build:desktop`, esbuild over
 #             app/server.ts, app/operator.ts and app/desktop.ts; ADR-0062,
-#             ADR-0069).
+#             ADR-0069). It also runs the worktree setup script's self-test,
+#             41 cases over the database guard, the workspace naming and
+#             directory, the port bands, the clash verdict and the port probe
+#             (GitHub issue #341): scripts/ is outside the npm workspace, so
+#             no other job reaches it, and nothing but a person remembering
+#             ran those cases before. Among them is the guard that keeps
+#             load_schema.js --recreate off the real armature database.
 #
 # The desktop program's shell (desktop/, outside the workspace) has its own workflow,
 # desktop.yml, run when the shell or the core it carries changes.
@@ -165,11 +171,19 @@ jobs:
 
 
   app:
-    name: Lint, type-check, generated-types drift check, context budgets, the vocabulary and the bundles
+    name: Lint, type-check, generated-types drift check, context budgets, the vocabulary, the bundles and the setup script's self-test
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      # Before the install, since it needs nothing the install provides and takes
+      # under a second: a regression in it is reported while the rest is still
+      # resolving packages. The probe's listening-port case needs python3, which
+      # the runners carry; without it the self-test skips that one case, says so
+      # and still passes, so a runner image that drops python3 weakens the check
+      # quietly rather than failing the job.
+      - name: The worktree setup script's self-test
+        run: bash scripts/worktree-setup.sh --self-test
       - uses: actions/setup-node@v4
         with:
           node-version: 22
