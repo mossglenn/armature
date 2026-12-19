@@ -6,6 +6,47 @@ The log of AI-assisted sessions, one entry per session, newest first. `SESSION.m
 
 ---
 
+## 2026-12-18, sixth session (three worktree jobs: the self-test in CI, the skill's link, the database dropped on teardown; PRs #342 to #344, `armature-practice` PRs #40 and #41)
+
+**Where things stood at the close.** **Phase 8, 2026-12-18, sixth session; `main` at `021bb16`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (`rc9` out 2026-12-15, no final; GitHub issues #270 to #275); tools meanwhile. Armature holds information about itself only. The Ledger, Lint and A4L plans are stubs with their asks of the hub, their designs in their own repositories (GitHub issue #313). The Design Graph's design systems are defined in `docs/graph-view-plan.md` §15, built after the breaking release (item 65). An Orca worktree of this repository now sets itself up and tidies up after itself: its own `armature_wt_<name>` database and a pair of ports, both refused when another workspace holds the slot; the shared `github-issues` skill linked into it, which nothing carried there before; and that database dropped again on teardown, under the same guard, when the removal asks for hooks (`orca worktree rm --run-hooks`; a removal without the flag leaves it behind, GitHub issue #345, and no real teardown has run the hook yet, GitHub issue #346). The setup script's self-test covers 51 cases and CI's `app` job runs them, so a regression in the guard that keeps `load_schema.js --recreate` off the real `armature` database now fails a pull request (PRs #342 to #344, items 66 and 67). A multi-repo task folder is the shape sessions run in; every lesson the Orca runs have taught is in `armature-practice`'s `tooling.md`. **Next:** Amos's choice, the planning step for GitHub issue #329 among the options.
+
+### Done
+
+- **The setup script's self-test runs in CI** (PR #342, GitHub issue #341 closed): one step in the `app` job, before the install, which it needs nothing from. The job always runs, so the cases are checked even on a documents-only push. All 41 cases ran on the runner, the probe's listening-port case included, in 0.2 seconds.
+- **`link-skill.sh` learned worktrees** (`armature-practice` PR #40, its GitHub issue #39): a run with no arguments now walks `git worktree list` for each repo, and an argument holding a directory links that checkout alone, reading its repo from `origin` rather than the folder's name. Two faults were found in the writing and fixed before testing: the link now names the clone's copy of the skill, which a run from a worktree of that repo would otherwise have pointed into a directory that disappears with it, and `--remove` drops the shared `info/exclude` entry only when no checkout still holds a link, which would otherwise have exposed the others' links to git.
+- **Setup links the skill** (PR #343, closing `armature-practice` GitHub issue #39 across repos): `link-skill.sh "$worktree"` before `npm ci`, so a failed install still leaves a worktree whose sessions have the issue procedure. A machine without the clone, and a refusal from the linker, are each reported and survived, since `set -euo pipefail` would otherwise have made the second fatal. Self-test 41 to 44 cases.
+- **Teardown drops the worktree's database** (PR #344 with `1a03e6a`, GitHub issue #336 closed): `load_schema.js --drop` deletes and stops, and `orca.yaml`'s `scripts.archive` calls `worktree-setup.sh --archive`, which reads the name from the `app/.env.local` setup wrote and holds it to the same guard as the recreate. Self-test to 51 cases; `ci.yml` stopped repeating the count.
+- **A fault found in testing and fixed:** with `ORCA_WORKTREE_PATH` holding a task folder's root rather than the member checkout, the archive looked for `app/.env.local` one directory too high, reported nothing to drop and left the database — a silent no-op, the worst outcome for a cleanup step. `--archive` now anchors on the script's own file. Exercised with the variable set to the root, to the checkout, and unset.
+- **The orphan dropped** with Amos's word: `armature_wt_workspace_test`, left by the 2026-12-18 late-night run, went with the new `--drop`. The store holds one `armature_wt_*` database, this session's own.
+- **Four issues** touched: #341, #336 and `armature-practice` #39 closed; #345 (report the orphan databases a removal without `--run-hooks` leaves) and #346 (rehearse the hook on a real teardown) filed.
+
+### Session notes
+
+- The session's whole shape was Amos picking one small, self-contained job at a time from the start's ready list, confirming each pull request before the next was begun. Four merged in about ninety minutes, each with its own branch, CI run and merge.
+- The start found the fault that became `armature-practice` GitHub issue #39: this session had no `github-issues` skill, because an Orca worktree never carries its link, and the skill had to be read from `SKILL.md` by hand. The session then fixed the thing that had inconvenienced it, in both repos, and linked both of its own worktrees.
+- **Claude dropped this worktree's live database by mistake** while testing the archive's refusals: the "no env file" case was run in the real worktree, which has one, so `--archive` did exactly what it says and deleted `armature_wt_orca_issues`. It was rebuilt with `--recreate` and `seed_data.js` and verified with the operator's `check` (`No violations`); nothing was lost, no suite was running. The guard behaved correctly throughout — the careless command was the fault, which is an argument for the rehearsal GitHub issue #346 asks for rather than hand-run tests in a live worktree.
+- A `git pull` in the primary checkout hung on its network call at the last merge. The fast-forward was done locally instead, which works because two checkouts of one repository share its ref store.
+
+### Facts from 2026-12-18 worth keeping
+
+- **An archive hook is skipped unless `orca worktree rm --run-hooks` is passed, and with it a failed hook blocks the removal outright** — nothing stopped, deleted or deregistered, `--force` does not waive it, only `--allow-failed-archive-hook` does. Hence an archive script that reports and exits 0. Home: `armature-practice`'s `tooling.md` § Orca (its PR #41, open at the close).
+- **A teardown hook anchors on its own file, not `ORCA_WORKTREE_PATH`:** the hook runs the copy inside the worktree being removed. Same home.
+- **Two checkouts of one repository share its ref store,** so the other is brought up with `git -C <checkout> merge --ff-only origin/main`, no fetch; a branch checked out in another worktree refuses to be written from elsewhere (`git branch -f` names that worktree). Same home.
+- The store held two `armature_wt_*` databases after one previous worktree, which is the accumulation GitHub issue #336 predicted, measured rather than argued.
+
+### Decisions taken
+
+- **An Orca worktree's database is dropped on teardown, guarded** (Amos, 2026-12-18): the data is the seed, which `--recreate` and `seed_data.js` write again in under a minute, and the drop is held to `is_worktree_database`. Rejected: leaving it with a note in `orca.yaml`, and a report-only orphan lister (the report became GitHub issue #345 instead). Home: `orca.yaml`'s `scripts.archive` comment.
+- **The existing orphan dropped now** (Amos, 2026-12-18).
+- **The archive anchors on the script's own path, not `ORCA_WORKTREE_PATH`** (Claude, from the fault above). Home: the script's comment.
+- **CI stops repeating the self-test's case count** (Claude): the script prints it, and a number in two places goes stale in one of them. Home: `ci.yml`'s header.
+
+### Moved from SESSION.md
+
+- Item 67's statement of the gap (41 cases, nothing running them but a person remembering to), now done.
+- Item 66's two settled leftovers: the skill's link and `scripts.archive`.
+- The figure "41 cases", which Current Phase and item 67 both carried; neither repeats a count now.
+
 ## 2026-12-18, after the late-night close (the port-slot clash refused, the leftovers cleared, the correction sweep homed; PR #340, `armature-practice` PRs #37 and #38)
 
 **Where things stood at the close.** **Phase 8, 2026-12-18, after the late-night close; `main` at `a450be8`, client revision 2026-12-16.** Armature's own development still waits for TerminusDB 12.1.0 (`rc9` out 2026-12-15, no final; GitHub issues #270 to #275); tools meanwhile. Armature holds information about itself only. The Ledger, Lint and A4L plans are stubs with their asks of the hub, their designs in their own repositories (GitHub issue #313). The Design Graph's design systems are defined in `docs/graph-view-plan.md` §15, built after the breaking release (item 65). An Orca worktree of this repository sets itself up, and two workspaces whose names hash to one of the 40 port slots are refused at setup rather than silently sharing a hub and a viewer port: the slot stays a pure function of the workspace name, a port that answers is the worktree's own only when its `app/.env.local` records that hub port, and the self-test covers 41 cases (`scripts/worktree-setup.sh`; PR #340, item 66). Nothing in CI runs that self-test (GitHub issue #341). A multi-repo task folder is adopted; every lesson the Orca run taught is in `armature-practice`'s `tooling.md`, and its `practice.md` now carries the correction sweep with a control, the rule this repo's Active Decisions had held for two sessions (its PRs #37 and #38). **Next:** Amos's choice, the planning step for GitHub issue #329 among the options.
