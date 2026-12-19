@@ -6,6 +6,7 @@
 //   node load_schema.js                     # replace the schema; instance data must conform
 //   node load_schema.js --clear-instances   # empty the instance graph first, then replace the schema
 //   node load_schema.js --recreate          # delete the database (data, branches, log), create it, load
+//   node load_schema.js --drop              # delete the database and stop: nothing is created
 //
 // A breaking schema change (removing a class, changing a field's type) fails the
 // schema check against existing instance data. At demo scale the answer is a
@@ -74,6 +75,25 @@ async function main() {
   console.log(`\nChecking for database "${TERMINUS_DB}"...`);
   const databases = await client.getDatabases();
   const exists = databases.some(db => db.name === TERMINUS_DB);
+
+  // --drop deletes the database and stops. It is how an Orca worktree's own database goes
+  // when the worktree is torn down (orca.yaml's scripts.archive, through
+  // worktree-setup.sh --archive). Nothing here guards the name: the caller does, since this
+  // script's TERMINUS_DB defaults to the real local database.
+  if (process.argv.includes("--drop")) {
+    if (process.argv.includes("--recreate") || process.argv.includes("--clear-instances")) {
+      console.error("  --drop stands alone: it deletes the database and creates nothing");
+      process.exit(2);
+    }
+    if (!exists) {
+      console.log(`  → No database of that name, so nothing to drop`);
+      return;
+    }
+    console.log(`  → Deleting it (--drop)...`);
+    await client.deleteDatabase(TERMINUS_DB, "admin");
+    console.log(`  → Database deleted`);
+    return;
+  }
 
   // --recreate deletes the database first: its documents, branches and commit
   // log. It is how a demonstration instance is reset to the seed; the log is the
