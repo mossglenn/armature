@@ -1,15 +1,17 @@
 #!/bin/bash
 # worktree-setup.sh
 # Prepares a fresh Orca worktree of this repository: installs dependencies, gives
-# the worktree its own store database and ports, and seeds that database.
+# the worktree its own store database and ports, seeds that database, and links
+# the shared github-issues skill into it.
 # Called by orca.yaml's scripts.setup (orca.dev/docs/model/orca-yaml); it is a
 # repository file, not an inline heredoc, so that it can be read, reviewed and
 # self-tested like any other script here.
 #
 # Usage:
 #   bash scripts/worktree-setup.sh              # prepare the worktree named by the environment
-#   bash scripts/worktree-setup.sh --self-test  # check the guard, the naming, the ports and the
-#                                               # clash; reaches no store and no worktree, the
+#   bash scripts/worktree-setup.sh --self-test  # check the guard, the naming, the ports, the
+#                                               # clash and the shared skill's link; reaches no
+#                                               # store, no worktree and no linker, the
 #                                               # directories it makes are under mktemp and
 #                                               # removed, and the one port it binds is ephemeral
 #
@@ -140,6 +142,38 @@ slot_verdict() {
     printf 'ours\n'
   else
     printf 'taken\n'
+  fi
+}
+
+# ---------------------------------------------------------------------------
+# The shared skill's link
+# ---------------------------------------------------------------------------
+# The github-issues skill is one copy, in armature-practice, linked into each checkout's
+# .claude/skills/ and kept out of git through that checkout's info/exclude (CLAUDE.md, "Where
+# this repo's instructions live"). A worktree shares the exclude but has no link of its own: the
+# link is untracked, so a new worktree never carries it, and .worktreeinclude copies the files
+# git ignores, which a symlink git never hears about is not. Without it a session here has no
+# issue procedure and nothing tells it so (armature-practice GitHub issue #39).
+SKILL_LINKER=$HOME/Dev/armature-practice/scripts/link-skill.sh
+
+# Whether that linker is on this machine. A checkout without armature-practice is allowed, and
+# then the imports and the close load nothing, so its absence is reported and nothing more.
+skill_link_verdict() {
+  if [ -f "${1-}" ]; then printf 'link\n'; else printf 'absent\n'; fi
+}
+
+# Links the skill into this worktree by its path: link-skill.sh reads the repository from the
+# checkout's origin, an Orca worktree's directory being the workspace's name and not the
+# repository's. Its refusals are its own to report, and none of them is a reason to leave a
+# worktree unprepared, so a non-zero status is said out loud and carried on from.
+link_shared_skill() {
+  local worktree=${1-} linker=${2-$SKILL_LINKER}
+  if [ "$(skill_link_verdict "$linker")" = absent ]; then
+    echo "  no armature-practice clone at $linker, so the github-issues skill is not linked"
+    return 0
+  fi
+  if ! bash "$linker" "$worktree"; then
+    echo "  the github-issues skill was not linked; the lines above say why" >&2
   fi
 }
 
@@ -284,6 +318,16 @@ time.sleep(20)' > "$tmpf" &
     echo "  skip  python3 absent, so a listening port is not exercised"
   fi
 
+  # The shared skill. The linker belongs to another repository, which this machine may not have,
+  # so the verdict is about that one file and nothing here runs it: a temporary file stands in
+  # for the linker, and the same path answers "absent" once it is gone.
+  echo "  the shared skill: linked when armature-practice is on this machine"
+  tmpf=$(mktemp)
+  check "a linker that is there" "$(skill_link_verdict "$tmpf")" link
+  rm -f "$tmpf"
+  check "a linker that is not" "$(skill_link_verdict "$tmpf")" absent
+  check "no path at all" "$(skill_link_verdict "")" absent
+
   if [ "$self_test_fails" -ne 0 ]; then
     echo "FAIL  $self_test_fails case(s) wrong"
     exit 1
@@ -342,6 +386,10 @@ echo "Preparing $name in $worktree"
 if [ "$verdict" = ours ]; then
   echo "  slot $slot answers and this worktree recorded it: its own hub is still up"
 fi
+
+# Before the install, which the link needs nothing from: an install that fails then still leaves
+# a worktree whose sessions have the issue procedure.
+link_shared_skill "$worktree"
 
 npm ci
 
