@@ -4,7 +4,7 @@
 // CLAUDE.md is injected into every turn of every AI-assisted session and SESSION.md
 // is read at the start of each one, so their size is a cost paid constantly; the
 // budgets keep state and rules in these files and move history and narrative out
-// (to HISTORY.md, the ADRs and the documents). Over budget means move, not shorten.
+// (to the session log in .claude/history/, the ADRs and the documents). Over budget means move, not shorten.
 //
 // Runs in CI's app job beside the generated-types drift check, and from the root:
 //   npm run check:context

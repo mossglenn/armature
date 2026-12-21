@@ -4,6 +4,8 @@
 
 > **Note (2026-12-17):** the close and the planning files are now the practice shared by the Armature repositories (`armature-practice/claude/update-session.md` and `planning-files.md`), and this repository's prompts folder holds only the commit guide's Armature part. CLAUDE.md's "Documents and records" became "Documents that follow a change" and "Sessions", which keep the three budgets and `scripts/check_context_size.js`. The tables and steps below describe the files as this plan left them.
 
+> **Note (2026-12-21):** the log is now one file per session in `.claude/history/`, named `<date>-<name>.md`, and `.claude/HISTORY.md` is the archive of the entries through 2026-12-18, under a banner, no longer added to. Sessions run in parallel, each in its own Orca worktree, and every close used to prepend its entry to the top of one file, where two closes always met (`.claude/history/README.md`; armature-practice's `update-session.md`, step 3). This plan's rule that the log has no budget and is never read by default is unchanged.
+
 ## 1. Purpose
 
 Three files are read at the start of every session: `CLAUDE.md`, which Claude Code injects into every turn automatically, and `PROJECT_CONTEXT.md` and `SESSION.md`, which `CLAUDE.md` tells a session to read. They have grown into history books. This plan separates the state a session needs from the history it does not, gives each file one job and a size budget, and makes the session-close workflow keep them that way.
