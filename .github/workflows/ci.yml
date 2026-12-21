@@ -28,12 +28,14 @@
 #             the operator tools and the desktop program's core bundle
 #             (`build:hub`, `build:operator` and `build:desktop`, esbuild over
 #             app/server.ts, app/operator.ts and app/desktop.ts; ADR-0062,
-#             ADR-0069). It also runs the worktree setup script's self-test,
-#             every case of it, over the database guard, the workspace naming
-#             and directory, the port bands, the clash verdict, the port probe,
-#             the shared skill's link and what teardown may drop (the count is
-#             not repeated here: the script prints it, and a number in two
-#             places goes stale in one of them)
+#             ADR-0069). It also runs two self-tests, every case of each: the
+#             worktree setup script's, over the database guard, the worktree's
+#             name, the port bands, the clash verdict, the port probe and what
+#             --database and teardown may touch; and the session-start check's
+#             (scripts/session-preflight.sh, the SessionStart hook in
+#             .claude/settings.json), over temporary checkouts and a temporary
+#             home (the counts are not repeated here: each script prints its
+#             own, and a number in two places goes stale in one of them)
 #             (GitHub issue #341): scripts/ is outside the npm workspace, so
 #             no other job reaches it, and nothing but a person remembering
 #             ran those cases before. Among them is the guard that keeps
@@ -174,7 +176,7 @@ jobs:
 
 
   app:
-    name: Lint, type-check, generated-types drift check, context budgets, the vocabulary, the bundles and the setup script's self-test
+    name: Lint, type-check, generated-types drift check, context budgets, the vocabulary, the bundles and the worktree scripts' self-tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -187,6 +189,10 @@ jobs:
       # quietly rather than failing the job.
       - name: The worktree setup script's self-test
         run: bash scripts/worktree-setup.sh --self-test
+      # Also before the install. It makes a git repository and a worktree under
+      # mktemp, which needs git (on every runner) and nothing else.
+      - name: The session-start check's self-test
+        run: bash scripts/session-preflight.sh --self-test
       - uses: actions/setup-node@v4
         with:
           node-version: 22
