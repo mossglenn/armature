@@ -13,8 +13,8 @@ Abbreviations: ADR (Architecture Decision Record), API, CI, WOQL (TerminusDB's q
 ## Where this repo's instructions live
 
 - **Shared rules** for every Armature repo: imported at the end of this section, from `armature-practice` (private).
-- **Issues:** the `github-issues` skill, linked into `.claude/skills/` by `armature-practice/scripts/link-skill.sh`.
-- **State and log:** `.claude/SESSION.md` and `.claude/HISTORY.md`, kept as the shared rules' Sessions section says; the close is `armature-practice/claude/update-session.md`.
+- **Issues:** the `github-issues` skill, one personal link in `~/.claude/skills/` made by `armature-practice/scripts/link-skill.sh`.
+- **State and log:** `.claude/SESSION.md` and `.claude/history/`, a file per session (`HISTORY.md` the archive to 2026-12-18), kept as the shared rules' Sessions section says; the close is `armature-practice/claude/update-session.md`.
 - **Tooling facts** about this Mac, `git`, `gh`, auto mode and Claude Code: `armature-practice/claude/tooling.md`, read before scripting `git`, `gh` or shell work.
 - **If `~/Dev/armature-practice` is missing** on this machine, the imports and the close load nothing and say nothing: say so before any work.
 - **This repo's own facts:** the rest of this file. Where it disagrees with the shared rules, this file wins here and the disagreement goes to Amos.
@@ -37,8 +37,8 @@ docker/                    # docker-compose.yml, Caddyfile (+ caddy/<resolver>.c
 .github/workflows/ci.yml   # Lint, typecheck, drift check, context budgets, the vocabulary, the hub bundle; the contract suite in three shards, each its own store container; the client install check; the browser test; both images; the file store's suites on Windows; documents alone run the first only (its header says which)
 .github/ISSUE_TEMPLATE/, SECURITY.md  # Copied from armature-practice's templates/; its scripts/check-sync.sh reports drift
 package.json               # The npm workspace root: app and packages/*
-orca.yaml, .worktreeinclude  # Orca's worktree defaults: `scripts/worktree-setup.sh` gives a worktree its own store
-                             #   database, ports and seed, the password from the keychain and never in a file
+orca.yaml, .worktreeinclude  # Orca's worktree defaults, a plain git project: `scripts/worktree-setup.sh` gives a worktree
+                             #   its ports and env, its database on `--database`, the password from the keychain and never in a file
 packages/types/            # @armature/types, GENERATED src/ (types.ts, schemas.ts); do not edit
 packages/client/           # @armature/client, every route as a typed function; takes a fetch; install-check/ is CI's consumer test
 packages/vocabulary/       # @armature/vocabulary: vocabulary.json (terms, reserved and avoided words), findAvoided, isReserved; held to docs/naming-vocabulary.md by check:vocabulary
@@ -77,7 +77,8 @@ docs/                      # how-armature-works.md (the explainer), desktop-prog
                            #   the plans (browser-repair, workspace-hub, desktop-program, graph-view, storyline-bridge, datashop-bridge, knowledge-components, lint, crosswalk, context-files), the stubs of tools in their own repos (mcp-server, ledger, a4l-bridge), visual-language.md, demo-coverage.md,
                            #   the kept records with banners (armature-asks-from-Coqui.md, armature-deep-review-2026-10-30.md, armature-code-review-2026-11-09.md, demo-api.md RETIRED),
                            #   positionpaper/, research/, figures/, vendor/terminusdb/ (GENERATED; _all/ gitignored)
-.claude/                   # CLAUDE.md (this file), PROJECT_CONTEXT.md, SESSION.md (the state), HISTORY.md (the log, read on demand),
+.claude/                   # CLAUDE.md (this file), PROJECT_CONTEXT.md, SESSION.md (the state), history/ (the log, read on demand),
+                           #   settings.json (the start check, `scripts/session-preflight.sh`),
                            #   prompts/commit-message-guide.md (Armature's commit types, scopes and examples), rules/api.md (the API constraints, path-scoped), skills/terminusdb/
 ```
 
@@ -87,7 +88,7 @@ An npm workspace (the root `package.json`: `app` and `packages/*`); `scripts/` a
 
 The checks a plan's steps can name: `npm run check:types` (the generated types against the schema), `npm run check:context` (the budgets, under Sessions), `npm run check:vocabulary`, `npm run lint` and `npm run typecheck` from the root; `npm test` in `app/`, or one named test file; `npm run test:e2e` in `app/` after `build:hub` and `build`; a platform check's letter (`scripts/platform_checks.js`). No formatter is configured, so none is ever run: `tsc` and `eslint` in `app/` check the code, and `desktop/` has no ESLint (its checks are `desktop/README.md`'s).
 
-`npm test` in `app/` runs Vitest. The tests under `app/lib/api/` call the Hono app in-process against the TerminusDB container, which must be up with the seed loaded; they are the contract suite, which CI's `contract` job runs in three shards (`--shard=<n>/3`), each against its own service container after seeding and the operator's `check`. Files run one at a time (the store has one commit graph); the global setup warms a cold store first. The Design Graph's modules are tested on a fixture and the seed; the pages in a browser by `app/e2e/graph.spec.ts` (`npm run test:e2e` after `build:hub` and `build`; CI's `viewer` job). The seed is a fixture the tests read (Module 1's sequences 1 and 2 are taken, so a test placing content there meets constraint 3; who holds grants is under Identity). `authorization.test.ts` runs over a scratch database (its header says why), and every suite deletes its branches through the operator's `deleteScratchBranch`. Each test branch still leaves a revoked `Owner` grant on `main` (ADR-0068 decision 2), so a local `main` drifts from the seed; `app/README.md` § Tests says how `TERMINUS_DB=<name>` keeps a run off it.
+`npm test` in `app/` runs Vitest. The tests under `app/lib/api/` are the contract suite: they call the Hono app in-process against the TerminusDB container, which must be up with the seed loaded (an Orca worktree's own: `bash scripts/worktree-setup.sh --database`). How they run (one file at a time, CI's three shards) and why a local `main` drifts from the seed are `app/README.md` § Tests. The Design Graph's modules are tested on a fixture and the seed; the pages in a browser by `app/e2e/graph.spec.ts` (`npm run test:e2e` after `build:hub` and `build`; CI's `viewer` job). The seed is a fixture the tests read (Module 1's sequences 1 and 2 are taken, so a test placing content there meets constraint 3; who holds grants is under Identity). `authorization.test.ts` runs over a scratch database (its header says why), and every suite deletes its branches through the operator's `deleteScratchBranch`.
 
 To learn how the packages behave for a client, install them the way that client does, in a scratch project on its stack, rather than reasoning about it; CI's `client` job does so for CoQui's tools (`packages/client/install-check/`).
 
