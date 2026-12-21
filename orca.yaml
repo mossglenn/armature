@@ -1,52 +1,57 @@
 # Orca's defaults for a worktree of this repository (orca.dev/docs/model/orca-yaml).
 #
+# This repository is added to Orca as a plain git project, ~/Dev/armature itself, never as a
+# member of a multi-repo project (armature-practice's practice.md, Branches item 2, 2026-12-21).
+# Each workspace is then one git worktree, and a session starts at that checkout's root, where
+# Claude Code finds what it needs on its own: .claude/CLAUDE.md and the shared practice it imports,
+# the plugin trim in the primary checkout's .claude/settings.local.json, which a worktree session
+# reads there, and the auto memory, which all worktrees of a repository share. The github-issues
+# skill is one personal link made once per machine (armature-practice's scripts/link-skill.sh).
+# What is left for this file is what git does not carry: the installs, the worktree's own ports
+# and app/.env.local, and the CodeGraph index (.worktreeinclude).
+#
 # This file is committed, and this repository is public: nothing here is secret, and no
 # credential is named. TERMINUS_PASS is declared in Orca's Project Settings, bound to this
 # machine's Local Vault (the OS keychain), and injected into the environment of terminals and of
-# the setup script below; scripts/worktree-setup.sh refuses to run without it. An agent chat is
-# not given it, so an agent that needs it takes that one variable out of the primary checkout's
-# app/.env.local and never sources the file, which would bring TERMINUS_DB=armature with it.
-#
-# The setup work itself lives in scripts/worktree-setup.sh so that it can be reviewed and
-# self-tested (`bash scripts/worktree-setup.sh --self-test`) like any other script here. It names
-# the worktree's database and ports after the Orca workspace's own directory, which in a task
-# folder is the folder, not the member checkout, and refuses a name that is the repository's own
-# or a pair of ports another workspace already holds.
+# the setup script below; only `scripts/worktree-setup.sh --database` and the archive need it.
 #
 # Nothing here reaches a worktree until Orca is set to take it: Project Settings -> Worktree hooks
-# shows which source is in force, and this file's is used only once "orca.yaml scripts" is
-# Approved there and no local setup script stands in its place. A local one wins silently, and on
-# 2026-12-18 one auto-detected at import (`pnpm install`) took the first workspace, which is how
-# this file went unused in its own end-to-end run; that panel is where to look first.
+# shows which source is in force, and this file's is used only once "orca.yaml only" is chosen
+# and Approved there. A local setup script wins silently, and Orca writes one for itself when it
+# detects a package manager at import (2026-12-18); that panel is where to look first. The other
+# settings this repository expects (Claude as CLI, permissions Auto, merged-workspace cleanup off,
+# no branch prefix) are listed in armature-practice's tooling.md, § Orca.
 
-# The worktree has no dependencies, no store database and no settings until setup finishes,
-# so an agent that started first would reason about a half-built tree.
+# The worktree has no dependencies and no app/.env.local until setup finishes, so an agent that
+# started first would reason about a half-built tree. The store database is not part of setup:
+# a session makes it when it first needs it, with `bash scripts/worktree-setup.sh --database`.
 setupAgentStartupPolicy: wait-for-setup
 
-# Anchored like the tabs below, and for the same reason: setup runs with the task folder as its
-# working directory, a level above this repository's checkout, so a relative path misses.
 scripts:
+  # Setup runs in the new worktree, which is the workspace's root; the path is anchored anyway so
+  # that a copy of this line run from anywhere else fails rather than preparing the wrong tree.
   setup: bash "${ORCA_WORKTREE_PATH:?Orca set no ORCA_WORKTREE_PATH for setup}/scripts/worktree-setup.sh"
-  # Run before Orca removes this worktree, and only when the removal asks for it
-  # (`orca worktree rm --run-hooks`; an archive hook is skipped otherwise, so a removal without
-  # that flag still leaves the database behind). It drops this worktree's own
-  # armature_wt_<name> database, which holds nothing but the seed, and refuses every other name
-  # through the same guard the recreate is held to (GitHub issue #336, decided 2026-12-18).
+  # Read from the primary checkout's copy of this file and run in the worktree being removed, and
+  # only when the removal asks for hooks (`orca worktree rm --run-hooks`; GitHub issue #346 is the
+  # rehearsal). It drops the worktree's own armature_wt_<name> database if a session made one, and
+  # refuses every other name through the same guard the recreate is held to.
   #
   # It must not fail. A failed archive hook blocks the removal outright — nothing is stopped,
   # deleted or deregistered, and --force does not waive it, only --allow-failed-archive-hook —
   # so the script reports a store that is down, an unresolved password or a refused name, prints
-  # the command to finish by hand, and still exits 0. Hence no `:?` here either: a missing
-  # variable must not be the thing that keeps a worktree alive. The path is found as the tabs
-  # below find it, from the task folder's marker, and the script falls back to its own checkout.
-  archive: 'cd "${ORCA_WORKTREE_PATH:-.}"; [ -f .orca-task-folder.json ] && cd armature; bash scripts/worktree-setup.sh --archive'
+  # the command to finish by hand, and still exits 0; and a worktree older than the script, with
+  # no copy of it, is said so rather than failed.
+  archive: 'if [ -f scripts/worktree-setup.sh ]; then bash scripts/worktree-setup.sh --archive; else echo "no scripts/worktree-setup.sh in this worktree, so no database is dropped"; fi'
 
-# Each command finds the checkout rather than trusting the directory the tab opens in: a task
-# folder — several repositories opened as one workspace — opens its tabs at the folder's root, and
-# `docker/` and `app/` are a directory below that. A tab gets none of Orca's path variables,
-# ORCA_WORKTREE_PATH included (they reach the setup script only), so the test is the same marker
-# scripts/worktree-setup.sh keys on: at a task folder's root, descend into this repository's
-# member directory; in a plain worktree the tab already opens in the checkout.
+# The first prompt of a workspace created from a GitHub issue or pull request. A session's start
+# is the shared practice's (practice.md, Sessions), so the linked item waits until the start has
+# reported; the session then names its branch for that work before its first edit.
+issueCommand: |
+  Start a new session. This workspace was created for {{artifact_url}}: after the start's report,
+  read it, say how you would approach it, and wait for my word before the first edit.
+
+# A tab gets none of Orca's path variables and opens in the worktree, which is the checkout. The
+# first tab has no command: the agent Orca launches at creation takes it.
 defaultTabs:
   - title: agent
   # Started only when nothing answers, and detached. Compose derives its project name from the
@@ -56,6 +61,6 @@ defaultTabs:
   # checkout, which would restart the store under the primary checkout and under any suite
   # running in another worktree; in the foreground, closing this tab would stop it outright.
   - title: store
-    command: '[ -f .orca-task-folder.json ] && cd armature; curl -sf http://localhost:6363/api/info >/dev/null && echo "store already up" || docker compose -f docker/docker-compose.yml up -d'
+    command: 'curl -sf http://localhost:6363/api/info >/dev/null && echo "store already up" || docker compose -f docker/docker-compose.yml up -d'
   - title: tests
-    command: '[ -f .orca-task-folder.json ] && cd armature; cd app'
+    command: 'cd app'
