@@ -72,7 +72,8 @@ As of 20 November 2026, Phases 0 to 7 of the [development plan](docs/development
 | Look up a type or field | [Schema appendix](docs/SCHEMA_APPENDIX.md) (generated from `schema/schema.json`) |
 | Call the API | [API reference](docs/api.md) |
 | See why a decision was made | [Architecture Decision Records](schema/docs/adr/README.md) |
-| See the roadmap and open questions | [Development plan](docs/development-plan.md) |
+| See the design plan and open questions | [Development plan](docs/development-plan.md) |
+| See how releases are planned | [Release roadmap](docs/roadmap-plan.md) |
 | Read the argument for Armature | [Position paper](docs/positionpaper/Armature-Position-Paper.html) |
 | See what the first plugin asked for | [CoQui handoff](docs/armature-asks-from-Coqui.md) |
 | Catch a client tool up with what changed | [Changes for client tools](docs/client-changes.md) |

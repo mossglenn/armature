@@ -1,6 +1,6 @@
 # Armature Development Plan
 
-**Date:** 2026-10-05 · **Status:** Adopted; the project's roadmap. Phases 0 to 7 are done (0 to 4
+**Date:** 2026-10-05 · **Status:** Adopted; the hub's design plan (the release roadmap across the repos is a GitHub project, `docs/roadmap-plan.md`, since 2026-12-22). Phases 0 to 7 are done (0 to 4
 on 7 and 8 October 2026, pull requests #1 to #10; 5 on 18 October; 6 on 20 October; 7 on 21 and
 22 October, except a standing hosted instance, deferred by decision on 22 October). Phase 8's
 Design Graph pull requests 1 to 4 are built (22 and 23 October); PR 5 waits for a paper or a
