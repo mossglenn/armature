@@ -153,6 +153,12 @@ G6-27): every choice made in building that this record left open to overrule sta
 is overruled. Its one, the name `armature-node`, stands with a correction to where the Status places it: the note
 under the first paragraph above.
 
+> **Annotated by ADR-0094 (2026-12-22, not built).** The server product is named Armature, and this
+> app stays Armature Desktop, its companion. Two things change here from Desktop 0.3.0: the installed
+> app, its installers and the updater's files are named Armature Desktop, where the bundle is
+> "Armature" today; and one number of the app's version matches Armature's and says that the two work
+> together, the second number until 1.0.0 and the first from then on.
+
 ## Context
 
 A workspace hub is the API in a second role on a person's machine (ADR-0065). Until now its hosts

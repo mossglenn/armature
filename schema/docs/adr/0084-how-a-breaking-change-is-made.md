@@ -137,6 +137,10 @@ It adds no class. Each record below carries a note dated 2026-12-08:
 
 Proposed ADR-0077 and ADR-0080 are to cite it for their contract paragraphs when next revised.
 
+> **Annotated by ADR-0094 (2026-12-22).** The first breaking revision made under this record is
+> released as Armature 0.4.0, with a Desktop of the same number published the same day, since the
+> boundary of decision 2 stops an earlier Desktop at the moment an instance is updated.
+
 ## Context
 
 ### Four statements that do not agree

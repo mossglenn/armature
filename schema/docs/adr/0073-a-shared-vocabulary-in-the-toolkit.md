@@ -113,6 +113,10 @@ G6-27): every choice made in building that this record left open to overrule sta
 is overruled. Of its sixteen, twelve are confirmed, one was overtaken by this record's own note of 2026-11-19
 (later), and three stand with a correction: the notes under decisions 2 and 3.
 
+> **Annotated by ADR-0094 (2026-12-22, not built).** One term is to be added, *Armature*, the product an
+> operator installs, with *instance* defined against it as one running copy. *Armature Desktop*, *the
+> desktop app* and *hub* keep their meanings.
+
 ## Context
 
 **One concept goes by several names.** The working document found 23 collisions across the
