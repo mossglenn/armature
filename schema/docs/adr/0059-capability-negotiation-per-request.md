@@ -64,6 +64,10 @@ without a token so a client can read how to sign in. Each is a dated contract re
 > refused on a write, is unchanged. No OpenAPI document has been generated, which the Alternatives
 > thought worth doing in Phase 7.
 
+> **Annotated by ADR-0094 (2026-12-22, not built).** `GET /discover` (decision 6) gains the product and
+> the version it runs, beside `versions`. It is for an administrator to read. A client still decides
+> by revision and capability, never by it.
+
 ## Context
 
 ADR-0026 made `/api/v1` the whole of the version contract: every route lives under the prefix,
