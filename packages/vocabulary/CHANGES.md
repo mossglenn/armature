@@ -4,6 +4,11 @@ Every change of a name or a status in `vocabulary.json`, newest first. Each entr
 
 A term's `id` is never renamed. When a name is chosen differently, its entry here gives the id, the old name and the new one, so a tool keyed on ids changes only the word.
 
+## 2026-12-23
+
+- **`armature`** is added: "Armature", the server product an institution or a project runs (ADR-0094 decision 1), beside `armature-desktop`. A running copy of it is still an `instance`, and `hub` still names the API and its store inside both products.
+- `instance` keeps its name; its meaning now says it is one running copy of Armature.
+
 ## 2026-12-14
 
 - **`refusal.registration_ended`** is added: "Your registration on <instance> has ended; ask an administrator to restore it", the words for the refusal a person meets once an administrator ended their registration (ADR-0092). The refusal also names an agent or a service whose registration ended, in `externalId`; a tool shows these words only when it names the person.
