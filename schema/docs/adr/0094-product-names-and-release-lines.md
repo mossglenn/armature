@@ -93,6 +93,28 @@ and the instance is where work becomes official.
 
 Both products stay in `mossglenn/armature`, built from the same commit as the hub they carry.
 
+> **Note (2026-12-22): the layout stays, and says what it is.** Asked whether `app/` should be
+> reorganized to show the two products, Amos chose to keep it one package for now, out of four
+> options: keep the layout; move the viewer out; split `app/` by what each folder ships; split the
+> hub by role and by store. Two release lines need no split: Desktop's already runs from this
+> layout, on a tag, version files and a workflow of its own, and Armature's needs one place for its
+> number, checked against its tag (GitHub issue #352). The products were already apart where it
+> counts, in what each bundle and image carries; the layout did not say so. Now `app/README.md` maps
+> each part to its product ("The parts and the products"), and `app/lib/boundaries.test.ts` holds
+> what each may import: the hub, `app/lib/api/`, imports only itself and packages, never `next` or
+> React, and nothing a page reaches is in `lib/api/`, `lib/desktop/` or `lib/operator/`, each rule
+> run on a planted violation as well. Holding the first ended the one loop between the hub and the
+> operator tools: the whole-branch check moved into the hub as `app/lib/api/violations.ts`
+> (ADR-0062, note of this day), and the merge base out of the branches route into
+> `app/lib/api/ancestry.ts`. A split by deliverable, with the hub, the server's host and its
+> operator tools, the viewer, and Desktop's core beside its shell each in a folder of its own, is
+> reconsidered when the 0.4.0 work starts: by then 0.3.0's images let the tools that build the hub
+> from a checkout of this repository use them instead, which removes most of what a move costs
+> elsewhere, and 0.4.0 is built in its new place. It is reconsidered sooner if a second maintainer
+> joins, especially one for Desktop; if the viewer's dependencies and the hub's start to conflict,
+> as a Next.js upgrade the hub does not want would; or if a list of the paths that make up a
+> product, in CI or for a release, misses a change.
+
 ### 3. Two release lines, and one number that says they work together
 
 | | Armature | Armature Desktop |
