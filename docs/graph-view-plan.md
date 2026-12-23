@@ -255,7 +255,7 @@ Lenses compose with the class filters and the relations. Two lenses at once was 
 | Changes | `GET /branches/:name/changes?since=` | The Changes lens; step 8 |
 | Branches | `GET /branches` | The branch picker |
 
-The export is the whole graph, which is the right source at the scale the project is at (69 documents in the seed; a real course is a few hundred to a few thousand) and the wrong one past a few thousand. §12 names the ceiling and what replaces it. The export's `profile=full` includes `User` documents; the viewer drops them before serializing, so no person reaches the browser (the pseudonymous profile is not needed for that).
+The export is the whole graph, which is the right source at the scale the project is at (72 documents in the seed; a real course is a few hundred to a few thousand) and the wrong one past a few thousand. §12 names the ceiling and what replaces it. The export's `profile=full` includes `User` documents; the viewer drops them before serializing, so no person reaches the browser (the pseudonymous profile is not needed for that).
 
 ### 9.2 Modules
 
