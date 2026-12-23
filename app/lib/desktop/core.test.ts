@@ -731,7 +731,7 @@ describe('a workspaces folder another hub holds is refused, and taken once it is
 });
 
 describe('a hub’s account of itself is checked against the address dialed (the 2026-11-09 review’s C1 and C2)', () => {
-  const RELEASES = 'https://github.com/mossglenn/armature/releases';
+  const RELEASES = 'https://mossglenn.github.io/armature/install-desktop.html';
   const declares = (identity: Record<string, unknown>, instance: Record<string, unknown>) => ({ role: 'remote', versions: [CURRENT_REVISION], identity, instance, capabilities: {}, schema: {} });
   let driver: ReturnType<typeof drive>;
   let dataDir: string;

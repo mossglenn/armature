@@ -171,7 +171,7 @@ Plan §16 question 12's recommendation, written down as a hub change and a viewe
 "instance": {
   "name": "Armature at Example University",
   "api": "https://api.armature.example.edu",
-  "program": { "releases": "https://github.com/mossglenn/armature/releases" }
+  "program": { "releases": "https://mossglenn.github.io/armature/install-desktop.html" }
 }
 ```
 
