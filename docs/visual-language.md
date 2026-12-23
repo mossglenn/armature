@@ -1,6 +1,6 @@
 # The visual language
 
-How Armature draws a design record, a relationship and a lifecycle, so that a figure in a paper, a slide drawn by hand and the Design Graph page all read the same way. The page is the reference implementation (`app/app/graph/`, planned in `docs/graph-view-plan.md` §4); the values here are the ones it uses, kept in `app/lib/graph/stages.ts` and `glyphs.ts`, so a change there is a change here.
+How Armature draws a design record, a relationship and a lifecycle, so that a figure in a paper, a slide drawn by hand and the Design Graph page all read the same way. The page is the reference implementation (`app/app/(design)/graph/`, planned in `docs/graph-view-plan.md` §4); the values here are the ones it uses, kept in `app/lib/graph/stages.ts` and `glyphs.ts`, so a change there is a change here.
 
 Abbreviations: ADR (Architecture Decision Record), CVD (color-vision deficiency), SVG (Scalable Vector Graphics).
 
