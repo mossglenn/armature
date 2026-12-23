@@ -69,6 +69,12 @@ merge request whose source or target the store lacks. The repair of each is `put
 > merge request whose branch is gone is closed by `POST /merge-requests/:id/close`, so it needs no
 > `put`. `delete` and `put` remain the operator's alone.
 
+> **Note (2026-12-22): the check's engine is the hub's,** `app/lib/api/violations.ts`, moved
+> unchanged from `app/lib/operator/check.ts`: the hub serves it (the note above), and the hub
+> imports nothing from the operator tools, which are built on it (ADR-0094 decision 2, note of this
+> day; `app/lib/boundaries.test.ts`). The operator's `check` runs the same function. Where this
+> record or another names `app/lib/operator/check.ts`, it means this module.
+
 **Note 2026-10-22, built.** The three tools of decision 5 are `check`, `delete` and `put` in
 `app/lib/operator/`, with a command-line entry in `app/operator.ts`, tested in
 `app/lib/operator/operator.test.ts`. Three things differ from the text below, which is left as
