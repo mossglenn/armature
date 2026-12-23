@@ -4,6 +4,8 @@
 
 > **Later change (2026-12-18):** §15 added, the design systems, decided with Amos the same day (GitHub issue #329). Nothing above it is rewritten: §4.2's table becomes one system's columns and §8's rule gains its companion, each by a pointer.
 
+> **Later change (2026-12-23):** §9.2 rewritten to name the modules as built, with those the plan predicted and did not build said to be so (GitHub issue #331).
+
 Abbreviations: ADR (Architecture Decision Record, `schema/docs/adr/`), API (application programming interface), CSS (Cascading Style Sheets), DOM (Document Object Model), PNG (Portable Network Graphics), PR (pull request), SVG (Scalable Vector Graphics), URL (Uniform Resource Locator).
 
 ---
@@ -259,42 +261,69 @@ The export is the whole graph, which is the right source at the scale the projec
 
 ### 9.2 Modules
 
+The modules as built (GitHub issue #331); each file's header comment is its fuller description.
+
 ```
 app/lib/graph/
   stages.ts     The visual language as data: stage, column header, hue and glyph per class
                 (a test fails for a class without an entry); the status and verdict tones
-  derive.ts     Pure: documents + the schema as data → { nodes, edges, chips }. Folds a
-                class's ancestors' reference fields in; skips fields targeting User; collapses
-                a relationship document with two non-person references to an edge and one
+  glyphs.ts     The class glyphs of §4.2, Lucide's inner SVG markup copied in, not depended on
+  derive.ts     Documents + the schema as data → { nodes, edges, chips }. Folds a class's
+                ancestors' reference fields in; skips fields targeting User; collapses a
+                relationship document with two non-person references to an edge and one
                 with a single reference to a chip on its subject; orients every edge by stage;
                 marks same-stage edges; derives the "about it" and "referenced by" relations
   layout.ts     dagre over fixed node sizes, rank direction LR, with the stage pinned to a
                 column (an invisible anchor chain, one anchor per stage, with an invisible
                 edge from each stage's anchor to every node in it; same-stage edges withheld
-                from the ranking and drawn afterward). Runs on the server; the client
-                component receives positions. If pinning through dagre proves brittle, the
-                fallback is an 80-line layered layout of our own (columns by stage, order by
-                barycenter sweeps), which is less than the layout engine would cost us
+                from the ranking and drawn afterward). Pinning through dagre held, so the
+                fallback, a layered layout of our own, was not written
+  ports.ts      One port per edge along a node's sides, ordered by where the other end sits,
+                so a fan or a bundle leaves and arrives as separate strands
+  headers.ts    Which form of a column header fits its column at the zoom: the name on up
+                to two lines, else its short form
+  grid.ts       The canvas's dot grid at three scales, one of them fully drawn at every zoom
   relations.ts  Neighbors, upstream, downstream to a depth; the trace's node and edge ids
                 mapped onto the drawn graph
+  focus.ts      The Focus page's drawing: the trace read mapped onto the derived graph and
+                the graph restricted to it; the classes the trace read walks from
   walk.ts       The Walkthrough's steps from a trace: the hop order and the per-class
-                templates of §7.2
-  figure.ts     (PR 5) The same layout drawn as plain SVG for vector figures
-app/app/graph/
-  page.tsx                  Server: the export at the ref, derive, layout; the selected
-                            record's reads when ?select= names one; props to the client
-  GraphCanvas.tsx           'use client': React Flow, read-only; the column headers; hover,
-                            select, relations, lenses applied as node and edge classes
-  GraphPanel.tsx            The detail panel and its tabs
-  FilterRail.tsx            Classes with counts, the edges toggle, the lens picker
-  Search.tsx                Type-ahead over the serialized nodes
-  nodes/ArmatureNode.tsx    The card of §4.1
-  edges/JunctionEdge.tsx    The labeled edge of §4.3, selectable
-  [type]/[id]/page.tsx      The Focus page and, with ?walk=, the Walkthrough
-app/app/layout.tsx          The header with the navigation
+                templates of §7.2 (buildWalk), then the coverage and changes steps filled
+                from the hub's reads (completeWalk)
+  lenses.ts     The lenses of §8: a read's answer as marks on the nodes, and a legend whose
+                counts are the read's own numbers
+  state.ts      The view state of §9.3 and its URL form, shared by the server page and the
+                client view
+  history.ts    A branch's commits as people read them, for the History page (§3.5)
+  fixture.ts    The small graph the unit tests draw: one of every drawing case
+  figure.ts     Not built: the same layout drawn as plain SVG for vector figures (PR 5)
+app/app/(design)/graph/      A route group's folder: "(design)" adds nothing to the address
+  page.tsx               Server: the export at the ref, the people dropped; reads.ts and
+                         lensReads.ts when the URL asks for them; the documents to GraphView
+  reads.ts               Server: a selected record's attestation state, its history and,
+                         with ?related=trace, its trace
+  lensReads.ts           Server: what the chosen lens reads (§8); the outcomes lens reads none
+  GraphView.tsx          'use client': derive and layout in the browser, so a filter change
+                         needs no round trip; React Flow, read-only; the column headers;
+                         hover, select, the lit relation and a lens's marks; the URL
+                         mirrored. In focus mode it draws the Focus page and the Walkthrough
+  ArmatureNode.tsx       The card of §4.1, its glyph and a lens's mark
+  GraphPanel.tsx         The detail panel and its tabs (§6)
+  FilterRail.tsx         Classes with counts, the edges-or-nodes toggle
+  LensRail.tsx           In the rail: the lens picker, the lens's parameters and its legend
+  Search.tsx             Type-ahead over the drawn nodes
+  Figure.tsx             Figure mode (§3.4): the stamp, the legend tile, the PNG export
+  WalkPanel.tsx          The Walkthrough's step: its text, its links, the strip, Back and Next
+  [type]/[id]/page.tsx   The Focus page and, with ?walk=, the Walkthrough, whose steps
+                         walk.ts builds on the server
+app/app/(design)/layout.tsx  The design pages' header with the navigation; BranchPicker.tsx
+                             beside it, the branch picker of PR 4
+app/app/layout.tsx           The shell of every page: the fonts, the instance's name as title
 ```
 
-Everything under `app/lib/graph/` is pure TypeScript with no React and no DOM, so it is unit-tested with fixtures and runs on the server. The derivation written for the prototype is its first draft.
+The plan named three modules that were built otherwise. `GraphCanvas.tsx` is `GraphView.tsx`, which draws the Focus page as well as the Graph. `nodes/ArmatureNode.tsx` is `ArmatureNode.tsx`, beside the page. `edges/JunctionEdge.tsx` was not built: React Flow's default edge carries the label of §4.3, and a click selects it (`onEdgeClick` in `GraphView.tsx`). `LensRail.tsx`, `WalkPanel.tsx`, `Figure.tsx`, `reads.ts` and `lensReads.ts` came with PRs 2 to 4, and `ports.ts`, `headers.ts` and `grid.ts` with the legibility work of 2026-10-23. The pages moved under the route group `app/app/(design)/` on 2026-12-12, when the site gained a public start page outside it.
+
+Everything under `app/lib/graph/` is pure TypeScript with no React, no DOM and no network, so it is unit-tested on the fixture and on the seed and runs on either side: the derivation and the layout run in the browser, in `GraphView.tsx`, and the Walkthrough's steps on the server, on the Focus page. The derivation written for the prototype was its first draft.
 
 ### 9.3 State
 
@@ -427,7 +456,7 @@ A read can go thin under a system it was not written for — coverage counts que
 
 The selector sits in the filter rail beside the lens picker, on the Design Graph and the Focus page, which share the layout rules and would diverge visibly if only one followed the system (§3.2). The Walkthrough's step text is templated from the classes crossed (§7.2), so an action map walked as its five steps is a later addition with an issue of its own.
 
-*(The module paths in §9.2 predate the built tree: the pages are under `app/app/(design)/graph/`, the canvas is `GraphView.tsx`, and the lens picker is `LensRail.tsx`.)*
+*(The modules named here are §9.2's, which names them as built since 2026-12-23: the canvas is `GraphView.tsx` and the lens picker `LensRail.tsx`.)*
 
 ### 15.6 What it is drawn against
 
