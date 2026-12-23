@@ -13,8 +13,10 @@ Used the same way in every Armature document:
 | **Store** | One TerminusDB database: a graph with its own commit history, branches and `User` registry. The TerminusDB process holds any number of stores |
 | **API** | The contract at `/api/v1` and the Hono code that implements it (`app/lib/api/`) |
 | **Host** | One Node process running the API's code: `app/server.ts`, or the container built from it. A server runs as many hosts as it has ports for |
-| **Hub** | One host bound to one store: the address a client talks to. Every hub serves the same API; there can be many hubs |
-| **Instance** | A hub with its particular data. Usually interchangeable with hub |
+| **Hub** | One host bound to one store: the address a client talks to. Every hub serves the same API; there can be many hubs. Both products run one |
+| **Armature** | The server product this document installs: the hub in its remote role, its store, the viewer and the operator tools (ADR-0094). Also the name of the project and of the schema, so a sentence that could be read either way says "an Armature instance" |
+| **Instance** | One running copy of Armature, with its particular data, called by its own name where it has one |
+| **Armature Desktop** | The companion app a person installs on their own computer, running a workspace hub (ADR-0069, ADR-0094); its guide is `docs/desktop-program.md` |
 | **Client**, **plugin** | Any program that consumes the API: the viewer, CoQui, an importer. Never touches a store |
 | **Viewer** | Armature's own pages (Next.js), a client that only reads |
 | **Remote hub**, **workspace hub** | A hub's two roles (ADR-0065): a remote is a hub as built, where branches are created, merged and deleted and people registered; a workspace hub is the same API on one person's machine, holding workspaces cloned from one remote and leaving those operations to it (400 `remote_only`). Every hub so far on a server is a remote; § "A workspace hub on this machine" runs the other |
