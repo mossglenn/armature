@@ -1,6 +1,6 @@
 {
   "$schema": "./vocabulary.schema.json",
-  "revision": "2026-12-14",
+  "revision": "2026-12-23",
   "terms": [
     {
       "id": "instance",
@@ -11,7 +11,7 @@
         "administrators",
         "developers"
       ],
-      "means": "A hub with its store on a server, shared by an institution or a project; the general word for it.",
+      "means": "One running copy of Armature: a hub with its store on a server, shared by an institution or a project; the general word for it.",
       "row": {
         "section": 4,
         "concept": "The shared installation"
@@ -69,6 +69,21 @@
       "row": {
         "section": 4,
         "concept": "A hub, in general"
+      }
+    },
+    {
+      "id": "armature",
+      "name": "Armature",
+      "status": "chosen",
+      "audience": [
+        "people",
+        "administrators",
+        "developers"
+      ],
+      "means": "The server product an institution or a project runs: the hub in its remote role, its store, the viewer and the operator tools (ADR-0094).",
+      "row": {
+        "section": 4,
+        "concept": "The server product"
       }
     },
     {
