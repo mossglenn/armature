@@ -98,7 +98,7 @@ To learn how the packages behave for a client, install them the way that client 
 
 `.github/workflows/ci.yml`, on every push to `main` and every pull request; its header says what each job guards. `app` always runs and does `practice.md` § CI's `check` work under its own name, the context budgets included; `client`, `contract` (Armature's own suite, in three shards), `viewer`, `files` and `images` are skipped when `changes` proves a change touches documents only. A test that comes to read a document makes that document code: list it in the `changes` step beside `docs/client-changes.md`.
 
-`desktop.yml` runs when the shell or the core it carries changes; `desktop-release.yml` on a `desktop-v*` tag; `desktop-channel.yml` when a desktop release is published. Runs on `main`: `gh run list --workflow ci.yml --branch main`, since the Pages deployment runs on every push too.
+`desktop.yml` runs when the shell or the core it carries changes; `release.yml` on a `v*` tag; `desktop-release.yml` on a `desktop-v*` tag; `desktop-channel.yml` when a desktop release is published. Runs on `main`: `gh run list --workflow ci.yml --branch main`, since the Pages deployment runs on every push too.
 
 ## Branches and commits
 
