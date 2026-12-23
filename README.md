@@ -222,6 +222,7 @@ docs/
   demo-coverage.md            Which hub capabilities each client tool exercises, and the gaps no demo shows
   workspace-hub-plan.md       The workspace hub (draft 2026-10-28; ADR-0065, 0067 and 0068 accepted 2026-10-30, ADR-0066 2026-11-02): the hub's own code in a second mode on one person's machine, pushing to a remote through /api/v1
   desktop-program.md          The desktop app, for the person who installs it: installing, connecting, signing in, the workspaces, pairing, updates, each refusal
+  install-desktop.md          Installing Armature Desktop: the file for each system and the first open; where an instance's Get the app link leads
   desktop-program-plan.md     The desktop app (draft 2026-11-05): the host of a workspace hub a designer installs, with its sign-in, its pairing screen and its actions; the workspace hub plan's step 7
   mcp-server-plan.md          A pointer: the MCP server's plan moved to its repository, mossglenn/armature-mcp, on 2026-11-21
   storyline-bridge-plan.md    The Storyline bridge (draft 2026-10-27): a client that records each Storyline build in the graph by hash and brings results back as metrics
