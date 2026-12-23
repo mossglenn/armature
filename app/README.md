@@ -1,12 +1,26 @@
 # The Armature app
 
-This directory holds three programs that share a package:
+This directory holds three programs that share a package, and the operator tools beside them. They ship in Armature's two products (ADR-0094): **Armature**, the server product, as two container images, the hub's and the viewer's, and **Armature Desktop**, the program in `../desktop/`, which carries the core built here. [The parts and the products](#the-parts-and-the-products) maps each part to its product and says what each may import.
 
 1. **The Armature API and its host.** The API is a host-neutral [Hono](https://hono.dev) application in `lib/api/` (ADR-0054, an Architecture Decision Record in `schema/docs/adr/`). `server.ts` serves it as a standalone Node process through `lib/hub.ts` and `@hono/node-server`; `npm run build:hub` bundles it into `dist/server.mjs`, which `npm run start:hub` runs on this machine and the container image in `../docker/hub.Dockerfile` runs anywhere (ADR-0026 decision 4). A running API in front of a store is a **hub**.
 2. **The Armature viewer**, a [Next.js](https://nextjs.org) application with read-only pages: the Design Graph (`/graph`, every record on a branch drawn in lifecycle columns; `../docs/graph-view-plan.md`), the module index (`/modules`), the Coverage View (`/coverage/<moduleId>`), a branch's History (`/history`, since 2026-11-21) and the start page (`/`, since 2026-12-12: the desktop app and the instance's tools, nothing of the design, so an instance shows it to anyone). The pages are a client of a hub like any plugin: they read it over HTTP through `@armature/client` (`lib/viewer.ts`) and know only the hub's address; the browser never calls the hub. `../docker/viewer.Dockerfile` packages them (Next's standalone output) as the public face of an instance, beside the hub and the store (`../docs/deployment.md`). Until 2026-10-21 Next.js also mounted the API through a catch-all route and the pages called it in-process; that made the viewer a second hub with its own store credentials, and it was removed.
-3. **The desktop program's core** (ADR-0069; `../docs/desktop-program-plan.md`), `desktop.ts` with its modules in `lib/desktop/`: a second host of the hub, in the workspace role over the file-backed store in a folder on a person's machine, with the sign-in to the remote and the program's push, bring in and deliver. It reads no environment: the program's shell (not yet built) drives it with JSON lines over its standard input and output. `npm run build:desktop` bundles it into `dist/desktop.mjs`; run as `node dist/desktop.mjs` in a terminal, it is its own command-line driver, and `desktop.ts`'s header shows the lines to type.
+3. **The desktop program's core** (ADR-0069; `../docs/desktop-program-plan.md`), `desktop.ts` with its modules in `lib/desktop/`: a second host of the hub, in the workspace role over the file-backed store in a folder on a person's machine, with the sign-in to the remote and the program's push, bring in and deliver. It reads no environment: the program's shell (`../desktop/`, Tauri 2) drives it with JSON lines over its standard input and output. `npm run build:desktop` bundles it into `dist/desktop.mjs`; run as `node dist/desktop.mjs` in a terminal, it is its own command-line driver, and `desktop.ts`'s header shows the lines to type.
 
 The project's README at the repository root explains how to start the database and load the demonstration data. [How Armature Works](../docs/how-armature-works.md) explains everything the code does, and the [API reference](../docs/api.md) documents each route.
+
+## The parts and the products
+
+The parts share this package but ship apart. Each bundle carries only what its entry reaches: esbuild's for `server.ts`, `operator.ts` and `desktop.ts`, and Next's traced output for the pages. No build would notice a part reaching into another, though: a page that imported the hub would carry the hub into the viewer's image without an error. So what each part may import is held by `lib/boundaries.test.ts`, marked *(held)* below; the rest describes what the part does today.
+
+| Part | Where | Ships in | May import |
+|---|---|---|---|
+| The hub: the API, both roles (ADR-0065) and both stores | `lib/api/` | Both products, inside each host's bundle | Only itself and packages, never `next`, `react` or `react-dom` *(held)* |
+| The server's host | `server.ts`, with `lib/hub.ts`, `lib/envLocal.ts` and `lib/workspaceFolder.ts` | Armature: the hub's image, as `dist/server.mjs`; also the compose file's `workspace` profile | The hub |
+| The operator tools (ADR-0062) | `operator.ts`, `lib/operator/`, with `lib/envLocal.ts` | Armature: the hub's image, as `dist/operator.mjs` | The hub, its internals included |
+| The viewer | `app/`, `lib/graph/`, `lib/viewer.ts`, `lib/viewerToken.ts`, `lib/startTools.ts`; its browser tests in `e2e/` | Armature: the viewer's image, Next's standalone output | Nothing a page reaches is in `lib/api/`, `lib/desktop/` or `lib/operator/` *(held)*: it reads the hub over HTTP through `@armature/client` |
+| The desktop core (ADR-0069) | `desktop.ts`, `lib/desktop/`, with `lib/hub.ts` and `lib/workspaceFolder.ts` | Armature Desktop: `dist/desktop.mjs`, which the program in `../desktop/` runs on its Node sidecar | The hub, its internals included |
+
+The two hosts share `lib/hub.ts` (the API on a port) and `lib/workspaceFolder.ts` (a workspace hub's folder on disk). The packages in `../packages/`, the toolkit of types, client and vocabulary, sit beside this package, and the hub and the viewer use them as any tool does. Splitting this package by product, with a folder and a `package.json` for each part, was considered on 2026-12-22 and left until the 0.4.0 work starts (ADR-0094 decision 2, note of that day).
 
 ## Running it
 
@@ -78,9 +92,10 @@ lib/
   hub.ts                      The API served by Node's HTTP server (@hono/node-server): startHub({ port }) for server.ts and the test
   hub.test.ts                 The standalone host over a real socket: the same answers as app.request(), headers included
   envLocal.ts                 Reads .env.local into the environment, for server.ts and operator.ts
-  operator/                   The operator tools: check.ts (every rule over a whole branch), repair.ts (delete, put), their test
+  boundaries.test.ts          What each part may import (The parts and the products, above), read from the source
+  operator/                   The operator tools: repair.ts (delete, put) and their test; check runs the hub's api/violations.ts
   desktop/                    The desktop core: protocol (JSON lines), settings (the file in the data folder), folder (the synced-folder warning), signIn (PKCE on a loopback port), credential (the token behind hub.remoteToken), core (the requests); core.test.ts the cycle and a sign-in through the protocol, bundle.test.ts the built core over real pipes
-  api/                        The Armature API (Hono; never imports from next)
+  api/                        The Armature API, the hub (Hono; imports nothing from next, React or the rest of this directory)
     app.ts                    The app: base path /api/v1, route groups, error mapping
     config.ts, role.ts        HubConfig per request, the only reader of the environment; a hub's role and what a workspace hub leaves to its remote
     boundary.ts, version.ts   The Host and Origin checks; the revisions and capabilities (ADR-0059)
@@ -93,6 +108,8 @@ lib/
     write.ts                  The one write pipeline for every type
     errors.ts                 ApiError: status, stable code, message
     invariants/               The invariants engine: rules 0 to 24, one module per constrained type
+    violations.ts             The engine over a whole branch, with the rules about the whole store: GET /branches/:name/violations and the operator's check
+    ancestry.ts               A branch's whole log and the merge base of two branches, for routes/branches.ts and the operator's repair
     intelligence/             The coverage algorithm and the per-request graph reader
     checks.ts, events.ts      Checks (ADR-0070): the check runs held in memory, paramsHash, the gates' verdicts and the Armature-Check trailers, a person's checks.json parsed; the event feed derived from the branches' logs, its cursor of branch heads
     routes/                   documents, branches (the merge gate), users, checks, events, intelligence, export, discover, health, workspace
@@ -109,7 +126,7 @@ vitest.config.mts             Test configuration: the @ alias, and .env.local so
 
 ## Rules for code in this directory
 
-- Nothing under `lib/api/` imports from `next` (ADR-0054).
+- Nothing under `lib/api/` imports from `next` or React, or from anything else in this directory: the hub is the base both products build on (ADR-0054; held by `lib/boundaries.test.ts`).
 - Only `lib/api/store.ts` talks to TerminusDB, over HTTP (ADR-0055). The `terminusdb` JavaScript client is a dependency of `../scripts/` only.
 - The types and the Zod request schemas come from `@armature/types` (`../packages/types`, a workspace package generated from `../schema/schema.json`); never edit them, change the schema and run `npm run generate:types` at the root.
-- Pages are clients of a hub like any plugin: they read it over HTTP through `lib/viewer.ts` and never import `lib/api/` or touch the store.
+- Pages are clients of a hub like any plugin: they read it over HTTP through `lib/viewer.ts`, nothing a page reaches is in `lib/api/`, `lib/desktop/` or `lib/operator/` (held by the same test), and they never touch the store.
