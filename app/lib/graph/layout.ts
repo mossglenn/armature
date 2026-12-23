@@ -20,8 +20,9 @@
  * our own (columns by stage, order within a column by barycenter sweeps),
  * which the stage table has already done most of the work for.
  *
- * Node sizes are fixed, so the layout needs no measurement and runs on the
- * server; the client receives positions.
+ * Node sizes are fixed, so the layout needs no measurement: it could run on
+ * the server, but the client view runs it (GraphView.tsx), so a filter
+ * change lays the graph out again without a round trip.
  */
 import dagre from '@dagrejs/dagre';
 import { columnOf, shortColumnOf } from './stages';
