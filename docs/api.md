@@ -1,6 +1,6 @@
 # Armature API reference
 
-This document describes every route of the Armature API (application programming interface) as built; [`client-changes.md`](client-changes.md) dates each addition (newest revision 2026-11-01). The code is the authority: routes are defined in `app/lib/api/routes/`, conventions in `app/lib/api/http.ts`, and error mapping in `app/lib/api/app.ts`. For the reasoning behind the design, see [How Armature Works](how-armature-works.md) Part III and the Architecture Decision Records (ADRs) cited below.
+This document describes every route of the Armature API (application programming interface) as built; [`client-changes.md`](client-changes.md) dates each addition. The code is the authority: routes are defined in `app/lib/api/routes/`, conventions in `app/lib/api/http.ts`, and error mapping in `app/lib/api/app.ts`. For the reasoning behind the design, see [How Armature Works](how-armature-works.md) Part III and the Architecture Decision Records (ADRs) cited below.
 
 ## Conventions
 
@@ -675,7 +675,7 @@ What this hub is, for a client that wants to know before its first write (ADR-00
 ```
 {
   role:         "remote",                                  // or "workspace" (since 2026-11-01)
-  versions:     [ "2026-11-06", "2026-11-05", ... ],       // the revisions served, newest first
+  versions:     [ "2026-12-16", "2026-12-14", ... ],       // the revisions served, newest first
   identity:     { resolver: "header",                      // or "oidc" (since 2026-11-05)
                   headers: { "Armature-User": "person", "Armature-Agent": "agent" } },
                                                            // under oidc: headers { Authorization: "bearer", "Armature-Agent": "agent",
