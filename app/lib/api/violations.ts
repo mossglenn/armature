@@ -1,10 +1,9 @@
-import { isActive, type GrantDocument } from '../api/grants';
-import { snapshot } from '../api/http';
-import { REGISTRY_BRANCH } from '../api/identity';
-import { identityKey } from './identity';
-import { checkInvariants, createWriteContext, InvariantError, type Violation } from '../api/invariants';
-import type { CommitMemo } from '../api/memo';
-import type { DocumentReader, Store, TerminusDocument } from '../api/store';
+import { isActive, type GrantDocument } from './grants';
+import { snapshot } from './http';
+import { identityKey, REGISTRY_BRANCH } from './identity';
+import { checkInvariants, createWriteContext, InvariantError, type Violation } from './invariants';
+import type { CommitMemo } from './memo';
+import type { DocumentReader, Store, TerminusDocument } from './store';
 
 /**
  * `check` (ADR-0062 decision 5.1): the invariants engine over a whole branch,
@@ -43,6 +42,11 @@ import type { DocumentReader, Store, TerminusDocument } from '../api/store';
  * two halves part: what the engine says of a commit is the same for good and
  * may be kept (`RulesRead`), and what the whole-store rules say is not, since
  * a branch can go and a grant can expire with no commit on `main`.
+ *
+ * It was `lib/operator/check.ts` until 2026-12-22 and moved here unchanged:
+ * the hub serves it, and the hub imports nothing from the operator tools,
+ * which are built on it (ADR-0094 decision 2, note of that day;
+ * `lib/boundaries.test.ts`). The operator's `check` runs it from here.
  */
 export const WRITE_ONLY_RULES: ReadonlyMap<string, string> = new Map([
   ['attester_not_caller', 'constraint 15, the attester is the caller: a check has no caller'],

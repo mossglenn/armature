@@ -1,9 +1,8 @@
+import { mergeBase } from '../api/ancestry';
 import { canonical } from '../api/fragments';
 import { grantsAt, isActive, recordsName, revokeGrantsNaming, type GrantDocument } from '../api/grants';
-import { findUserByExternalId, REGISTRY_BRANCH, type ResolvedUser } from '../api/identity';
+import { findUserByExternalId, identityKey, REGISTRY_BRANCH, type ResolvedUser } from '../api/identity';
 import { endedAt } from '../api/registrations';
-import { mergeBase } from '../api/routes/branches';
-import { identityKey } from './identity';
 import { createOperatorStore, createStore, type Commit, type OperatorStore, type TerminusDocument } from '../api/store';
 import { parseDocuments, writeDocuments, type WriteResult } from '../api/write';
 

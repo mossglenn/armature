@@ -19,7 +19,7 @@ import { ApiError } from './lib/api/errors';
 import { InvariantError } from './lib/api/invariants';
 import { createStore, StoreError } from './lib/api/store';
 import { loadEnvLocal } from './lib/envLocal';
-import { checkBranch } from './lib/operator/check';
+import { checkBranch } from './lib/api/violations';
 import { deleteDocument, deleteScratchBranch, OperatorError, putDocuments } from './lib/operator/repair';
 
 const USAGE = `Usage: node operator.mjs <command> [options]

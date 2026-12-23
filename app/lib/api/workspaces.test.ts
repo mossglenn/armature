@@ -18,7 +18,7 @@ import type { UserDocument } from './identity';
 import { createOperatorStore, storeConfigFromEnv, type TerminusDocument } from './store';
 import { capabilitiesOf } from './version';
 import { writeDocuments } from './write';
-import { checkBranch } from '../operator/check';
+import { checkBranch } from './violations';
 
 // A request's health is a merge check each time it is read, seconds against a store on the same machine.
 vi.setConfig({ testTimeout: 60_000 });

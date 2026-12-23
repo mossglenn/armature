@@ -9,7 +9,7 @@
  */
 import { CLASS_CATEGORY, CLASS_KEY } from '@armature/types';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { checkBranch } from '../../operator/check';
+import { checkBranch } from '../violations';
 import { deleteScratchBranch } from '../../operator/repair';
 import { app, createApp } from '../app';
 import { configFromEnv } from '../config';
