@@ -1,0 +1,227 @@
+# Armature's release: the server product's two images and a draft release (ADR-0094 decisions 3, 5
+# and 8, and its note of 2026-12-23; GitHub issue #352). Armature Desktop's is desktop-release.yml.
+#
+# On a tag `v<version>` naming app/package.json's version, three jobs:
+#
+#   check     The tag read by scripts/release_notes.js, which also writes the draft's notes from the
+#             files that hold each value (the API revision, the TerminusDB version); then the tag must
+#             name a commit on main, as a Desktop tag must. Nothing is built if either fails.
+#   build     Each image built on a runner of its own processor, amd64 and arm64, from the same
+#             Dockerfiles CI builds, and tested there as CI's `images` job tests them: the hub refuses
+#             to listen beyond loopback without ARMATURE_TRUST_NETWORK, answers GET /discover and runs
+#             the operator tools; the viewer starts and answers. Native runners rather than emulation,
+#             so the arm64 image is tested on arm64 and builds in minutes, not the better part of an
+#             hour. The job can read the repository and nothing else; each image leaves it as a
+#             workflow artifact.
+#   publish   Under the GitHub environment `images`, which asks Amos to approve the run first and
+#             admits only `v*` tags: the four images pushed to GitHub's registry, each name's two
+#             processors joined under each of its tags, and the release drafted. The only job with
+#             `packages: write` and `contents: write`; it builds nothing and runs no dependency's code,
+#             only docker and gh. The images are public from this job on, while the release is still a
+#             draft: the approval is the gate, and the draft is published by hand once the images have
+#             been tried.
+#
+# The images (decided 2026-12-23): ghcr.io/mossglenn/armature-hub and ghcr.io/mossglenn/armature-viewer,
+# each tagged with the version (0.3.0) and its line (0.3, the newest 0.3.x), never `latest`, so a
+# compose file always names a version. Each processor's image also keeps a tag of its own
+# (0.3.0-amd64, 0.3.0-arm64), which the joined tags point at.
+#
+# On a tag `v<version>-rehearsal.<n>` (on a branch, before it merges: a tag runs the workflow file at
+# its own commit), the same, with the images tagged by the rehearsal's name alone and the release
+# drafted as a prerelease; being on main is checked and not required. Approve it as a release.
+# Afterwards, delete the draft and the tag (gh release delete v<version>-rehearsal.<n> --cleanup-tag)
+# and the images' versions (docs/deployment.md, "Releasing Armature").
+#
+# GitHub's own actions only, on their major tags as ci.yml has them; the registry is reached with
+# docker and the job's own token, so no registry secret exists and no third-party action holds a
+# token that can write packages. Nothing is restored from a cache.
+
+name: Armature release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Read the tag and write the notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+      kind: ${{ steps.tag.outputs.kind }}
+      title: ${{ steps.tag.outputs.title }}
+      image-tags: ${{ steps.tag.outputs.image-tags }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read the tag against app/package.json, and write the notes
+        id: tag
+        run: node scripts/release_notes.js --tag "$GITHUB_REF_NAME" --notes notes.md
+      # The compare says `identical` or `behind` when the tagged commit is an ancestor of main. It runs on
+      # a rehearsal tag too, which sits on its branch by design, so a rehearsal exercises the script.
+      - name: Check that the tag is on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIND: ${{ steps.tag.outputs.kind }}
+        run: |
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status)
+          echo "main...$GITHUB_SHA: $status"
+          if [ "$KIND" = rehearsal ]; then
+            echo "A rehearsal tag; being on main is not required of it"
+          else
+            case "$status" in
+              identical|behind) ;;
+              *) echo "::error::The tag $GITHUB_REF_NAME names $GITHUB_SHA, which is not on main ($status); a release is a commit of main"; exit 1 ;;
+            esac
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notes
+          path: notes.md
+          if-no-files-found: error
+
+  build:
+    name: Build ${{ matrix.image }} for ${{ matrix.arch }}
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [hub, viewer]
+        arch: [amd64, arm64]
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    env:
+      IMAGE: armature-${{ matrix.image }}
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      # The labels say what the image is and where it came from; GitHub's registry reads `source` to
+      # link the package to this repository and `description` to describe it.
+      - name: Build the image
+        run: |
+          case "${{ matrix.image }}" in
+            hub) description="Armature's hub: the API and the operator tools" ;;
+            viewer) description="Armature's viewer: the web pages, a client of the hub" ;;
+          esac
+          docker build -f "docker/${{ matrix.image }}.Dockerfile" -t "$IMAGE" \
+            --label "org.opencontainers.image.title=$IMAGE" \
+            --label "org.opencontainers.image.description=$description" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.licenses=MIT" \
+            .
+          arch=$(docker image inspect "$IMAGE" --format '{{.Architecture}}')
+          echo "built $IMAGE for $arch"
+          [ "$arch" = "${{ matrix.arch }}" ] || { echo "::error::built for $arch, not ${{ matrix.arch }}"; exit 1; }
+      - name: Run alone, the hub refuses to listen beyond loopback under header (ADR-0067 decision 8)
+        if: matrix.image == 'hub'
+        run: |
+          if docker run --rm "$IMAGE" > /tmp/refused.log 2>&1; then
+            echo "the image started without ARMATURE_TRUST_NETWORK"; cat /tmp/refused.log; exit 1
+          fi
+          cat /tmp/refused.log; grep -q 'ARMATURE_TRUST_NETWORK=1' /tmp/refused.log
+      - name: Start the hub and wait for GET /discover
+        if: matrix.image == 'hub'
+        run: |
+          docker run -d --name hub -e ARMATURE_TRUST_NETWORK=1 -p 3100:3100 "$IMAGE"
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:3100/api/v1/discover > /tmp/discover.json; then
+              echo "answered after ${i}s"; cat /tmp/discover.json; exit 0
+            fi
+            sleep 1
+          done
+          echo "the hub did not answer within 30s"; docker logs hub; exit 1
+      - name: Run the operator tools inside the hub image
+        if: matrix.image == 'hub'
+        run: docker run --rm "$IMAGE" node operator.mjs --help
+      # With no hub beside it the viewer's pages cannot be drawn, so any answer will do: it shows that
+      # Node and Next's standalone server run in the image on this processor.
+      - name: Start the viewer and wait for an answer
+        if: matrix.image == 'viewer'
+        run: |
+          docker run -d --name viewer -p 3000:3000 "$IMAGE"
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/ || true)
+            if [ "$code" != 000 ]; then echo "answered $code after ${i}s"; exit 0; fi
+            sleep 1
+          done
+          echo "the viewer did not answer within 30s"; docker logs viewer; exit 1
+      - name: Show the log and stop
+        if: always()
+        run: docker logs ${{ matrix.image }} 2>/dev/null; docker rm -f ${{ matrix.image }} 2>/dev/null || true
+      - name: Save the image
+        run: docker save "$IMAGE" | gzip > image.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image-${{ matrix.image }}-${{ matrix.arch }}
+          path: image.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish the images and draft the release
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Asks Amos to approve the run; admits only `v*` tags.
+    environment: images
+    permissions:
+      contents: write
+      packages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      REGISTRY: ghcr.io/mossglenn
+      TAG: ${{ github.ref_name }}
+      VERSION: ${{ needs.check.outputs.version }}
+      KIND: ${{ needs.check.outputs.kind }}
+      TITLE: ${{ needs.check.outputs.title }}
+      IMAGE_TAGS: ${{ needs.check.outputs.image-tags }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Sign in to GitHub's registry with the job's token
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      # Each processor's image is pushed under the first of the tags with its processor after it; then
+      # every tag is made an index of the two, which a pull resolves to the image for its own machine.
+      - name: Push each processor's image, then join them under each tag
+        run: |
+          first=${IMAGE_TAGS%% *}
+          for image in hub viewer; do
+            name="$REGISTRY/armature-$image"
+            for arch in amd64 arm64; do
+              loaded=$(gunzip -c "artifacts/image-$image-$arch/image.tar.gz" | docker load | sed -n 's/^Loaded image: //p')
+              docker tag "$loaded" "$name:$first-$arch"
+              docker push "$name:$first-$arch"
+            done
+            description=$(docker image inspect "$name:$first-amd64" --format '{{index .Config.Labels "org.opencontainers.image.description"}}')
+            for tag in $IMAGE_TAGS; do
+              docker buildx imagetools create -t "$name:$tag" \
+                --annotation "index:org.opencontainers.image.description=$description" \
+                --annotation "index:org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+                "$name:$first-amd64" "$name:$first-arm64"
+            done
+            docker buildx imagetools inspect "$name:$first"
+          done
+      - name: Draft the release
+        run: |
+          prerelease=""; [ "$KIND" = rehearsal ] && prerelease=--prerelease
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file artifacts/notes/notes.md
+          else
+            gh release create "$TAG" --draft $prerelease --title "$TITLE" --notes-file artifacts/notes/notes.md --target "$GITHUB_SHA"
+          fi
+          gh release view "$TAG"
