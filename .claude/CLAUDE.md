@@ -129,7 +129,7 @@ A pull request that changes how an instance runs (`docker/docker-compose.yml`, e
 - **Don't** put UI logic, import or export formats, or plugin-specific code in this repository
 - **Don't** change `schema.json` without an ADR, or edit `packages/types/src/` by hand
 - **Don't** write API routes as Next.js route handlers or add any file under `app/app/api/`: every route is a Hono route in `app/lib/api/` under `/api/v1`, served by `app/server.ts`; the Next.js app is the viewer and hosts no API
-- **Don't** import from `next` under `app/lib/api/`, or import `app/lib/api/` from a page; a page reaches the hub over HTTP through `app/lib/viewer.ts`, like any plugin
+- **Don't** import `next`, React or the rest of `app/` under `app/lib/api/`, or reach `app/lib/api/`, `lib/desktop/` or `lib/operator/` from a page; a page reaches the hub over HTTP through `app/lib/viewer.ts`, like any plugin (`app/lib/boundaries.test.ts`)
 - **Don't** add the `terminusdb` client to `app/`; the API reaches the store through its HTTP adapter (ADR-0055). The one exception would be a `lib/woql.js` building query JSON the adapter posts, and the first such use amends the ADR
 - **Don't** write a per-type route or hand-write a request schema; type behavior is a validator in `invariants/`, request shape is the generated `schemas.ts`
 - **Don't** let the store's `TerminusDB-Data-Version` header or its `branch:`/`commit:` prefixes into `/api/v1`; responses carry `ETag: "<commit-id>"`, writes accept `If-Match`, a stale match is 412; the adapter translates (ADR-0025 decision 7)
