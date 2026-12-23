@@ -191,7 +191,7 @@ export function Connect({
               ) : (
                 <span>
                   <Badge variant="warning">Not compatible</Badge> This app speaks API revision {profile.revision}; the instance serves {profile.versions.join(', ')}.
-                  {profile.instance?.program?.releases ? ` Get the version of the app that matches from ${profile.instance.program.releases}.` : ''}
+                  {profile.instance?.program?.releases ? ` To get a version of the app that matches, see ${profile.instance.program.releases}.` : ''}
                 </span>
               )}
             </dd>
