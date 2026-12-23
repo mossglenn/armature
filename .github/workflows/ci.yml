@@ -39,10 +39,13 @@
 #             (GitHub issue #341): scripts/ is outside the npm workspace, so
 #             no other job reaches it, and nothing but a person remembering
 #             ran those cases before. Among them is the guard that keeps
-#             load_schema.js --recreate off the real armature database.
+#             load_schema.js --recreate off the real armature database. And
+#             the release's reading of the files and tags release.yml relies
+#             on (scripts/release_notes.test.js, GitHub issue #352).
 #
 # The desktop program's shell (desktop/, outside the workspace) has its own workflow,
-# desktop.yml, run when the shell or the core it carries changes.
+# desktop.yml, run when the shell or the core it carries changes. Armature's release
+# is release.yml, on a `v*` tag; Desktop's is desktop-release.yml.
 #
 # The repository is an npm workspace (root package.json: app and packages/*), so
 # one `npm ci` at the root installs the app and the packages it depends on.
@@ -198,6 +201,11 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: package-lock.json
+      # What release.yml reads from the repository (Armature's version, the API revision, the
+      # TerminusDB image) and how it reads a tag: a change that breaks the reading fails here, on the
+      # push that makes it, rather than on the next release's tag.
+      - name: The release's reading of its files and tags
+        run: node --test scripts/release_notes.test.js && node scripts/release_notes.js --check
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
