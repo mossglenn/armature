@@ -28,6 +28,9 @@ Accepted (2026-12-22, Amos), the day it was drafted at his request. Not built. H
 The rest was drafted as a recommendation and accepted with the record. The two checks under
 Verification were not run before acceptance. Each is owed before the release that relies on it.
 
+> **Note (2026-12-23):** the release workflow is built: a `v*` tag publishes both images and drafts
+> the release (decision 8's note of this day; GitHub issue #352). The rest of "To build" is not.
+
 It, each with a dated note on the record named:
 
 - **annotates ADR-0069** (the desktop app): one number of the app's version matches Armature's, and
@@ -211,6 +214,20 @@ file names both, so an operator runs one command and never handles an image by n
 
 An image's address includes the repository's owner. If the repository is to move to a GitHub
 organization, that is decided before 0.3.0.
+
+> **Note (2026-12-23): how the images are published** (GitHub issue #352; Amos's choices). The
+> repository stays under `mossglenn`, so the images are `ghcr.io/mossglenn/armature-hub` and
+> `ghcr.io/mossglenn/armature-viewer`, in GitHub's registry, which the release workflow reaches with
+> its own token and so with no stored secret; Docker Hub, the alternative, would need one, and its
+> pull limit had stopped CI for about twenty minutes on 2026-12-16. Each image is built for amd64 and
+> arm64, each on a runner of its own processor, since the Raspberry Pi that runs a test instance and
+> the cheap servers in view for a kept one are arm64. The push waits for Amos's approval under a
+> GitHub environment, `images`, since an image is public from its push while the release is still a
+> draft. Armature's version lives in `app/package.json` alone; an image is tagged with the version
+> and its line (`0.3`, the newest 0.3.x), never `latest`, so a compose file always names a version;
+> a rehearsal is a tag `v<version>-rehearsal.<n>`, whose images take that name alone.
+> `.github/workflows/release.yml` builds it, and `docs/deployment.md`, "Releasing Armature", says how
+> a release is made.
 
 ## Alternatives considered
 
