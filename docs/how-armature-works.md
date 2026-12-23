@@ -693,7 +693,7 @@ The word *check* has a second, separate meaning in Armature since November 2026.
 
 ### 13.2 The rules in plain language
 
-The project numbers the rules 0 to 24 (the numbering is used across the documentation and tests).
+The project numbers the rules 0 to 35, with 25 and 26 held for a decision not yet built (the numbering is used across the documentation and tests).
 
 | # | Rule | Why |
 |---|---|---|
@@ -722,8 +722,18 @@ The project numbers the rules 0 to 24 (the numbering is used across the document
 | 22 | A grant's holder suits its role: a maintainer or an administrator is a person, a relay is an agent, and only a relay's grant names the people it may deliver for | A role given to the wrong kind of holder would grant something the role does not mean (ADR-0068) |
 | 23 | A check requirement is written on `main` | As rule 21: what a merge requires is authority too (ADR-0070; Section 14.10) |
 | 24 | A check requirement's reporter is an agent | The verdicts that count toward a requirement come from a registered tool, never from a person's account (ADR-0070) |
+| 25, 26 | *Held* for the links between targets (ADR-0071, accepted 11 December 2026, built after the breaking release): an outside target carries its statement's text or a hash of it, and an alignment is replaced only by one about the same subject | The numbers were given when that decision was written, so they stay its own |
+| 27 | A workspace record and a merge request are written on `main`, and only by the hub itself | They decide where a branch may be written from and what may be merged into another, so, like grants, they are read from one place; no tool writes one directly (ADR-0072; Section 24.5) |
+| 28 | At most one active workspace record names a branch | A branch is linked to one computer at a time, or the refusal to write to it from anywhere else would mean nothing (ADR-0072) |
+| 29 | A workspace's parent is an ordinary branch, never another workspace or the workspace itself | A workspace takes nothing but its owner's own pushes, so nothing is created or updated from one (ADR-0072) |
+| 30 | A workspace's link comes whole: the installation and the time it was linked together, its label only with them, and none of them once the record is closed | Half a link cannot say which computer holds the branch, and a closed record's branch is gone (ADR-0072) |
+| 31 | At most one open merge request names the same source and target | One request is one question with one answer; a decided request stays as the record, and a new one may be opened for the same pair (ADR-0072) |
+| 32 | An open merge request's target is an ordinary branch, never a workspace or the request's own source | As rule 29: a workspace takes nothing but its own pushes (ADR-0072) |
+| 33 | A merge request's decision comes whole: an open request names no decision, a merged one who decided, when and the merge commit, a closed one who and when but no commit | A request marked merged must say who merged it and by which commit (ADR-0072) |
+| 34 | An instance rule is written on `main` | As rule 21: a rule for the whole instance is authority too (ADR-0090; Section 15.5) |
+| 35 | A record that a registration was ended is written on `main`, and only by the hub itself | Whether a person, an agent or a service may use the instance at all is read from one place, and only an administrator's action through the hub writes it (ADR-0092; Section 15.5) |
 
-Rule 2 is enforced both by the database (as a minimum count) and by the shape check; rule 1 was retired. Rule 6 is a consequence of rule 0. Rules 21 and 23 are answered before anything is read, as a malformed request is (400). Rule 7 leaves nothing to check, and rule 12 is a step of the write itself, answered with 409 before the engine runs. The rest are code in the invariants engine.
+Rule 2 is enforced both by the database (as a minimum count) and by the shape check; rule 1 was retired, and rules 25 and 26 are not yet built. Rule 6 is a consequence of rule 0. Rules 21, 23, 27, 34 and 35 are answered before anything is read, as a malformed request is (400). Rule 7 leaves nothing to check, and rule 12 is a step of the write itself, answered with 409 before the engine runs. The rest are code in the invariants engine.
 
 ### 13.3 How rules see the world
 
