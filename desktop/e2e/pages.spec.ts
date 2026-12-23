@@ -114,7 +114,7 @@ test.describe('connecting', () => {
     await expect(instance).toContainText('Armature at Old College');
     await expect(instance).toContainText('Not compatible');
     await expect(instance).toContainText('the instance serves 2026-10-30, 2026-10-22');
-    await expect(instance).toContainText('https://github.com/mossglenn/armature/releases');
+    await expect(instance).toContainText('To get a version of the app that matches, see https://mossglenn.github.io/armature/install-desktop.html');
     await expect(instance).not.toContainText(/^Compatible/);
     await expect(page.getByRole('button', { name: 'Connect to Armature at Old College' })).toBeDisabled();
     // Another instance is still looked up from here.

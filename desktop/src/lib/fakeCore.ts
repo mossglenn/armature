@@ -70,7 +70,7 @@ const SYNCED = /(^|\/)(OneDrive[^/]*|Dropbox[^/]*|Google ?Drive|My Drive|iCloudD
 const profiles: Record<string, Profile> = {
   [OIDC_REMOTE]: {
     remote: OIDC_REMOTE,
-    instance: { name: 'Armature at Example University', api: OIDC_REMOTE, program: { releases: 'https://github.com/mossglenn/armature/releases' } },
+    instance: { name: 'Armature at Example University', api: OIDC_REMOTE, program: { releases: 'https://mossglenn.github.io/armature/install-desktop.html' } },
     identity: { resolver: 'oidc', issuer: ISSUER, clientId: 'armature-desktop' },
     versions: [REVISION],
     revision: REVISION,
@@ -78,7 +78,7 @@ const profiles: Record<string, Profile> = {
   },
   [HEADER_REMOTE]: {
     remote: HEADER_REMOTE,
-    instance: { name: 'hub.example.test', program: { releases: 'https://github.com/mossglenn/armature/releases' } },
+    instance: { name: 'hub.example.test', program: { releases: 'https://mossglenn.github.io/armature/install-desktop.html' } },
     identity: { resolver: 'header' },
     versions: [REVISION],
     revision: REVISION,
@@ -88,7 +88,7 @@ const profiles: Record<string, Profile> = {
   // As the core answers: the address is the one dialed, and the hub's claim to another is a warning.
   [HOSTILE_REMOTE]: {
     remote: HOSTILE_REMOTE,
-    instance: { name: 'Armature at Example University', api: OIDC_REMOTE, program: { releases: 'https://github.com/mossglenn/armature/releases' } },
+    instance: { name: 'Armature at Example University', api: OIDC_REMOTE, program: { releases: 'https://mossglenn.github.io/armature/install-desktop.html' } },
     identity: { resolver: 'oidc', issuer: ISSUER, clientId: 'armature-desktop' },
     versions: [REVISION],
     revision: REVISION,
@@ -98,7 +98,7 @@ const profiles: Record<string, Profile> = {
   // As the core answers an instance that does not serve the revision this program's hub speaks (plan §8).
   [OLD_REMOTE]: {
     remote: OLD_REMOTE,
-    instance: { name: 'Armature at Old College', program: { releases: 'https://github.com/mossglenn/armature/releases' } },
+    instance: { name: 'Armature at Old College', program: { releases: 'https://mossglenn.github.io/armature/install-desktop.html' } },
     identity: { resolver: 'oidc', issuer: ISSUER, clientId: 'armature-desktop' },
     versions: ['2026-10-30', '2026-10-22'],
     revision: REVISION,
