@@ -10,10 +10,11 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_SNAPSHOT_BUDGET } from '../api/config';
 import { ApiError } from '../api/errors';
+import { PROGRAM_RELEASES } from '../api/version';
 import { changeRefusal, DEFAULT_PORT, defaultSettings, needsRestart, parseSettings, readSettings, readSettingsForStart, workspacesFolder, writeSettings } from './settings';
 
 const absolute = process.platform === 'win32' ? 'C:\\Users\\amos\\Armature' : '/Users/amos/Armature';
-const INSTANCE = { name: 'Armature at Example University', api: 'https://api.armature.example.edu', program: { releases: 'https://github.com/mossglenn/armature/releases' } };
+const INSTANCE = { name: 'Armature at Example University', api: 'https://api.armature.example.edu', program: { releases: 'https://mossglenn.github.io/armature/install-desktop.html' } };
 
 const refusalOf = (work: () => unknown): ApiError => {
   try {
@@ -26,6 +27,13 @@ const refusalOf = (work: () => unknown): ApiError => {
 };
 
 describe('parseSettings', () => {
+  // What an instance gives for the app is kept by every installed app under this rule, so an address the
+  // rule refuses (a query, a fragment) makes every instance on that hub one no app can look up (GitHub issue #358).
+  it('keeps the address the hub itself gives for the app, and refuses one with a fragment', () => {
+    const kept = parseSettings({ instance: { name: 'X', program: { releases: PROGRAM_RELEASES } } });
+    expect(kept.instance?.program.releases).toBe(PROGRAM_RELEASES);
+    expect(refusalOf(() => parseSettings({ instance: { name: 'X', program: { releases: `${PROGRAM_RELEASES}#installing-it` } } })).details).toMatchObject({ field: 'instance.program.releases' });
+  });
   it('fills the defaults: port 3101, the hub’s snapshot budget, not at login', () => {
     expect(parseSettings({})).toEqual({ port: DEFAULT_PORT, snapshots: DEFAULT_SNAPSHOT_BUDGET, startAtLogin: false });
     expect(DEFAULT_PORT).toBe(3101);

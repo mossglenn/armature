@@ -134,8 +134,18 @@ export function identityEntry(hub: HubConfig) {
   return { resolver: hub.identity, headers: { 'Armature-User': 'person', 'Armature-Agent': 'agent' } };
 }
 
-/** Where the desktop program's releases are: a constant of the hub's own, since the program and the hub come from one repository, and a fork changes it (docs/desktop-program-plan.md §8). */
-export const PROGRAM_RELEASES = 'https://github.com/mossglenn/armature/releases';
+/**
+ * Where a person gets Armature Desktop: `docs/install-desktop.md` as the Pages site serves it, which
+ * names the file for each system and links the newest release. A constant of the hub's own, since the
+ * app and the hub come from one repository, and a fork changes it (docs/desktop-program-plan.md §8).
+ *
+ * Not the repository's releases page, which lists Armature's releases too once it has them (ADR-0094;
+ * GitHub issue #358): GitHub's search of that page reads the notes as well as the titles and matches a
+ * tag only whole, so no filter of it shows Desktop's alone. A page of its own and not a section of the
+ * guide, since every installed app refuses an address with a query or a fragment in it
+ * (`../desktop/settings.ts`, `address`); `settings.test.ts` holds this constant to that rule.
+ */
+export const PROGRAM_RELEASES = 'https://mossglenn.github.io/armature/install-desktop.html';
 
 /**
  * The connection profile (docs/desktop-program-plan.md §8): what a person

@@ -19,7 +19,7 @@ test("offers the desktop app, from the hub's profile, and the project's tools", 
   // That is no name for a person, so the heading does not use it.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Armature');
   await expect(page.getByRole('link', { name: 'Open in Armature Desktop' })).toHaveAttribute('href', 'armature://connect?remote=http%3A%2F%2Flocalhost%3A3100');
-  await expect(page.getByRole('link', { name: 'Get the app' })).toHaveAttribute('href', /\/releases$/);
+  await expect(page.getByRole('link', { name: 'Get the app' })).toHaveAttribute('href', /\/install-desktop\.html$/);
   await expect(page.getByRole('region', { name: 'On the web' }).getByRole('link', { name: 'Item review' })).toHaveAttribute('href', 'https://review.example.org');
   await expect(page.getByRole('region', { name: 'Work from your own computer' }).getByRole('link', { name: 'Get Lint' })).toHaveAttribute('href', 'https://tools.example.org/lint');
   expect(errors).toEqual([]);

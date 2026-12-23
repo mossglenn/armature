@@ -117,7 +117,7 @@ describe('over the file-backed store in memory', () => {
 
     it("keeps the remote's connection profile at the clone, and answers it in its own GET /discover (desktop plan §8)", async () => {
       const profile = (await (await fetch(`${remote.url}/api/v1/discover`)).json()).instance;
-      expect(profile.program.releases).toContain('/releases');
+      expect(profile.program.releases).toContain('/install-desktop.html');
       expect(record.instance).toEqual(profile);
       expect((await json(await on(workspace, 'GET', '/discover'))).body.instance).toEqual(profile);
     });
