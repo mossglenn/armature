@@ -27,7 +27,7 @@ Every hub so far is a **remote hub**, where branches are created and merged and 
 
 Armature's own pages (the viewer, `npm run dev` in `app/`, port 3000) are a client of whichever hub `ARMATURE_HUB_URL` names, exactly as your tool will be; they serve no API of their own.
 
-The repository README's "Getting started" covers the install and the `.env.local` file. Whichever way, load the schema and the demonstration course once from the repository root: `node scripts/load_schema.js`, then `node scripts/seed_data.js`. The seed is a small fictional course, "Introduction to AI for Instructional Designers", with 61 documents in its first commit, then one attestation, one administration's results, and the designer's response to them (a finding and a second item); every example below reads it.
+The repository README's "Getting started" covers the install and the `.env.local` file. Whichever way, load the schema and the demonstration course once from the repository root: `node scripts/load_schema.js`, then `node scripts/seed_data.js`. The seed is a small fictional course, "Introduction to AI for Instructional Designers", with 64 documents in its first commit, then one attestation, one administration's results, and the designer's response to them (a finding and a second item); every example below reads it.
 
 Check the hub is up with the one read that needs no database:
 
