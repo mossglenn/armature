@@ -13,7 +13,8 @@ import { activeWorkspace, closed, newWorkspace, parseLink, requireLink, type Wor
 import { isInternalBranch } from '../role';
 import { CommitMemo } from '../memo';
 import { changesOf, idFromIri, isRecord, isUnknownRef, mergeSourceOf, StoreError, type Commit, type ConflictWitness, type Ref, type Store, type TerminusDocument, type WitnessField } from '../store';
-import { checkBranch, type RulesRead } from '../../operator/check';
+import { fullLog, LOG_PAGE, mergeBase } from '../ancestry';
+import { checkBranch, type RulesRead } from '../violations';
 import { differingFields, hasParts, sameContent } from '../insertConflicts';
 import type { Violation } from '../invariants';
 
@@ -108,26 +109,6 @@ type InsertConflict = { id: string; op: 'InsertConflict'; target?: TerminusDocum
 const takesTarget = (c: MergeConflict): c is InsertConflict & { target: TerminusDocument; source: TerminusDocument } =>
   'op' in c && c.sameContent && c.target !== undefined && c.source !== undefined && !hasParts(c.target) && !hasParts(c.source);
 
-const LOG_PAGE = 100;
-const LOG_PAGES = 50;
-
-/**
- * Every commit from a branch's head or a commit back. The walk stops at
- * LOG_PAGES pages; a history longer than that is refused as such, 500
- * `history_too_long`, rather than read as a shorter one, which would make a
- * merge report no common ancestor or a delete find no holder (the deep
- * review's H3).
- */
-async function fullLog(store: Store): Promise<Commit[]> {
-  const all: Commit[] = [];
-  for (let page = 0; page < LOG_PAGES; page++) {
-    const commits = await store.log({ start: page * LOG_PAGE, count: LOG_PAGE });
-    all.push(...commits);
-    if (commits.length < LOG_PAGE) return all;
-  }
-  throw new ApiError(500, 'history_too_long', `The history is longer than the ${LOG_PAGE * LOG_PAGES} commits the hub walks`);
-}
-
 /**
  * True when `commit` is in the history of `start` (a branch head or a
  * commit): on its log, or brought in by a merge, whose commit names the merged
@@ -151,27 +132,6 @@ async function inHistory(commit: string, start: Store): Promise<boolean> {
     }
   }
   return false;
-}
-
-/**
- * The most recent commit both branches have seen, which `apply` needs as an
- * explicit `before_commit` (platform check P1). Walking the target's log
- * newest first, a commit counts when it is in the source's log, when its
- * merge metadata names a source commit (the target merged the source there),
- * or when a source commit's merge metadata names it (the source merged the
- * target there).
- */
-export async function mergeBase(target: Store, source: Store): Promise<string | undefined> {
-  const sourceLog = await fullLog(source);
-  const sourceIds = new Set(sourceLog.map((commit) => commit.id));
-  const mergedBySource = new Set(sourceLog.map(mergeSourceOf).filter((id): id is string => !!id));
-  for (const commit of await fullLog(target)) {
-    if (sourceIds.has(commit.id)) return commit.id;
-    const merged = mergeSourceOf(commit);
-    if (merged && sourceIds.has(merged)) return merged;
-    if (mergedBySource.has(commit.id)) return commit.id;
-  }
-  return undefined;
 }
 
 /**

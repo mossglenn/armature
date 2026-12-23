@@ -9,7 +9,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { checkBranch } from '../operator/check';
+import { checkBranch } from './violations';
 import { createApp } from './app';
 import { configFromEnv } from './config';
 import { memoryFiles } from './filestore/files';

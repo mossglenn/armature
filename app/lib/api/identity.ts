@@ -185,6 +185,9 @@ export const mintUserId = (): string => `User/${crypto.randomUUID()}`;
 export const firstEncounterId = (issuer: string | undefined, externalId: string): string =>
   `User/${createHash('sha256').update(JSON.stringify([issuer ?? '', externalId])).digest('hex').slice(0, 32)}`;
 
+/** One person's identity on `main`: the issuer and the external identifier together (ADR-0032 decision 2; ADR-0067 decision 1). */
+export const identityKey = (user: Record<string, unknown>): string => `${typeof user.issuer === 'string' ? user.issuer : ''}\n${String(user.externalId ?? '')}`;
+
 /** The claims the hub's resolver finds on the request; 401 `identity_required` when it finds none. */
 export async function requireClaims(c: Context): Promise<IdentityClaims> {
   const { identity } = hubOf(c);

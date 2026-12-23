@@ -16,7 +16,7 @@ import type { GrantDocument } from './grants';
 import { RULE_KEPT_MS } from './routes/discover';
 import { createOperatorStore, storeConfigFromEnv, type TerminusDocument } from './store';
 import { writeDocuments } from './write';
-import { checkBranch } from '../operator/check';
+import { checkBranch } from './violations';
 import { capabilitiesOf } from './version';
 import { createClient } from '@armature/client';
 import type { UserDocument } from './identity';

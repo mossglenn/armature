@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app } from '../api/app';
 import { InvariantError } from '../api/invariants';
 import { createOperatorStore, createStore, StoreError } from '../api/store';
-import { checkBranch, WRITE_ONLY_RULES } from './check';
+import { checkBranch, WRITE_ONLY_RULES } from '../api/violations';
 import { deleteDocument, deleteScratchBranch, OperatorError, operatorMetadata, putDocuments, UNCHECKED_NOTE } from './repair';
 
 const stamp = Date.now().toString(36);
