@@ -6,6 +6,25 @@ Armature is an open schema and API (application programming interface) for recor
 
 New to the project? Start with **[How Armature Works](docs/how-armature-works.md)**, a complete explainer written for learning scientists and other readers who know the basics of software but not its details.
 
+## What there is to install
+
+This repository makes two products, named in [ADR-0094](schema/docs/adr/0094-product-names-and-release-lines.md). Armature Desktop is where a person works; an Armature instance is where the work becomes official.
+
+| | **Armature** | **Armature Desktop** |
+|---|---|---|
+| What it is | The server product: an institution's or a project's shared record of the design, its people and what each may do | The companion app: a person's workspaces on their own computer, usable offline, sent to an instance when ready |
+| Who installs it | An operator, on a server. One running copy is an **instance**, called by its own name where it has one | A designer or reviewer, on their own computer (macOS, Windows or Linux) |
+| What it holds | The hub in its remote role over TerminusDB, the viewer's pages, and the operator tools | The hub in its workspace role over a folder of files, in a window that stays in the tray |
+| Administration | All of it: registering people, granting roles, merging into `main` | None: it keeps each workspace to its owner and leaves the rest to the instance |
+| Releases | On `v*` tags, as two images, `armature-hub` and `armature-viewer`, and the compose file that names them. The first, 0.3.0, is not yet released; until then an instance is built from a checkout | On `desktop-v*` tags, as installers with automatic updates: the [releases page](https://github.com/mossglenn/armature/releases), or the link on an instance's start page. The latest is 0.2.2 |
+| Its guide | [Running an instance](docs/deployment.md) | [Armature Desktop](docs/desktop-program.md) |
+
+**Which to install.** If your institution or project already runs an instance, install Armature Desktop and connect to it. To keep a shared record of your own, an operator installs Armature on a server. A tool such as CoQui or Quiver talks to the hub in either one through the same API (application programming interface).
+
+**What they share.** Both run the same **hub**: the API and its store, built from the same commit. The hub is the part tools and administrators deal with; the products are what a person installs. **Which versions work together** is told by one number in both: the second until 1.0.0 (every Armature Desktop 0.3.x works with every Armature 0.3.x), the first from then on.
+
+Up to 0.2.2 the installed app and its installers are still named "Armature"; from 0.3.0 they are named Armature Desktop (GitHub issue #356). "Armature" is also the name of the project and of its schema: where a sentence could be read either way, these documents say "an Armature instance" or "the Armature schema".
+
 ## The problem
 
 Current instructional design tools capture *what was built* but not *why design decisions were made* or *how artifacts relate to each other*. Objectives live in one document and assessments in another. The reasoning behind a prerequisite (why one objective must come before another) lives in a designer's head or a chat thread, if it lives anywhere at all.
@@ -78,11 +97,11 @@ As of 20 November 2026, Phases 0 to 7 of the [development plan](docs/development
 | See what the first plugin asked for | [CoQui handoff](docs/armature-asks-from-Coqui.md) |
 | Catch a client tool up with what changed | [Changes for client tools](docs/client-changes.md) |
 | Use Armature as a research instrument for one study | [The research path](docs/research-path.md) |
-| Stand up an instance on a server, or understand what runs where | [Running an instance](docs/deployment.md) |
+| Install Armature on a server as an instance, or understand what runs where | [Running an instance](docs/deployment.md) |
 | See which hub capabilities each client tool shows, and the gaps no demo shows | [Demo coverage](docs/demo-coverage.md) |
 | Run the hub on your own machine and push to a shared one (the whole cycle built 2026-11-01, create, clone, push, update from `main` and merge into `main`, and authorization the same day; the clone's snapshots and forwarding 2026-11-02; ADR-0065, ADR-0067 and ADR-0068 accepted 2026-10-30, ADR-0066 2026-11-02) | [The workspace hub](docs/workspace-hub-plan.md); [running one](docs/deployment.md) |
 | Keep a workspace to one computer and ask for a merge you may not make yourself (ADR-0072, accepted 2026-11-19, built 2026-11-20; in the app since 0.2.0) | [ADR-0072](schema/docs/adr/0072-linked-workspaces-and-merge-requests.md); the [API reference](docs/api.md)'s Workspaces and Merge requests sections; [the desktop app's guide](docs/desktop-program.md) |
-| Install the workspace hub as an app on your own computer, signing in to a shared instance (built and released: `desktop-v0.1.0` to `desktop-v0.2.2` through its release channel, 11 November to 3 December 2026) | [The desktop app](docs/desktop-program.md), [its plan](docs/desktop-program-plan.md) |
+| Install Armature Desktop on your own computer, signing in to a shared instance (built and released: `desktop-v0.1.0` to `desktop-v0.2.2` through its release channel, 11 November to 3 December 2026) | [Armature Desktop](docs/desktop-program.md), [its plan](docs/desktop-program-plan.md) |
 | Ask the graph from an MCP assistant | [The MCP server](https://github.com/mossglenn/armature-mcp), its own repository |
 | Record Storyline builds in the graph and bring results back (planned) | [The Storyline bridge](docs/storyline-bridge-plan.md) |
 | Keep a log of design decisions as a LEED tracker does: record each as it is made, bring it back when there is a reason to look again, show the log as a table, and import or export a tracker's spreadsheet (proposed; its record is ADR-0093, proposed 2026-12-14 and revised the next day) | [Ledger](docs/ledger-plan.md), its asks of the hub, its plan in its own repository; [ADR-0093](schema/docs/adr/0093-design-decision.md) |
