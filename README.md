@@ -245,10 +245,11 @@ packages/client/              @armature/client: every /api/v1 route as a typed f
 packages/vocabulary/          @armature/vocabulary: the shared names, reserved words and avoided words as vocabulary.json, with findAvoided and isReserved (see packages/vocabulary/README.md)
 desktop/                      The desktop app's shell (Tauri 2) over the core, installed on its own; see desktop/README.md
 package.json                  The npm workspace root (app and packages/*)
-scripts/                      Schema loader, seed, types and appendix generators, platform checks, the context and vocabulary checks, docs sync (its own package)
+scripts/                      Schema loader, seed, types and appendix generators, platform checks, the context and vocabulary checks, the release's notes, docs sync (its own package)
 docker/                       Docker Compose for the store; --profile hub adds the hub and viewer, --profile public Caddy in front; their Dockerfiles, the Caddyfile, the operator entrypoint
 .github/workflows/ci.yml      CI, six jobs: lint, type-check, the generated-types drift check, the context files' budgets, the vocabulary against its document and the bundles (hub, operator tools, desktop core); the contract suite in three shards, each against its own TerminusDB service container; the viewer's browser smoke test (Playwright over the built viewer and the bundled hub); @armature/client installed as another repository installs it; the suites that need no store on Windows; both container images built and started. A change to documents alone runs only the first of these, from lint to the bundles
 .github/workflows/desktop.yml The desktop shell, when it or the core changes: clippy, its unit tests, the pages' type-check and a debug bundle on Ubuntu; run by hand, a Windows debug installer for a rehearsal
+.github/workflows/release.yml Armature's release, on a v* tag: both images for amd64 and arm64, tested, pushed to GitHub's registry once approved, and a draft release (docs/deployment.md, Releasing Armature)
 .claude/                      Context for AI-assisted development sessions: CLAUDE.md, PROJECT_CONTEXT.md, SESSION.md
 ```
 
