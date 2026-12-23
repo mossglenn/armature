@@ -61,7 +61,7 @@ import { checkReferences } from './references';
  *  23  requirements live on main the write pipeline, 400 requirements_live_on_main before anything is
  *                                read (ADR-0070 decision 5)
  *  24  a reporter is an agent    checkRequirement.ts (a CheckRequirement's reporter; ADR-0070 decision 5)
- *  25, 26                        held for ADR-0071 (external alignment), proposed
+ *  25, 26                        held for ADR-0071 (external alignment), accepted, not built
  *  27  the hub's records live on main  the write pipeline, 400 workspaces_live_on_main and
  *                                merge_requests_live_on_main before anything is read (ADR-0072
  *                                decisions 2 and 5)
