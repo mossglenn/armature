@@ -41,6 +41,14 @@ platform check BG; written the same day, before it was built. No schema change. 
 >    target in that window, or the store failing) leaves the schema commit alone on the target. On a
 >    workspace's remote branch the next update is then 412, as after any commit someone else writes
 >    there; on any other branch it is harmless.
+> 6. **Decision 1 is read at the base as well as the two heads** (from an automated review of the
+>    pull request, the same day). Between two heads alone, a class the target removed since the
+>    branches parted, a breaking update's work (ADR-0084), looks like one the source added, and a
+>    merge would put it back. So an entry the source has and the target lacks is brought only when
+>    the base lacks it too; one the base has is the target's removal, and the merge goes on as for
+>    any other difference, 409 `schema_differs` naming it if the store refuses. Not done: listing the
+>    added classes in the merge's answer, which would be a new field, and which a merge into `main`
+>    can no longer meet, since only the loader writes a schema and it writes `main`.
 
 Annotates ADR-0025 decision 5 (the merge route's work) and ADR-0089 step 11 (where in a merge the
 schema is brought). Sits beside ADR-0084, which keeps the breaking update: only `main` is migrated and
@@ -114,7 +122,7 @@ with, and its file store checks a Hash id against the class's key from that sche
 - `app/lib/api/schemaMerge.test.ts`, over a scratch database loaded with the seed's schema and a class
   the update adds (built, `DesignNote`; the note above, item 4), besides a workspace made before the update,
   brought level, its update settled when its answer was lost and when the remote stopped after the schema
-  commit, and the trailer refused from a client: a branch made before the update takes in `main` once `main` holds a record of the
+  commit, a class the target removed not brought back (item 6), and the trailer refused from a client: a branch made before the update takes in `main` once `main` holds a record of the
   class, by a dry run and a merge; the schema commit precedes the merge commit; the branch then merges
   back into `main`; a merge whose source changed a class is 409 `schema_differs`, the target
   unchanged; and `extendSchema` refuses a schema that does not only extend the branch's.
