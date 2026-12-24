@@ -16,6 +16,21 @@ them in full. It is updated whenever a change reaches `main` that a client would
 
 ---
 
+## 2026-12-23 · Discovery names the release a hub runs
+
+`GET /discover` gains `release`, beside `versions`: the product the hub is part of and that product's
+version, `{ "product": "Armature", "version": "0.3.0" }` on an instance and `{ "product": "Armature Desktop",
+"version": "0.3.0" }` on the desktop app's hub ([ADR-0094](../schema/docs/adr/0094-product-names-and-release-lines.md)
+decision 7; [Discovery](api.md#get-discover)). It is for a person to read, so an administrator can ask an
+instance which release it runs, and the viewer's start page shows it with the API revision. A hub older
+than this revision gives none, and neither does one whose host named none. `@armature/client`'s `Discovery`
+type carries it.
+
+**What a client does.** Nothing, unless it shows a person what they are connected to; then it may show
+`release` beside the instance's name. A client goes on deciding by `versions` and `capabilities`, never by
+`release`: two releases can serve the same revision, and the compatibility number ADR-0094 decision 3
+gives is the two products' to keep, not a tool's to read.
+
 ## 2026-12-16 · A person's record by id is held to the user list's boundary
 
 Under `oidc`. `GET /documents/User/:id`, and its `/history` and `/diff`, used to answer anyone with a

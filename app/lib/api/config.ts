@@ -139,6 +139,20 @@ export interface HubConfig {
    */
   runs?: RunStore;
   feed?: EventFeed;
+  /**
+   * The product this hub is part of and that product's version, `GET /discover`'s `release` (ADR-0094
+   * decision 7; since 2026-12-23): Armature on a hub `app/server.ts` serves, from `app/package.json`, and
+   * Armature Desktop in the desktop app, from its own version. Given by the host, since nothing under
+   * `lib/api/` reads a file beside it; absent, discovery leaves it out. For a person to read: a client
+   * decides by revision and capability, never by this.
+   */
+  release?: HubRelease;
+}
+
+/** A product of ADR-0094 decision 1 and its version, as its own version files hold it. */
+export interface HubRelease {
+  product: 'Armature' | 'Armature Desktop';
+  version: string;
 }
 
 // The request's configuration under `hub`, typed for every route group.
