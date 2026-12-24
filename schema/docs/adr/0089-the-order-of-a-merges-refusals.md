@@ -20,6 +20,17 @@ built, and item 5 decided as the records have it, only an override the merge use
 fixed the same day (the item says how). The dated notes it promised are on ADR-0025, ADR-0070 and
 ADR-0072 (2026-12-11).
 
+> **Note (2026-12-23, Amos; GitHub issue #277):** step 11 gains a conflict that no store reports. On
+> TerminusDB 12.0.7, when one side changes the length of a document's list of parts (an item's options)
+> and the other side changes the same document, apply answers success and leaves the document as the
+> target had it (terminusdb/terminusdb#2675; platform check BF). So after the source is applied onto the
+> transient branch, each document both sides changed since the base is compared field by field with what
+> landed (`lostChanges`, `app/lib/api/lostChanges.ts`), and a field that does not hold what the sides
+> wrote is 409 `merge_conflict`, in the shape of the store's own conflicts, before the merged state's
+> rules are checked. Chosen over a code of its own, a repair by the hub and a release note alone, so that
+> every client handles it as it handles any conflict, the dry run included; kept after 12.1.0 as a check
+> that a merge took what it says it took. No step moves and no client revision follows.
+
 Proposed (2026-12-11), drafted at Amos's request after the review of 2026-12-08 (step 6, pattern 1;
 findings G6-02, G6-03 and G6-11). No schema change, route or client revision: it restates rules
 accepted and built.
