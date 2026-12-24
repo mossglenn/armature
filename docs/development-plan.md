@@ -1767,3 +1767,15 @@ terminusdb/terminusdb#2675)
   landed on its transient branch and reports a field that lost a side's change as 409 `merge_conflict`,
   dry run included (ADR-0089, note of 2026-12-23; `app/lib/api/lostChanges.ts`,
   `app/lib/api/mergeLists.test.ts`).
+
+**A branch keeps the schema it was made under** (2026-12-23, GitHub issue #278; ADR-0095)
+- *Verified (2026-12-23, check BG, on 12.0.7, its own scratch database):* the schema graph is per branch,
+  so a schema written on `main` leaves a branch made earlier as it was, and the added class reads as 404
+  there (BG1). That branch takes in `main` while `main` holds no record of the class (BG2a), and once it
+  does, the store's apply answers 400 "Schema check failure" with witnesses and no error type (BG2b).
+  The same schema written on the branch keeps its data (BG3), is one commit (BG4) whose data diff is
+  empty (BG6), and then the branch takes in `main` (BG5) and merges back into it (BG7). The document API
+  takes `author` and `message` for that write, and no commit metadata.
+- *What follows for the hub:* a merge brings the source's schema when it only adds to the target's,
+  written as a commit just before the merge commit, and answers any other refusal of the store's schema
+  check as 409 `schema_differs` (ADR-0095; `app/lib/api/schemaMerge.test.ts`).
