@@ -222,7 +222,7 @@ What a server on the internet adds to the steps above, and what was measured on 
 
 **Reboots.** The restart policy brings all four containers back after a reboot (verified: on the VM a user registered before the reboot was still there; on the Droplet the coverage page answered over HTTPS about 26 seconds after the reboot command, with the stored certificate and no new request to Let's Encrypt).
 
-**Updating to another release.** Read the new release's notes first, and each "Updating to revision" paragraph below for a revision after the one the instance serves now (`GET /api/v1/discover`, the first of `versions`), in order: a revision that adds to the schema has it loaded before the hub is updated. Then, from the folder above `docker/`:
+**Updating to another release.** Read the new release's notes first, and each "Updating to revision" paragraph below for a revision after the one the instance serves now (`GET /api/v1/discover`, the first of `versions`, beside `release`, the release it runs, which the start page shows too), in order: a revision that adds to the schema has it loaded before the hub is updated. Then, from the folder above `docker/`:
 
 ```
 curl -fsSL https://github.com/mossglenn/armature/releases/download/v<version>/armature-<version>.tar.gz | tar -xz --strip-components=1 -C .
