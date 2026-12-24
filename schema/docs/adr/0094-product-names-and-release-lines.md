@@ -36,6 +36,9 @@ Verification were not run before acceptance. Each is owed before the release tha
 > 8's second note of this day; GitHub issue #353). `GET /discover` names the release, as `release`,
 > and the start page shows it with the API revision (decision 7; revision 2026-12-23, GitHub issue
 > #354; ADR-0059's note of this day).
+>
+> **Note (2026-12-23, the third):** the test that holds `REMOTE_REVISION` within a compatibility number is built
+> (decision 3's note of this day; GitHub issue #359).
 
 It, each with a dated note on the record named:
 
@@ -154,6 +157,15 @@ Both products stay in `mossglenn/armature`, built from the same commit as the hu
   `REMOTE_REVISION`; on 22 December 2026 it is 2026-11-20. It may not pass the revision served by the
   first Armature release under the same compatibility number.
 - **Tools are not numbered this way.** They go on deciding by API revision and capability (ADR-0059).
+
+> **Note (2026-12-23): the test is built** (GitHub issue #359). `scripts/compatibility.json` records,
+> for each compatibility number, the API revision the first Armature release under it serves: 0.3 is
+> recorded as 2026-12-23 before 0.3.0 is tagged, and that tag is refused unless the record names the
+> revision it serves (`scripts/release_notes.js`), so the record is true once the release is out.
+> `scripts/compatibility.js --check`, in CI's app job, fails when `REMOTE_REVISION` passes the
+> revision recorded for Desktop's number, read from `desktop/src-tauri/tauri.conf.json`, and says to
+> move the number and release both products. A number with nothing recorded has no Armature release
+> to keep to, as Desktop 0.2.2's has none.
 
 The rest of how a release is made:
 
