@@ -91,7 +91,7 @@ async function impostor(answers: Array<Record<string, unknown>>): Promise<{ url:
 type Message = Record<string, unknown> & { id?: unknown; status?: number; body?: Record<string, unknown>; event?: string };
 
 /** The core over a pair of streams, with a request that resolves with its reply and a record of every event. */
-function drive(options: { fetch?: FetchLike; now?: () => number } = {}) {
+function drive(options: { fetch?: FetchLike; now?: () => number; version?: string } = {}) {
   const input = new PassThrough();
   const output = new PassThrough();
   const events: Message[] = [];
@@ -186,7 +186,8 @@ describe('the cycle through the protocol, against a remote under header', () => 
     });
 
   beforeAll(async () => {
-    driver = drive();
+    // The version the entry reads from tauri.conf.json, here one no release has.
+    driver = drive({ version: '0.3.99' });
     dataDir = await dataFolder();
   });
 
@@ -248,6 +249,8 @@ describe('the cycle through the protocol, against a remote under header', () => 
     localToken = started.body!.localToken as string;
     expect(localToken).toMatch(/^[0-9a-f]{64}$/);
     expect(existsSync(join(dataDir, 'workspaces', 'lock'))).toBe(true);
+    // The served hub names the app it is part of (ADR-0094 decision 7).
+    expect((await (await fetch(`${hub}/api/v1/discover`)).json()).release).toEqual({ product: 'Armature Desktop', version: '0.3.99' });
     expect(await driver.ask('start', { dataDir })).toMatchObject({ status: 409, body: { error: 'already_started' } });
     const refused = await tool('POST', `/workspace/${WS}/push`);
     expect(refused.status).toBe(403);
