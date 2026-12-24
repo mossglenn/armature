@@ -31,6 +31,14 @@ ADR-0072 (2026-12-11).
 > every client handles it as it handles any conflict, the dry run included; kept after 12.1.0 as a check
 > that a merge took what it says it took. No step moves and no client revision follows.
 
+> **Note (2026-12-23, Amos; ADR-0095, GitHub issue #278):** steps 11 and 13 each write a schema first
+> when the source's schema only adds to the target's: step 11 on its transient branch before the
+> source is applied there, step 13 on the target in its write queue, after the head is read again and
+> before the apply. A schema the store refuses at either step's apply is 409 `schema_differs`, the
+> target unchanged, where it was 500. The two schemas are read after step 8, so a branch already up
+> to date reads none and writes none. No step moves; the new code rides the client revision of that
+> date.
+
 Proposed (2026-12-11), drafted at Amos's request after the review of 2026-12-08 (step 6, pattern 1;
 findings G6-02, G6-03 and G6-11). No schema change, route or client revision: it restates rules
 accepted and built.

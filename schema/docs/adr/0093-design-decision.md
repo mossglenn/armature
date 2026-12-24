@@ -473,9 +473,9 @@ elsewhere (R3-03, R3-05, R3-06, R4-08):
   one a decision is drawn in the Evidence column.
 - **Lint** treats notes, issues and attestations as commentary in its orphan rule, and a decision and
   a log need the same.
-- **Updating an instance:** a branch made before the update cannot take in `main` once `main` holds a
-  log, which it does as soon as Ledger is set up (`docs/deployment.md`). The guide gains the step, and
-  the update a rehearsal.
+- **Updating an instance:** a branch made before the update takes the two classes in with `main`, as
+  any added class since ADR-0095 (2026-12-23; until then it could not once `main` held a log, which it
+  does as soon as Ledger is set up). The guide's update gains its paragraph, and the update a rehearsal.
 - **The pseudonymous export** has to keep whether an author is an agent.
 
 ### 10. The decision log
