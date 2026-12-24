@@ -16,6 +16,10 @@ import { connectLink, hubPublicUrl, hubUrl, viewerHub } from '@/lib/viewer';
  * and the page then leaves out the links to it. That hides links that would be
  * refused; the refusal is Caddy's. Without Caddy, on loopback, the links are
  * there.
+ *
+ * At the foot, the release the instance runs and the newest API revision it
+ * serves, from the same `GET /discover` (ADR-0094 decision 7), for a person
+ * to read and to quote; left out while the hub cannot be read.
  */
 export const dynamic = 'force-dynamic';
 
@@ -56,73 +60,83 @@ export default async function StartPage() {
   const name = named && named !== new URL(hubUrl()).hostname ? named : 'Armature';
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-10 font-sans">
-      <h1 className="text-2xl font-semibold tracking-tight">{name}</h1>
-      <p className={`mt-2 text-sm ${MUTED}`}>The tools for working on this project&apos;s design.</p>
+    <>
+      <main className="mx-auto max-w-2xl px-4 py-10 font-sans">
+        <h1 className="text-2xl font-semibold tracking-tight">{name}</h1>
+        <p className={`mt-2 text-sm ${MUTED}`}>The tools for working on this project&apos;s design.</p>
 
-      {web.length > 0 && (
-        <section className="mt-10" aria-labelledby="web">
-          <h2 id="web" className="text-lg font-semibold">On the web</h2>
-          <Tools tools={web} />
-        </section>
-      )}
-
-      <section className="mt-10" aria-labelledby="computer">
-        <h2 id="computer" className="text-lg font-semibold">Work from your own computer</h2>
-        <p className={`mt-2 text-sm ${MUTED}`}>
-          Armature Desktop, the desktop app, keeps a workspace of this instance on your computer. You work there, online or offline,
-          and push your commits here when they are ready.
-        </p>
-        {remote ? (
-          <>
-            <p className="mt-4">
-              <a
-                href={connectLink(remote)}
-                className="inline-block rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
-              >
-                Open in Armature Desktop
-              </a>
-              {releases && <a className={`ml-4 text-sm ${MUTED} ${LINK}`} href={releases}>Get the app</a>}
-            </p>
-            <p className={`mt-3 text-sm ${MUTED}`}>
-              The button works once the app is installed. The app connects only after you confirm the instance details it shows you.
-              The address it opens is <span className="break-all font-mono">{remote}</span>.
-            </p>
-          </>
-        ) : (
-          <p className={`mt-4 text-sm ${MUTED}`}>
-            {profile
-              ? 'This instance gives no address for the app. Ask whoever runs it for its address.'
-              : 'This instance cannot be reached right now. Try again in a few minutes.'}
-            {releases && <> <a className={LINK} href={releases}>Get the app</a></>}
-          </p>
+        {web.length > 0 && (
+          <section className="mt-10" aria-labelledby="web">
+            <h2 id="web" className="text-lg font-semibold">On the web</h2>
+            <Tools tools={web} />
+          </section>
         )}
-        {computer.length > 0 && (
-          <>
-            <h3 className="mt-8 font-semibold">Tools that run on your computer</h3>
-            <p className={`mt-1 text-sm ${MUTED}`}>
-              These work with the app. A tool may ask for your pairing key: copy it from Pairing in the app. No one will send you a key, and
-              no web page shows it.
-            </p>
-            <Tools tools={computer} get />
-          </>
-        )}
-      </section>
 
-      {!unpublished && (
-        <section className="mt-10" aria-labelledby="design">
-          <h2 id="design" className="text-lg font-semibold">Look at the design</h2>
-          <p className={`mt-2 flex gap-5 text-sm ${MUTED}`}>
-            <Link className={LINK} href="/graph" prefetch={false}>Design Graph</Link>
-            <Link className={LINK} href="/modules" prefetch={false}>Modules</Link>
-            <Link className={LINK} href="/history" prefetch={false}>History</Link>
+        <section className="mt-10" aria-labelledby="computer">
+          <h2 id="computer" className="text-lg font-semibold">Work from your own computer</h2>
+          <p className={`mt-2 text-sm ${MUTED}`}>
+            Armature Desktop, the desktop app, keeps a workspace of this instance on your computer. You work there, online or offline,
+            and push your commits here when they are ready.
           </p>
+          {remote ? (
+            <>
+              <p className="mt-4">
+                <a
+                  href={connectLink(remote)}
+                  className="inline-block rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+                >
+                  Open in Armature Desktop
+                </a>
+                {releases && <a className={`ml-4 text-sm ${MUTED} ${LINK}`} href={releases}>Get the app</a>}
+              </p>
+              <p className={`mt-3 text-sm ${MUTED}`}>
+                The button works once the app is installed. The app connects only after you confirm the instance details it shows you.
+                The address it opens is <span className="break-all font-mono">{remote}</span>.
+              </p>
+            </>
+          ) : (
+            <p className={`mt-4 text-sm ${MUTED}`}>
+              {profile
+                ? 'This instance gives no address for the app. Ask whoever runs it for its address.'
+                : 'This instance cannot be reached right now. Try again in a few minutes.'}
+              {releases && <> <a className={LINK} href={releases}>Get the app</a></>}
+            </p>
+          )}
+          {computer.length > 0 && (
+            <>
+              <h3 className="mt-8 font-semibold">Tools that run on your computer</h3>
+              <p className={`mt-1 text-sm ${MUTED}`}>
+                These work with the app. A tool may ask for your pairing key: copy it from Pairing in the app. No one will send you a key, and
+                no web page shows it.
+              </p>
+              <Tools tools={computer} get />
+            </>
+          )}
         </section>
-      )}
 
-      {problems.length > 0 && (
-        <p className={`mt-10 text-sm ${MUTED}`}>Some of this project&apos;s tools could not be listed. Tell whoever runs this instance.</p>
+        {!unpublished && (
+          <section className="mt-10" aria-labelledby="design">
+            <h2 id="design" className="text-lg font-semibold">Look at the design</h2>
+            <p className={`mt-2 flex gap-5 text-sm ${MUTED}`}>
+              <Link className={LINK} href="/graph" prefetch={false}>Design Graph</Link>
+              <Link className={LINK} href="/modules" prefetch={false}>Modules</Link>
+              <Link className={LINK} href="/history" prefetch={false}>History</Link>
+            </p>
+          </section>
+        )}
+
+        {problems.length > 0 && (
+          <p className={`mt-10 text-sm ${MUTED}`}>Some of this project&apos;s tools could not be listed. Tell whoever runs this instance.</p>
+        )}
+      </main>
+      {/* Beside the main content, not in it, so it is the page's footer (the contentinfo landmark). */}
+      {profile && (
+        <footer className={`mx-auto max-w-2xl px-4 pb-10 font-sans text-xs ${MUTED}`}>
+          <p className="border-t border-zinc-200 pt-4 dark:border-zinc-800">
+            {profile.release && <>{profile.release.product} {profile.release.version} · </>}API revision {profile.versions[0]}
+          </p>
+        </footer>
       )}
-    </main>
+    </>
   );
 }

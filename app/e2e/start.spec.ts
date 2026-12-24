@@ -6,6 +6,7 @@
  * the one a browser reaches it at.
  */
 import { expect, test } from '@playwright/test';
+import { version } from '../package.json';
 
 test("offers the desktop app, from the hub's profile, and the project's tools", async ({ page }) => {
   const errors: string[] = [];
@@ -22,6 +23,10 @@ test("offers the desktop app, from the hub's profile, and the project's tools", 
   await expect(page.getByRole('link', { name: 'Get the app' })).toHaveAttribute('href', /\/install-desktop\.html$/);
   await expect(page.getByRole('region', { name: 'On the web' }).getByRole('link', { name: 'Item review' })).toHaveAttribute('href', 'https://review.example.org');
   await expect(page.getByRole('region', { name: 'Work from your own computer' }).getByRole('link', { name: 'Get Lint' })).toHaveAttribute('href', 'https://tools.example.org/lint');
+  // The release the hub runs, the version its bundle carries from app/package.json, and its newest revision (ADR-0094 decision 7).
+  const discovery = await (await page.request.get('http://localhost:3100/api/v1/discover')).json();
+  expect(discovery.release).toEqual({ product: 'Armature', version });
+  await expect(page.getByRole('contentinfo')).toHaveText(`Armature ${version} · API revision ${discovery.versions[0]}`);
   expect(errors).toEqual([]);
 });
 
