@@ -34,6 +34,8 @@ const TOKEN = `schema-token-${stamp}`;
 const HEADERS = { 'Content-Type': 'application/json', 'Armature-User': USER, 'Armature-Local-Token': TOKEN };
 const OLD = `test-schema-old-${stamp}`;
 const CHANGED = `test-schema-changed-${stamp}`;
+const PRUNED = `test-schema-pruned-${stamp}`;
+const KEEPS = `test-schema-keeps-${stamp}`;
 const WS_NAME = `schema-ws-${stamp}`;
 const WS = `${handleOf(USER)}_${WS_NAME}`;
 const NEED = `LearningNeed/schema-old-${stamp}`;
@@ -215,6 +217,24 @@ describe('a merge brings the schema its source only adds to (ADR-0095)', () => {
   it('refuses the schema trailer from a client: the hub alone writes it', async () => {
     const res = await json(await on(hub, 'PUT', `/documents/${NEED}?branch=${OLD}`, { message: `A claim\n\n${SCHEMA_FOR_TRAILER}: abc`, document: { label: 'Older work', rationale: 'r' } }));
     expect(res).toMatchObject({ status: 400, body: { error: 'reserved_trailer' } });
+  });
+
+  it('never brings back a class the target removed since the two branches parted', async () => {
+    // Two branches from main; one then loses a class it holds no record of, as a breaking update would remove it.
+    // The other still has it, so between the two heads alone it would look like an addition.
+    await scratch('main').createBranch(PRUNED, { branch: 'main' });
+    await scratch('main').createBranch(KEEPS, { branch: 'main' });
+    await scratch(PRUNED).replaceSchema(without(seedSchema, 'MergeRequest'), { author: DESIGNER, message: 'MergeRequest removed here' });
+    expect((await on(hub, 'PUT', `/documents/LearningNeed/keeps-${stamp}?branch=${KEEPS}`, { message: 'Work on the other', document: { label: 'Kept', rationale: 'r' } })).status).toBe(200);
+
+    const dry = await json(await on(hub, 'POST', `/branches/${PRUNED}/merge`, { message: 'Would it merge?', from: KEEPS, dryRun: true }));
+    expect(dry, JSON.stringify(dry.body)).toMatchObject({ status: 200, body: { conflicts: [], violations: [] } });
+    const merged = await json(await on(hub, 'POST', `/branches/${PRUNED}/merge`, { message: 'Bring in the other', from: KEEPS }));
+    expect(merged, JSON.stringify(merged.body)).toMatchObject({ status: 200 });
+    expect(hasClass((await scratch(PRUNED).getSchema()).entries, 'MergeRequest')).toBe(false);
+    const [mergeCommit, before] = await scratch(PRUNED).log({ count: 2 });
+    expect(mergeCommit.id).toBe(merged.body.commit);
+    expect(before.message).not.toContain(SCHEMA_FOR_TRAILER);
   });
 
   it('answers a schema it cannot bring as 409 schema_differs, the branch unchanged', async () => {
