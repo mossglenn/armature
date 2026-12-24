@@ -20,7 +20,8 @@ them in full. It is updated whenever a change reaches `main` that a client would
 
 When an instance is updated, its loader gives the new schema to `main` alone, and a branch made before the
 update could not take in `main` once `main` held a record of an added class: the merge, and its dry run, were
-500 `store_error`. Now the merge brings the source's schema when it only adds to the target's, written on the
+500 `store_error`. Now the merge brings the source's schema when it only adds to the target's (never a class the target removed
+since the two parted), written on the
 target as a commit of its own just before the merge commit, by whoever merges
 ([ADR-0095](../schema/docs/adr/0095-a-merge-brings-an-added-schema.md); [Branches: merge](api.md#post-branchesnamemerge)).
 A schema that differs in any other way, a class changed or removed, is refused **409** `schema_differs` with
