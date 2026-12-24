@@ -5,7 +5,9 @@
 // a rehearsal is `v<version>-rehearsal.<n>`. The release's notes give the API revision the hub serves
 // (the first of REVISIONS in app/lib/api/version.ts), the TerminusDB version it is tested on (the
 // store's image in docker/docker-compose.yml), the archive to install from (release_bundle.js) and
-// where the steps to install and update are. Each value is read
+// where the steps to install and update are. A tag is also refused when scripts/compatibility.json
+// does not record the revision the first release under its compatibility number serves
+// (compatibility.js). Each value is read
 // from its own file, so nothing here repeats one, and a value that cannot be read fails the run
 // rather than leaving a gap in the notes: CI's app job runs `--check` on every push, so a change to
 // one of those files that this script no longer reads turns `main` red, not the next release.
@@ -19,6 +21,7 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { compatibilityNumber, readRecord, releaseProblem } from './compatibility.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -70,8 +73,7 @@ export function readTag(tag, version) {
  * decision 3): the second until 1.0.0, the first from then on.
  */
 export function compatibleDesktop(version) {
-  const [major, minor] = version.split('.');
-  return major === '0' ? `0.${minor}.x` : `${major}.x`;
+  return `${compatibilityNumber(version)}.x`;
 }
 
 export function notes({ version, revision, terminusdb }, tag, { imageTags }) {
@@ -124,6 +126,11 @@ function main(args) {
     throw new Error('usage: release_notes.js --check | --tag <tag> --notes <file>');
   }
   const asked = readTag(tag, values.version);
+  // The first release under a compatibility number records the revision it serves, the oldest every
+  // Desktop under the number may rely on (scripts/compatibility.js; GitHub issue #359). Read at a tag
+  // only: app/package.json keeps a released version while main adds revisions, so --check cannot.
+  const problem = releaseProblem(readRecord(), values.version, values.revision);
+  if (problem) throw new Error(problem);
   writeFileSync(file, notes(values, tag, asked));
   console.log(`${asked.title}: images ${asked.imageTags.join(', ')}; notes in ${file}`);
   if (process.env.GITHUB_OUTPUT) {
