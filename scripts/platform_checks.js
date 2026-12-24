@@ -273,6 +273,13 @@
 //      BF2a are the controls: a same-length merge lands both edits, a stem changed on both sides
 //      conflicts. BF1b and BF2b PASS when nothing is lost without a conflict; FAIL is 12.0.7's state
 //      (found 2026-12-23), the fix being in the 12.1.0 candidates
+//   BG. A branch made before a schema update (GitHub issue #278), in a database of its own: the loader
+//      replaces `main`'s schema alone, so does a branch made earlier keep the older one (BG1); does it
+//      take in `main` while `main` holds no record of the added class (BG2a), and fail once it does
+//      (BG2b, the 500 `docs/deployment.md` reports); does the same schema written on the branch, as a
+//      loader reaching every branch would, keep its data (BG3) and let it take in `main` (BG5); what the
+//      schema commit is in the branch's log (BG4) and in the data diff across it (BG6); and does the
+//      branch then merge back into `main` (BG7)
 //
 // Usage: node scripts/platform_checks.js [--keep]
 // Env:   TERMINUS_URL, TERMINUS_USER, TERMINUS_PASS (defaults for local dev)
@@ -286,6 +293,8 @@ const PASS = process.env.TERMINUS_PASS || "admin";
 const DB   = "armature_platform_checks";
 // AY and AZ: a database of their own, since a Set with a minimum anywhere in the schema stops every migration (AY4).
 const MIGRATION_DB = `${DB}_migration`;
+// BG: a database of its own, so its schema updates touch no other check's classes.
+const SCHEMA_DB = `${DB}_schema`;
 const KEEP = process.argv.includes("--keep");
 const AUTH = "Basic " + Buffer.from(`${USER}:${PASS}`).toString("base64");
 
@@ -2160,6 +2169,58 @@ async function main() {
       `options of a different length on each side, option @ids ${echo ? "echoed" : "left out"}, PASS when no edit is lost without a conflict: ${mine.filter((f) => !f.control).map(bfSay).join("; ")}`);
   }
 
+  // BG: a branch made before a schema update (GitHub issue #278). v1 has one class; v2, the update, adds one,
+  // loaded as the loader does (one full_replace of the whole schema). `old` is made under v1 and written to.
+  const sgDoc = (ref, q) => `/api/document/admin/${SCHEMA_DB}/local/${ref}?${q}`;
+  const sgBranch = (name) => `admin/${SCHEMA_DB}/local/branch/${name}`;
+  const sgHead = async (name) => (await api("GET", `/api/log/admin/${SCHEMA_DB}/local/branch/${name}?count=1`)).json?.[0];
+  const sgApply = (target, base, source) => api("POST", `/api/apply/${sgBranch(target)}`, { before_commit: base, after_commit: source, commit_info: { author: "merger@example", message: `bg into ${target}` } });
+  const sgMust = (res, what) => { if (res.status !== 200) throw new Error(`bg ${what}: ${res.status} ${short(res.json)}`); return res; };
+  const sgContext = { "@type": "@context", "@base": "terminusdb:///pc/data/", "@schema": "terminusdb:///pc/schema#" };
+  const sgV1 = [sgContext, { "@type": "Class", "@id": "Thing", "@key": { "@type": "Random" }, label: "xsd:string" }];
+  const sgV2 = [...sgV1, { "@type": "Class", "@id": "Added", "@key": { "@type": "Random" }, note: "xsd:string" }];
+  await api("DELETE", `/api/db/admin/${SCHEMA_DB}`);
+  sgMust(await api("POST", `/api/db/admin/${SCHEMA_DB}`, { label: "platform checks BG", comment: "scratch", schema: true }), "create");
+  sgMust(await api("POST", sgDoc("branch/main", `graph_type=schema&full_replace=true&${commit("bg schema v1")}`), sgV1), "v1");
+  sgMust(await api("POST", sgDoc("branch/main", commit("bg a thing on main")), { "@type": "Thing", "@id": "Thing/on-main", label: "main" }), "thing on main");
+  const sgOrigin = (await sgHead("main")).identifier;
+  for (const name of ["old", "old-early"]) {
+    sgMust(await api("POST", `/api/branch/${sgBranch(name)}`, { origin: `admin/${SCHEMA_DB}/local/commit/${sgOrigin}` }), `branch ${name}`);
+    sgMust(await api("POST", sgDoc(`branch/${name}`, commit(`bg work on ${name}`)), { "@type": "Thing", "@id": `Thing/on-${name}`, label: name }), `work on ${name}`);
+  }
+  sgMust(await api("POST", sgDoc("branch/main", `graph_type=schema&full_replace=true&${commit("bg schema v2, the update")}`), sgV2), "v2");
+  sgMust(await api("PUT", sgDoc("branch/main", commit("bg an edit on main under v2")), { "@type": "Thing", "@id": "Thing/on-main", label: "main, edited" }), "edit on main");
+  const sgClassOn = async (name) => (await api("GET", sgDoc(`branch/${name}`, "graph_type=schema&id=Added"))).status;
+  const bg1 = await sgClassOn("old");
+  record("BG1", bg1 !== 200 && (await sgClassOn("main")) === 200 ? "PASS" : "FAIL", `a branch made before the update keeps the older schema: the added class read on it ${bg1}, on main 200`);
+  // BG2a: main updated, no record of the added class yet.
+  const bg2a = await sgApply("old-early", sgOrigin, (await sgHead("main")).identifier);
+  const earlyLabel = (await api("GET", sgDoc("branch/old-early", "id=Thing/on-main"))).json?.label;
+  record("BG2a", bg2a.status === 200 && earlyLabel === "main, edited" ? "PASS" : "INFO", `taking in main before it holds a record of the added class: ${bg2a.status}, main's edit ${earlyLabel === "main, edited" ? "landed" : `not landed (${earlyLabel})`}`);
+  sgMust(await api("POST", sgDoc("branch/main", commit("bg a record of the added class")), { "@type": "Added", "@id": "Added/one", note: "new" }), "added on main");
+  const sgMain = (await sgHead("main")).identifier;
+  const bg2b = await sgApply("old", sgOrigin, sgMain);
+  record("BG2b", bg2b.status !== 200 ? "PASS" : "INFO", `taking in main once it holds one: ${bg2b.status} ${short(bg2b.json?.["api:error"]?.["@type"] ?? bg2b.json?.["api:message"] ?? bg2b.json)} (PASS records the refusal the deployment guide reports)`);
+  // BG3: the update written on the branch, as a loader reaching every branch would.
+  const sgBefore = (await sgHead("old")).identifier;
+  const bg3 = await api("POST", sgDoc("branch/old", `graph_type=schema&full_replace=true&${commit("bg schema v2 on old")}`), sgV2);
+  const kept = (await api("GET", sgDoc("branch/old", "id=Thing/on-old"))).json?.label;
+  record("BG3", bg3.status === 200 && kept === "old" && (await sgClassOn("old")) === 200 ? "PASS" : "FAIL", `the same schema written on the branch: ${bg3.status}; its own record ${kept === "old" ? "kept" : `not kept (${kept})`}; the class now on it`);
+  // BG4: the schema commit in the branch's log.
+  const sgAfter = await sgHead("old");
+  record("BG4", sgAfter?.identifier !== sgBefore ? "INFO" : "FAIL", `the schema write is a commit on the branch: ${sgAfter?.identifier !== sgBefore ? "yes" : "no"}; its log entry ${short({ author: sgAfter?.author, message: sgAfter?.message, keys: Object.keys(sgAfter ?? {}) })}`);
+  // BG6: the data diff across the schema commit, which the hub's change reads and history are built on.
+  const bg6 = await api("POST", `/api/diff/admin/${SCHEMA_DB}`, { before_data_version: sgBefore, after_data_version: sgAfter?.identifier });
+  record("BG6", bg6.status === 200 && Array.isArray(bg6.json) && bg6.json.length === 0 ? "PASS" : "INFO", `the data diff across the schema commit: ${bg6.status} ${short(bg6.json)}`);
+  // BG5: with the schema, the branch takes in main.
+  const bg5 = await sgApply("old", sgOrigin, sgMain);
+  const took = (await api("GET", sgDoc("branch/old", "id=Added/one"))).json?.note;
+  record("BG5", bg5.status === 200 && took === "new" ? "PASS" : "FAIL", `taking in main after the schema was written on the branch: ${bg5.status} ${bg5.status === 200 ? "" : short(bg5.json)}; main's record of the added class ${took === "new" ? "landed" : "absent"}`);
+  // BG7: the branch's work back into main: what old holds beyond what it took in.
+  const bg7 = await sgApply("main", sgMain, (await sgHead("old")).identifier);
+  const back = (await api("GET", sgDoc("branch/main", "id=Thing/on-old"))).json?.label;
+  record("BG7", bg7.status === 200 && back === "old" ? "PASS" : "FAIL", `the branch merged back into main: ${bg7.status} ${bg7.status === 200 ? "" : short(bg7.json)}; its record ${back === "old" ? "on main" : "absent"}`);
+
   console.log("\nSummary:");
   for (const x of results) console.log(`  ${x.verdict.padEnd(4)} ${x.id}`);
 }
@@ -2167,8 +2228,9 @@ async function main() {
 main()
   .catch((e) => { console.error("\nError:", e.message, e.cause?.code ?? "", e.cause?.message ?? ""); process.exitCode = 1; })
   .finally(async () => {
-    if (KEEP) { console.log(`\nKept ${DB} and ${MIGRATION_DB} (--keep)`); return; }
+    if (KEEP) { console.log(`\nKept ${DB}, ${MIGRATION_DB} and ${SCHEMA_DB} (--keep)`); return; }
     await api("DELETE", `/api/db/admin/${MIGRATION_DB}`);
+    await api("DELETE", `/api/db/admin/${SCHEMA_DB}`);
     const r = await api("DELETE", `/api/db/admin/${DB}`);
     console.log(`\nDeleted ${DB}: ${r.status}`);
   });
