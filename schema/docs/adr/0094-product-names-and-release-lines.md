@@ -288,6 +288,12 @@ None is run yet:
 - **owed before Armature 0.3.0:** an instance started on a fresh virtual machine from published images
   and no checkout.
 
+> **Note (2026-12-23, later): Armature's check is run.** An instance was installed on a fresh virtual
+> machine from a rehearsal's published images and archive, with no checkout, seeded and checked, then
+> updated to a second rehearsal with its data kept (`docs/deployment.md`, "Releasing Armature";
+> GitHub issue #355). One step is left to the first published release: the archive fetched from its
+> public download address, which a draft does not have. Desktop's check is still owed.
+
 ## Consequences
 
 - An operator can install and update Armature by version, without a checkout of `main`.
