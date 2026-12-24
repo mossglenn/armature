@@ -16,7 +16,7 @@ This repository makes two products, named in [ADR-0094](schema/docs/adr/0094-pro
 | Who installs it | An operator, on a server. One running copy is an **instance**, called by its own name where it has one | A designer or reviewer, on their own computer (macOS, Windows or Linux) |
 | What it holds | The hub in its remote role over TerminusDB, the viewer's pages, and the operator tools | The hub in its workspace role over a folder of files, in a window that stays in the tray |
 | Administration | All of it: registering people, granting roles, merging into `main` | None: it keeps each workspace to its owner and leaves the rest to the instance |
-| Releases | On `v*` tags, as two images, `armature-hub` and `armature-viewer`, and the compose file that names them. The first, 0.3.0, is not yet released; until then an instance is built from a checkout | On `desktop-v*` tags, as installers with automatic updates: [Installing Armature Desktop](docs/install-desktop.md) says which file to download, and an instance's start page links there with **Get the app**. The latest is 0.2.2 |
+| Releases | On `v*` tags, as two images, `armature-hub` and `armature-viewer`, and an archive of the compose file that names them and the files beside it, so an instance needs no checkout. The first, 0.3.0, is not yet released; until then an instance is built from a checkout | On `desktop-v*` tags, as installers with automatic updates: [Installing Armature Desktop](docs/install-desktop.md) says which file to download, and an instance's start page links there with **Get the app**. The latest is 0.2.2 |
 | Its guide | [Running an instance](docs/deployment.md) | [Armature Desktop](docs/desktop-program.md) |
 
 **Which to install.** If your institution or project already runs an instance, install Armature Desktop and connect to it. To keep a shared record of your own, an operator installs Armature on a server. A tool such as CoQui or Quiver talks to the hub in either one through the same API (application programming interface).
@@ -245,11 +245,11 @@ packages/client/              @armature/client: every /api/v1 route as a typed f
 packages/vocabulary/          @armature/vocabulary: the shared names, reserved words and avoided words as vocabulary.json, with findAvoided and isReserved (see packages/vocabulary/README.md)
 desktop/                      The desktop app's shell (Tauri 2) over the core, installed on its own; see desktop/README.md
 package.json                  The npm workspace root (app and packages/*)
-scripts/                      Schema loader, seed, types and appendix generators, platform checks, the context and vocabulary checks, the release's notes, docs sync (its own package)
+scripts/                      Schema loader, seed, types and appendix generators, platform checks, the context and vocabulary checks, the release's notes and archive, docs sync (its own package)
 docker/                       Docker Compose for the store; --profile hub adds the hub and viewer, --profile public Caddy in front; their Dockerfiles, the Caddyfile, the operator entrypoint
 .github/workflows/ci.yml      CI, six jobs: lint, type-check, the generated-types drift check, the context files' budgets, the vocabulary against its document and the bundles (hub, operator tools, desktop core); the contract suite in three shards, each against its own TerminusDB service container; the viewer's browser smoke test (Playwright over the built viewer and the bundled hub); @armature/client installed as another repository installs it; the suites that need no store on Windows; both container images built and started. A change to documents alone runs only the first of these, from lint to the bundles
 .github/workflows/desktop.yml The desktop shell, when it or the core changes: clippy, its unit tests, the pages' type-check and a debug bundle on Ubuntu; run by hand, a Windows debug installer for a rehearsal
-.github/workflows/release.yml Armature's release, on a v* tag: both images for amd64 and arm64, tested, pushed to GitHub's registry once approved, and a draft release (docs/deployment.md, Releasing Armature)
+.github/workflows/release.yml Armature's release, on a v* tag: both images for amd64 and arm64, tested, pushed to GitHub's registry once approved, and a draft release carrying the archive an instance runs from (docs/deployment.md, Releasing Armature)
 .claude/                      Context for AI-assisted development sessions: CLAUDE.md, PROJECT_CONTEXT.md, SESSION.md
 ```
 
