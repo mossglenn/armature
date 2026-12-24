@@ -335,6 +335,14 @@ Phase 2's routes land (ADR-0054 consequences).
    > by a test. `app.test.ts` (two people, a real conflict beside an alike one, the merge once only
    > `createdBy` differs, a record with parts) and `insertConflicts.test.ts`.
 
+   > **Note (2026-12-23), by ADR-0095:** the store's `apply` carries instance data only, and each branch
+   > keeps the schema it was made under (platform check BG). So a merge whose source's schema only adds
+   > to the target's brings it: the added schema is written on the target in its write queue, a commit
+   > of its own by whoever merges, just before the merge commit, its message ending in the hub's
+   > trailer `Armature-Schema-For` (the document API takes no commit metadata); a dry run writes it on
+   > the transient branch only. Any other difference the store refuses is 409 `schema_differs`, no
+   > longer 500. The merge base is unchanged: the merge commit after the schema commit names its source.
+
 6. **Shared history is never rewritten.** The hub exposes no reset, squash or rebase, on any
    branch, and does not call them. Rebase changes commit identifiers (Q2), and a pinned id would
    then name a commit no branch reaches. Reads at a commit id still work after a rebase or a
