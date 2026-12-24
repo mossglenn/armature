@@ -33,7 +33,9 @@ Verification were not run before acceptance. Each is owed before the release tha
 >
 > **Note (2026-12-23, later):** the compose file names the images by version, a release carries the
 > archive an instance runs from, and `docs/deployment.md` installs and updates by version (decision
-> 8's second note of this day; GitHub issue #353).
+> 8's second note of this day; GitHub issue #353). `GET /discover` names the release, as `release`,
+> and the start page shows it with the API revision (decision 7; revision 2026-12-23, GitHub issue
+> #354; ADR-0059's note of this day).
 
 It, each with a dated note on the record named:
 

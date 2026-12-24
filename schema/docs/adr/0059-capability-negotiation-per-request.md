@@ -67,6 +67,11 @@ without a token so a client can read how to sign in. Each is a dated contract re
 > **Annotated by ADR-0094 (2026-12-22, not built).** `GET /discover` (decision 6) gains the product and
 > the version it runs, beside `versions`. It is for an administrator to read. A client still decides
 > by revision and capability, never by it.
+>
+> **Note (2026-12-23):** built, as `release`, `{ product, version }`, in revision 2026-12-23
+> (GitHub issue #354; `docs/api.md`, Discovery). The host gives it, since nothing under `lib/api/`
+> reads a file beside it: `app/server.ts` names Armature and `app/package.json`'s version, the
+> desktop app Armature Desktop and its own. It rides `armature/discover`; no capability was added.
 
 ## Context
 
