@@ -202,10 +202,14 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       # What release.yml reads from the repository (Armature's version, the API revision, the
-      # TerminusDB image) and how it reads a tag: a change that breaks the reading fails here, on the
+      # TerminusDB image), how it reads a tag, and the archive an instance runs from (the compose file
+      # stamped with the version, the files beside it): a change that breaks either fails here, on the
       # push that makes it, rather than on the next release's tag.
-      - name: The release's reading of its files and tags
-        run: node --test scripts/release_notes.test.js && node scripts/release_notes.js --check
+      - name: The release's reading of its files and tags, and its archive
+        run: |
+          node --test scripts/release_notes.test.js scripts/release_bundle.test.js
+          node scripts/release_notes.js --check
+          node scripts/release_bundle.js --check
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
