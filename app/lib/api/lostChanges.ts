@@ -45,7 +45,9 @@ async function changedOnBoth(store: Store, base: string, source: string, target:
   return [...updated(bySource)].filter((id) => onTarget.has(id)).sort();
 }
 
-const read = (at: Store, id: string): Promise<TerminusDocument | undefined> => at.getDocument(id).then((r) => r.document, () => undefined);
+// No read is caught: a document both sides updated exists at all four, so a failed read, missing or not, stops
+// the merge rather than letting a lost change through unreported (fail closed).
+const read = async (at: Store, id: string): Promise<TerminusDocument> => (await at.getDocument(id)).document;
 
 /**
  * Each field of a document both sides changed that does not hold what the sides wrote, as a conflict.
@@ -61,7 +63,6 @@ export async function lostChanges(
   const lost: LostChange[] = [];
   for (const id of ids) {
     const [base, source, target, merged] = await Promise.all([read(atBase, id), read(atSource, id), read(atTarget, id), read(result, id)]);
-    if (!base || !source || !target || !merged) continue;
     const type = String(base['@type'] ?? '');
     const differs = (a: TerminusDocument, b: TerminusDocument, field: string) =>
       differingFields({ '@type': type, '@id': id, [field]: a[field] }, { '@type': type, '@id': id, [field]: b[field] }).length > 0;
