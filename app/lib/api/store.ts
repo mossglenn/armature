@@ -31,6 +31,7 @@
 import type { FileStore } from './filestore/store';
 import { committed } from './notifier';
 import { KeyedQueue } from './queue';
+import { normalizeSchema, schemaRelation } from './schemaChange';
 
 /** A branch head or a commit. Reads accept either; writes need a branch. */
 export type Ref = { branch: string } | { commit: string };
@@ -152,6 +153,8 @@ export type StoreErrorKind =
   | 'unreadable'
   /** A file of the store's folder could not be replaced because another program held it (a sync client, on Windows) for longer than the hub's retries; 503, the old file stands. */
   | 'unwritable'
+  /** The store's schema check refused the data a write or a merge would leave (check BG2b): a class or field the branch's schema lacks. */
+  | 'schema_check'
   | 'other';
 
 /** A refusal from the store: its `kind`, and the store's own status, error name and body for logs. */
@@ -197,6 +200,8 @@ const TERMINUS_KINDS: Record<string, StoreErrorKind> = {
 
 function terminusError(status: number, body: unknown): StoreError {
   const type = errorType(body);
+  // A schema check's refusal carries no error @type, only its message and witnesses (seen 2026-12-23 on 12.0.7).
+  if (isRecord(body) && body['api:message'] === 'Schema check failure') return new StoreError(status, type, body, 'schema_check');
   return new StoreError(status, type, body, TERMINUS_KINDS[type] ?? 'other');
 }
 
@@ -294,6 +299,21 @@ export interface Store extends DocumentReader {
     target: string,
     opts: { base: string; source: string; author: string; message: string; metadata?: Record<string, unknown> }
   ): Promise<ApplyResult>;
+  /**
+   * This branch's schema replaced by `entries` in one commit, only when they extend it (ADR-0095 decisions 1
+   * and 3): every entry it has, unchanged, and at least one more. The same schema writes nothing (no commit);
+   * anything else is refused, `SchemaNotExtended`, and writes nothing. The one schema write a route makes: a
+   * merge's, in the target's queue. Replacing a schema otherwise stays the operator's (`replaceSchema`).
+   */
+  extendSchema(entries: Record<string, unknown>[], opts: { author: string; message: string }): Promise<{ commit?: string }>;
+}
+
+/** `extendSchema` refused: the schema offered does not only add to the branch's; `changed` names what it would change or drop. */
+export class SchemaNotExtended extends Error {
+  constructor(readonly changed: string[]) {
+    super(`The schema offered changes or drops ${changed.join(', ')}`);
+    this.name = 'SchemaNotExtended';
+  }
 }
 
 /**
@@ -676,6 +696,17 @@ export class TerminusStore implements OperatorStore {
     const r = await this.request('POST', `/api/document/${this.refPath({ branch: this.branch })}`, {
       query: { graph_type: 'schema', full_replace: 'true', author: opts.author, message: opts.message },
       body: entries,
+    });
+    return { commit: r.commit ?? '' };
+  }
+
+  async extendSchema(entries: Record<string, unknown>[], opts: { author: string; message: string }): Promise<{ commit?: string }> {
+    const relation = schemaRelation((await this.getSchema()).entries, entries);
+    if (relation.kind === 'differs') throw new SchemaNotExtended(relation.changed);
+    if (relation.kind === 'same') return {};
+    const r = await this.request('POST', `/api/document/${this.refPath({ branch: this.branch })}`, {
+      query: { graph_type: 'schema', full_replace: 'true', author: opts.author, message: opts.message },
+      body: normalizeSchema(entries),
     });
     return { commit: r.commit ?? '' };
   }

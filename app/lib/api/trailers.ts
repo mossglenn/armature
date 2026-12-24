@@ -21,6 +21,12 @@ import { ApiError } from './errors';
  *
  *   Armature-Merge-Request: <MergeRequest id>
  *
+ * And one marks the commit a merge writes just before it, bringing the
+ * source's schema (ADR-0095 decision 2), so that a workspace hub settling an
+ * update knows the commit for the merge's own; refused from clients alike:
+ *
+ *   Armature-Schema-For: <the source commit the schema came from>
+ *
  * Every other trailer is the caller's claim, kept as sent: the workspace
  * trailers of ADR-0065 decision 5, `Co-Authored-By` for someone who
  * contributed without signing in.
@@ -30,7 +36,8 @@ export const RELAYED_BY_TRAILER = 'Armature-Relayed-By';
 export const CHECK_TRAILER = 'Armature-Check';
 export const CHECK_OVERRIDE_TRAILER = 'Armature-Check-Override';
 export const MERGE_REQUEST_TRAILER = 'Armature-Merge-Request';
-export const RESERVED_TRAILERS: readonly string[] = [ON_BEHALF_OF_TRAILER, RELAYED_BY_TRAILER, CHECK_TRAILER, CHECK_OVERRIDE_TRAILER, MERGE_REQUEST_TRAILER];
+export const SCHEMA_FOR_TRAILER = 'Armature-Schema-For';
+export const RESERVED_TRAILERS: readonly string[] = [ON_BEHALF_OF_TRAILER, RELAYED_BY_TRAILER, CHECK_TRAILER, CHECK_OVERRIDE_TRAILER, MERGE_REQUEST_TRAILER, SCHEMA_FOR_TRAILER];
 
 const TRAILER_LINE = /^[A-Za-z][A-Za-z0-9-]*: \S.*$/;
 
@@ -52,7 +59,7 @@ export function refuseReservedTrailers(message: string): void {
     const lower = line.trim().toLowerCase();
     const reserved = RESERVED_TRAILERS.find((name) => lower.startsWith(`${name.toLowerCase()}:`));
     if (reserved) {
-      throw new ApiError(400, 'reserved_trailer', `${reserved} is a trailer the hub writes itself, never a client (ADR-0067 decision 6; ADR-0070 decision 7; ADR-0072 decision 5)`);
+      throw new ApiError(400, 'reserved_trailer', `${reserved} is a trailer the hub writes itself, never a client (ADR-0067 decision 6; ADR-0070 decision 7; ADR-0072 decision 5; ADR-0095)`);
     }
   }
 }

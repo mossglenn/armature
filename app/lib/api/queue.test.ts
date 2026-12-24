@@ -92,7 +92,7 @@ describe('KeyedQueue', () => {
  */
 describe('every commit of the API is in the write queue', () => {
   const root = __dirname;
-  const COMMIT = /\.(putDocuments?|insertDocuments?|deleteDocument|replaceSchema|createBranch|createEmptyBranch|deleteBranch|apply)\(/g;
+  const COMMIT = /\.(putDocuments?|insertDocuments?|deleteDocument|replaceSchema|extendSchema|createBranch|createEmptyBranch|deleteBranch|apply)\(/g;
   /** The stores themselves: they define these methods, or hand them to the store beneath. */
   const STORES = ['store.ts', 'filestore/store.ts', 'workspace/store.ts'];
   /** Each committing module: its calls, the module whose `exclusive` they run in, and any left outside with the decision. */
@@ -101,14 +101,14 @@ describe('every commit of the API is in the write queue', () => {
     'write.ts': { calls: 1, queue: 'write.ts' },
     'routes/users.ts': { calls: 1, queue: 'routes/users.ts' },
     'routes/branches.ts': {
-      calls: 10,
+      calls: 12,
       queue: 'routes/branches.ts',
       outside:
-        "A merge's check: a transient branch made, merged into and deleted (three calls), which no one else writes (the note of 2026-11-06); since 2026-12-01 a second merge into it between two writes of the copies of records both sides made alike, and its deletion after a merge that lands from it (four calls), on the same branch no one else writes",
+        "A merge's check: a transient branch made, merged into and deleted (three calls), which no one else writes (the note of 2026-11-06); since 2026-12-01 a second merge into it between two writes of the copies of records both sides made alike, and its deletion after a merge that lands from it (four calls), on the same branch no one else writes; since 2026-12-23 the schema a merge brings written on that branch before the check (one call; ADR-0095), the target's own in its queue",
     },
     'workspace/bringIn.ts': { calls: 1, queue: 'workspace/bringIn.ts' },
     'workspace/requests.ts': { calls: 1, queue: 'workspace/requests.ts' },
-    'workspace/merged.ts': { calls: 1, queue: 'workspace/bringIn.ts', outside: 'None: a bring-in holds the queue, and push takes it to settle one (workspace/push.ts)' },
+    'workspace/merged.ts': { calls: 2, queue: 'workspace/bringIn.ts', outside: 'None: a bring-in holds the queue, and push takes it to settle one (workspace/push.ts)' },
     'workspace/clone.ts': { calls: 7, queue: 'routes/workspace.ts', outside: 'None: the mirror takes its own queue here, the clone runs in the one its route holds' },
     'workspace/snapshots.ts': { calls: 3, queue: 'workspace/snapshots.ts' },
   };

@@ -2,10 +2,11 @@ import { canonical } from '../fragments';
 import { BRANCH_NAME } from '../http';
 import { committed } from '../notifier';
 import { KeyedQueue } from '../queue';
-import { StoreError, type ApplyResult, type Commit, type HistoryEntry, type OperatorStore, type Ref, type TerminusDocument } from '../store';
+import { SchemaNotExtended, StoreError, type ApplyResult, type Commit, type HistoryEntry, type OperatorStore, type Ref, type TerminusDocument } from '../store';
 import type { StoreFiles } from './files';
 import { asStored, hashId, randomId, SchemaIndex, sha256Hex } from './ids';
 import { diffDocument, diffDocuments } from './patch';
+import { normalizeSchema, schemaRelation } from '../schemaChange';
 
 /**
  * The file-backed store (ADR-0066 decisions 2, 5 and 6; the workspace hub
@@ -565,6 +566,14 @@ class FileStoreView implements OperatorStore {
 
   replaceSchema(entries: Record<string, unknown>[], opts: { author: string; message: string }): Promise<{ commit: string }> {
     return this.store.write(this.branch, opts, async () => ({ schema: entries, ids: [] }));
+  }
+
+  /** As the adapter's (ADR-0095 decision 3): written only when it extends the branch's schema. */
+  async extendSchema(entries: Record<string, unknown>[], opts: { author: string; message: string }): Promise<{ commit?: string }> {
+    const relation = schemaRelation((await this.getSchema()).entries, entries);
+    if (relation.kind === 'differs') throw new SchemaNotExtended(relation.changed);
+    if (relation.kind === 'same') return {};
+    return this.replaceSchema(normalizeSchema(entries), opts);
   }
 
   deleteDocument(id: string, opts: { author: string; message: string }): Promise<{ commit: string }> {
