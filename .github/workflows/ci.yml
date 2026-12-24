@@ -41,7 +41,9 @@
 #             ran those cases before. Among them is the guard that keeps
 #             load_schema.js --recreate off the real armature database. And
 #             the release's reading of the files and tags release.yml relies
-#             on (scripts/release_notes.test.js, GitHub issue #352).
+#             on (scripts/release_notes.test.js, GitHub issue #352), and
+#             Desktop held to every Armature under its compatibility number
+#             (scripts/compatibility.js, ADR-0094 decision 3, GitHub issue #359).
 #
 # The desktop program's shell (desktop/, outside the workspace) has its own workflow,
 # desktop.yml, run when the shell or the core it carries changes. Armature's release
@@ -204,12 +206,15 @@ jobs:
       # What release.yml reads from the repository (Armature's version, the API revision, the
       # TerminusDB image), how it reads a tag, and the archive an instance runs from (the compose file
       # stamped with the version, the files beside it): a change that breaks either fails here, on the
-      # push that makes it, rather than on the next release's tag.
-      - name: The release's reading of its files and tags, and its archive
+      # push that makes it, rather than on the next release's tag. And the promise of ADR-0094
+      # decision 3: a REMOTE_REVISION newer than the first Armature under Desktop's number serves
+      # fails here, on the push that moves it.
+      - name: The release's reading of its files and tags, its archive, and Desktop's compatibility
         run: |
-          node --test scripts/release_notes.test.js scripts/release_bundle.test.js
+          node --test scripts/release_notes.test.js scripts/release_bundle.test.js scripts/compatibility.test.js
           node scripts/release_notes.js --check
           node scripts/release_bundle.js --check
+          node scripts/compatibility.js --check
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck

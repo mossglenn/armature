@@ -4,7 +4,9 @@
 # On a tag `v<version>` naming app/package.json's version, three jobs:
 #
 #   check     The tag read by scripts/release_notes.js, which also writes the draft's notes from the
-#             files that hold each value (the API revision, the TerminusDB version); then the tag must
+#             files that hold each value (the API revision, the TerminusDB version), and refuses the
+#             first release under a compatibility number unless scripts/compatibility.json records the
+#             revision it serves (ADR-0094 decision 3; GitHub issue #359); then the tag must
 #             name a commit on main, as a Desktop tag must. Nothing is built if either fails. Then the
 #             archive an instance runs from, armature-<version>.tar.gz (scripts/release_bundle.js): the
 #             compose file naming the images by this version, and the files beside it.
