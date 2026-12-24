@@ -42,6 +42,11 @@ export const REMOTE_TIMEOUT_MS = 60_000;
  * or a refusal that its calls to the remote use or read. A revision that changes only what a workspace
  * hub serves leaves it where it is. 2026-11-20: the workspace records, links and merge requests of
  * ADR-0072, and the dry run's `brings`. version.test.ts holds it to a revision this code serves.
+ *
+ * It may not pass the revision the first Armature release under Desktop's compatibility number
+ * serves, since every Desktop under the number must work with every Armature under it (ADR-0094
+ * decision 3): scripts/compatibility.js checks it in CI, against scripts/compatibility.json. Moving it
+ * past that revision moves the number, and both products are released (decision 4).
  */
 export const REMOTE_REVISION = '2026-11-20';
 
