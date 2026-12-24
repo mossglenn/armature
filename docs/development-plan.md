@@ -1750,3 +1750,20 @@ choice between the mark and removal)
   itself on either release, and a concurrent edit itself until 12.1.0 is pinned. What the API, a
   workspace's push and update, and the merge route need beyond the store is read in ADR-0085's
   question 5 (2026-12-10), moved unchanged to its Context on 2026-12-11.
+
+**A merge of a document whose list of parts differs in length** (2026-12-23, GitHub issue #277;
+terminusdb/terminusdb#2675)
+- *Verified (2026-12-23, check BF, on 12.0.7, a record shaped like `AssessmentItem`):* when one side adds
+  or removes an option and the other changes the same item (its stem, another option, a plain field),
+  apply answers success and the item stays exactly as the target had it, every change from the source
+  gone, with no witness. With option ids left out, as the store draws new ones on each replace, every
+  such case loses the source's change when the branch whose list changed takes in the other's; an option
+  removed loses it both ways (BF1b). With ids echoed from a read, an option added against another
+  option's edit, or removed against one, still does; an option added at the start is refused by the
+  write itself, 400 `SubmittedDocumentIdDoesNotHaveExpectedPrefix` (BF2b). The controls pass: a
+  same-length merge lands both edits and a stem changed on both sides conflicts (BF1a, BF2a). The fix
+  is in the 12.1.0 candidates; BF has not been run on one.
+- *What follows for the hub:* the merge route compares each document both sides changed with what
+  landed on its transient branch and reports a field that lost a side's change as 409 `merge_conflict`,
+  dry run included (ADR-0089, note of 2026-12-23; `app/lib/api/lostChanges.ts`,
+  `app/lib/api/mergeLists.test.ts`).
