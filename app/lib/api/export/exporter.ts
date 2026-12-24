@@ -102,33 +102,9 @@ export function withoutUnreferencedUsers(documents: TerminusDocument[], keep: It
   return documents.filter((doc) => doc['@type'] !== 'User' || referenced.has(doc['@id']) || isAgentExternalId(doc.externalId));
 }
 
-/**
- * The store decorates every `Set` it returns with `@max_cardinality: "inf"`,
- * which it then refuses to load (platform check AE5). An export carries the
- * schema as it can be reloaded.
- *
- * The context comes first, then every class and enum by `@id`. From 12.0.8 the
- * store returns them in an order that changes between reads of one commit
- * (docs/development-plan.md §9), and two exports of one commit should be alike.
- * Compared by code unit, never by locale, so every host gives the same order.
- */
-export function normalizeSchema(entries: Record<string, unknown>[]): Record<string, unknown>[] {
-  const id = (entry: Record<string, unknown>) => (typeof entry['@id'] === 'string' ? entry['@id'] : '');
-  const ordered = [...entries].sort((a, b) => (id(a) < id(b) ? -1 : id(a) > id(b) ? 1 : 0));
-  return ordered.map((entry) => {
-    const out: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(entry)) {
-      if (value && typeof value === 'object' && !Array.isArray(value) && (value as Record<string, unknown>)['@max_cardinality'] === 'inf') {
-        const { ['@max_cardinality']: _inf, ...rest } = value as Record<string, unknown>;
-        void _inf;
-        out[key] = rest;
-      } else {
-        out[key] = value;
-      }
-    }
-    return out;
-  });
-}
+// normalizeSchema moved to ../schemaChange.ts (2026-12-23), so the store adapter can compare schemas without
+// importing the exporter; kept here under its name for the modules that import it from the exporter.
+export { normalizeSchema } from '../schemaChange';
 
 export type Pseudonyms = 'none' | 'stable' | 'per-export';
 
