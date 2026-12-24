@@ -1,5 +1,9 @@
 # Armature's containers (see docs/deployment.md for the whole picture).
 #
+# An instance runs from a release's archive, whose copy of this file names the
+# release's images by version, and pulls them; `--build` below is for a checkout,
+# which builds its own (the hub's service says how the two are told apart).
+#
 #   docker compose up -d                          the store only: local development, with
 #                                                 the hub run on the machine (npm run start:hub)
 #   docker compose --profile hub up -d --build    an instance on this machine: the store, the
@@ -70,6 +74,12 @@ services:
     networks: [store]
 
   hub:
+    # The published image of a release (ADR-0094 decision 8), or this checkout's build. In a
+    # release's archive the default is that release's version; here it is `checkout`, a tag no
+    # release ever pushes, so `--build` names its image armature-hub:checkout and never shadows a
+    # published one, and a plain `up` here builds rather than pulling (docs/deployment.md,
+    # "Releasing Armature"). ARMATURE_VERSION in docker/.env pins another.
+    image: ghcr.io/mossglenn/armature-hub:${ARMATURE_VERSION:-checkout}
     build:
       context: ..
       dockerfile: docker/hub.Dockerfile
@@ -132,6 +142,8 @@ services:
       - terminusdb
 
   viewer:
+    # The same version as the hub's, as the hub's comment says.
+    image: ghcr.io/mossglenn/armature-viewer:${ARMATURE_VERSION:-checkout}
     build:
       context: ..
       dockerfile: docker/viewer.Dockerfile
@@ -305,6 +317,7 @@ services:
     # --profile workspace`); a remote elsewhere is named in docker/.env, and must
     # answer to the name used (its ARMATURE_ALLOWED_HOSTS). Published on loopback
     # only, like the hub.
+    image: ghcr.io/mossglenn/armature-hub:${ARMATURE_VERSION:-checkout}
     build:
       context: ..
       dockerfile: docker/hub.Dockerfile
