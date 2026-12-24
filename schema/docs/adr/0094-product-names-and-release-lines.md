@@ -30,6 +30,10 @@ Verification were not run before acceptance. Each is owed before the release tha
 
 > **Note (2026-12-23):** the release workflow is built: a `v*` tag publishes both images and drafts
 > the release (decision 8's note of this day; GitHub issue #352). The rest of "To build" is not.
+>
+> **Note (2026-12-23, later):** the compose file names the images by version, a release carries the
+> archive an instance runs from, and `docs/deployment.md` installs and updates by version (decision
+> 8's second note of this day; GitHub issue #353).
 
 It, each with a dated note on the record named:
 
@@ -228,6 +232,20 @@ organization, that is decided before 0.3.0.
 > a rehearsal is a tag `v<version>-rehearsal.<n>`, whose images take that name alone.
 > `.github/workflows/release.yml` builds it, and `docs/deployment.md`, "Releasing Armature", says how
 > a release is made.
+>
+> **Note (2026-12-23, later): what an instance runs from** (GitHub issue #353; Amos's choice of three).
+> An instance needs files beside the images: the compose file, Caddy's configuration, and the
+> operator's scripts with the schema they load, since the `operator` service runs `scripts/` from the
+> folder above `docker/`. A release carries them as one archive, `armature-<version>.tar.gz`, in the
+> repository's own layout, so every command in `docs/deployment.md` runs unchanged; an update
+> unpacks the next archive over the last. Set aside: a checkout of the release's tag, which keeps a
+> whole repository on the server and an update by `git checkout`; and the scripts inside the hub
+> image with only the compose file published, cleaner for an operator but the most work, and the
+> TerminusDB client's scripts in the hub's image. The compose file names each image
+> `:${ARMATURE_VERSION:-checkout}`: a checkout's build is named `:checkout`, a tag no release pushes,
+> because Compose names a build by its image and would otherwise overwrite a published version on
+> the same machine; `scripts/release_bundle.js` makes the release's version the default in the
+> archive's copy, counting every name it changes, and CI builds the archive on every push.
 
 ## Alternatives considered
 
