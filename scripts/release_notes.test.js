@@ -75,11 +75,12 @@ test('the compatible Desktop is the second number until 1.0.0, the first from th
   assert.equal(compatibleDesktop('2.5.1'), '2.x');
 });
 
-test('the notes give the revision, the store, the images and the update steps, at the tag', () => {
+test('the notes give the revision, the store, the images, the archive and the steps, at the tag', () => {
   const values = { version: '0.3.0', revision: '2026-12-16', terminusdb: 'v12.0.7' };
   const text = notes(values, 'v0.3.0', readTag('v0.3.0', '0.3.0'));
   for (const expected of ['2026-12-16', 'TerminusDB v12.0.7', 'Armature Desktop 0.3.x', 'ghcr.io/mossglenn/armature-hub:0.3.0',
-    'ghcr.io/mossglenn/armature-viewer:0.3.0', '`:0.3` names the newest 0.3.x', 'blob/v0.3.0/docs/deployment.md', 'no 0.1 or 0.2']) {
+    'ghcr.io/mossglenn/armature-viewer:0.3.0', '`:0.3` names the newest 0.3.x', 'blob/v0.3.0/docs/deployment.md', 'no 0.1 or 0.2',
+    '`armature-0.3.0.tar.gz`', '§ "The steps"', '§ "Updating to another release"']) {
     assert.ok(text.includes(expected), expected);
   }
 });
@@ -90,4 +91,5 @@ test('only 0.3.0 says there was no 0.1 or 0.2, and a rehearsal names no line', (
   assert.ok(!text.includes('no 0.1 or 0.2'));
   assert.ok(!text.includes('names the newest'));
   assert.ok(text.includes('armature-hub:0.3.1-rehearsal.2'));
+  assert.ok(text.includes('`armature-0.3.1-rehearsal.2.tar.gz`'));
 });

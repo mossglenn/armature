@@ -4,7 +4,8 @@
 // Armature's version lives in one place, app/package.json. A release is a tag `v<version>` naming it;
 // a rehearsal is `v<version>-rehearsal.<n>`. The release's notes give the API revision the hub serves
 // (the first of REVISIONS in app/lib/api/version.ts), the TerminusDB version it is tested on (the
-// store's image in docker/docker-compose.yml) and where the steps to update are. Each value is read
+// store's image in docker/docker-compose.yml), the archive to install from (release_bundle.js) and
+// where the steps to install and update are. Each value is read
 // from its own file, so nothing here repeats one, and a value that cannot be read fails the run
 // rather than leaving a gap in the notes: CI's app job runs `--check` on every push, so a change to
 // one of those files that this script no longer reads turns `main` red, not the next release.
@@ -100,8 +101,11 @@ export function notes({ version, revision, terminusdb }, tag, { imageTags }) {
   if (imageTags.length > 1) {
     lines.push(`\`:${imageTags[1]}\` names the newest ${imageTags[1]}.x.`, '');
   }
+  // The archive's name is release_bundle.js's, by the images' tag.
   lines.push(
-    `**To update an instance,** follow [the deployment guide](${at('docs/deployment.md')}), § "Reboots and updates", and each "Updating to revision" paragraph after the revision the instance serves now, in order: a revision that adds to the schema has the schema loaded before the hub is updated.`,
+    `**To install,** download \`armature-${imageTags[0]}.tar.gz\` below, which holds the compose file naming these images and the files beside it, and follow [the deployment guide](${at('docs/deployment.md')}), § "The steps". No checkout of the repository is needed.`,
+    '',
+    `**To update an instance,** follow the same guide, § "Updating to another release", and each "Updating to revision" paragraph after the revision the instance serves now, in order: a revision that adds to the schema has the schema loaded before the hub is updated.`,
     '',
   );
   return lines.join('\n');
