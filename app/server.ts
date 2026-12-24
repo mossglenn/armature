@@ -88,6 +88,8 @@ import { drawLocalToken } from './lib/api/localToken';
 import { openFileStore } from './lib/api/filestore/store';
 import { bindRefusal, startHub } from './lib/hub';
 import { folderFiles, folderInstallation, folderRecords, lockFolder } from './lib/workspaceFolder';
+// Armature's version, in app/package.json alone (ADR-0094 decision 8, note): the bundle carries it, so an image says which release it is.
+import { version } from './package.json';
 
 async function main(): Promise<void> {
   loadEnvLocal();
@@ -115,11 +117,13 @@ async function main(): Promise<void> {
   const hub = await startHub({
     port,
     hostname,
+    // A hub this file serves is Armature's, a workspace hub in its image included (ADR-0094 decision 7).
+    release: { product: 'Armature', version },
     ...(dir
       ? { config: { ...config, workspaces: folderRecords(dir), installation, ...(files ? { store: () => ({ files }) } : {}), ...(drawn ? { localToken: drawn } : {}) } }
       : {}),
   });
-  console.log(`Armature hub (revision ${hub.revision}) listening at ${hub.url}/api/v1`);
+  console.log(`Armature ${version} hub (revision ${hub.revision}) listening at ${hub.url}/api/v1`);
   if (config.oidc) {
     const admitted = [...config.oidc.admit.issuers, ...config.oidc.admit.domains];
     console.log(`  identity: oidc, tokens from ${config.oidc.issuer} for audience ${config.oidc.audience}`);

@@ -18,7 +18,7 @@
 import { serve } from '@hono/node-server';
 import type { AddressInfo } from 'node:net';
 import { app, createApp } from './api/app';
-import type { HubConfig } from './api/config';
+import { configFromEnv, type HubConfig, type HubRelease } from './api/config';
 import { CURRENT_REVISION } from './api/version';
 
 export interface HubOptions {
@@ -33,6 +33,8 @@ export interface HubOptions {
   hostname?: string;
   /** This hub's configuration; the environment's, read on every request, when absent. */
   config?: HubConfig;
+  /** The product and version `GET /discover` names (ADR-0094 decision 7), added to either configuration; the host's to say. */
+  release?: HubRelease;
 }
 
 export interface RunningHub {
@@ -67,8 +69,10 @@ export function bindRefusal(opts: { hostname: string; identity: string; trustNet
 }
 
 /** Starts the hub and resolves once it is listening. */
-export function startHub({ port, hostname = '127.0.0.1', config }: HubOptions): Promise<RunningHub> {
-  const hub = config ? createApp(() => config) : app;
+export function startHub({ port, hostname = '127.0.0.1', config, release }: HubOptions): Promise<RunningHub> {
+  // Each request reads the configuration as it stands, so a host's later change to `config` still reaches the hub.
+  const withRelease = (read: HubConfig): HubConfig => (release ? { ...read, release } : read);
+  const hub = config ? createApp(() => withRelease(config)) : release ? createApp(() => withRelease(configFromEnv())) : app;
   return new Promise((resolve, reject) => {
     const server = serve({ fetch: hub.fetch, port, hostname }, (info: AddressInfo) => {
       const host = info.address === '0.0.0.0' || info.address === '::' ? 'localhost' : info.address;

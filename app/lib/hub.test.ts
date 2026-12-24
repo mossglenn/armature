@@ -10,6 +10,7 @@ import { request } from 'node:http';
 import { createClient, HubError } from '@armature/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app } from './api/app';
+import { configFromEnv } from './api/config';
 import { CURRENT_REVISION } from './api/version';
 import { deleteScratchBranch } from './operator/repair';
 import { bindRefusal, startHub, type RunningHub } from './hub';
@@ -105,6 +106,19 @@ describe('the hub as its own process', () => {
     expect(refused.status).toBe(403);
     expect(JSON.parse(refused.body).error).toBe('host_not_allowed');
     expect((await ask(`localhost:${running.port}`)).status).toBe(200);
+  });
+
+  it('names no release unless its host gives one, and then over either configuration (ADR-0094 decision 7)', async () => {
+    expect('release' in (await (await fetch(`${running.url}/api/v1/discover`)).json())).toBe(false);
+    const release = { product: 'Armature', version: '0.3.0' } as const;
+    for (const options of [{ release }, { release, config: configFromEnv() }]) {
+      const other = await startHub({ port: 0, hostname: '127.0.0.1', ...options });
+      try {
+        expect((await (await fetch(`${other.url}/api/v1/discover`)).json()).release).toEqual(release);
+      } finally {
+        await other.close();
+      }
+    }
   });
 
   it('stops cleanly and refuses connections afterward', async () => {
