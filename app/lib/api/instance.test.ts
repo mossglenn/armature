@@ -60,6 +60,22 @@ describe('a remote hub says who it is', () => {
   });
 });
 
+describe('a hub names the release its host gives it (ADR-0094 decision 7)', () => {
+  it('beside the revisions, as given', async () => {
+    const body = await discover({ ...configFromEnv({}), release: { product: 'Armature', version: '0.3.0' } });
+    expect(body.release).toEqual({ product: 'Armature', version: '0.3.0' });
+    expect(Object.keys(body).slice(0, 3)).toEqual(['role', 'versions', 'release']);
+    const desktop = await discover({ ...configFromEnv({ ARMATURE_ROLE: 'workspace', ARMATURE_REMOTE_URL: 'https://api.armature.example.edu', ARMATURE_WORKSPACE_DIR: '/tmp/armature-instance-test' }), workspaces: memoryRecords(), release: { product: 'Armature Desktop', version: '0.3.1' } });
+    expect(desktop.release).toEqual({ product: 'Armature Desktop', version: '0.3.1' });
+  });
+
+  it('and none when its host gave none, as a hub older than the revision has none', async () => {
+    const body = await fromEnv({});
+    expect(body.versions.length).toBeGreaterThan(0);
+    expect('release' in body).toBe(false);
+  });
+});
+
 describe('a workspace hub describes its remote, as cloned', () => {
   const REMOTE = 'https://api.armature.example.edu';
   const profile = (name: string) => ({ name, api: REMOTE, program: PROGRAM });

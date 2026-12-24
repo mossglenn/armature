@@ -28,7 +28,7 @@
 import type { CheckRequirement, ClassMap, ClassName, Grant, MergeRequest, TerminusDocument, User, Workspace } from '@armature/types';
 
 /** The contract revision this client was written against (a dated entry of docs/client-changes.md). */
-export const CLIENT_REVISION = '2026-12-16';
+export const CLIENT_REVISION = '2026-12-23';
 
 // ── Options and results ──────────────────────────────────────────────────────
 
@@ -110,6 +110,12 @@ export interface Discovery {
   /** A remote hub, or a workspace hub that leaves the routes in each capability's `remoteOnly` to its remote (2026-11-01). */
   role: 'remote' | 'workspace';
   versions: string[];
+  /**
+   * The product the hub is part of and its version (ADR-0094 decision 7; since 2026-12-23): `Armature` on an
+   * instance, `Armature Desktop` and the app's version on the desktop app's hub. For a person to read; decide
+   * by `versions` and `capabilities`, never by this. Absent on an older hub, and on one its host gave none.
+   */
+  release?: { product: 'Armature' | 'Armature Desktop'; version: string };
   /**
    * How to authenticate (ADR-0067 decision 9, since 2026-11-05): the resolver, the headers a
    * client may send with what each names (`person`, `agent`, `relay`, `bearer`), and under

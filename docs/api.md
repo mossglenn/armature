@@ -675,7 +675,8 @@ What this hub is, for a client that wants to know before its first write (ADR-00
 ```
 {
   role:         "remote",                                  // or "workspace" (since 2026-11-01)
-  versions:     [ "2026-12-16", "2026-12-14", ... ],       // the revisions served, newest first
+  versions:     [ "2026-12-23", "2026-12-16", ... ],       // the revisions served, newest first
+  release:      { product: "Armature", version: "0.3.0" }, // since 2026-12-23; "Armature Desktop" on the desktop app's hub
   identity:     { resolver: "header",                      // or "oidc" (since 2026-11-05)
                   headers: { "Armature-User": "person", "Armature-Agent": "agent" } },
                                                            // under oidc: headers { Authorization: "bearer", "Armature-Agent": "agent",
@@ -700,6 +701,8 @@ What this hub is, for a client that wants to know before its first write (ADR-00
 `identity` says how to authenticate (ADR-0067 decision 9, since 2026-11-05): the resolver, the headers a client may send with what each names (`person`, the caller; `agent`, a registered agent acting for the caller; `bearer`, the token; `relay`, a service naming the person whose earlier work it delivers under a `Relay` grant), and under `oidc` the `issuer` and `audience` a token is checked against and, when the instance set one, the `clientId` a native program signs in with (`ARMATURE_OIDC_CLIENT_ID`). The admission list is not published.
 
 `instance` is the connection profile (since 2026-11-06; [desktop program plan](desktop-program-plan.md) §8): what a person confirms before connecting, read before any sign-in, so it holds no secret. `name` is `ARMATURE_INSTANCE_NAME`, else the host of the hub's public address, else the host the request called it by. `api` is where a client beyond the server reaches the hub, `ARMATURE_PUBLIC_URL`, read only under `oidc`: a hub under `header` is never published, so it has none and a client keeps the address it was given. `program.releases` is where a person gets Armature Desktop: [Installing Armature Desktop](install-desktop.md) on the project's Pages site, not the repository's releases page, which will list Armature's releases too (ADR-0094; since 2026-12-23). A workspace hub repeats its remote's entry as the newest clone from that remote kept it (the workspace record's `instance`), so a tool on the machine learns the instance's name offline; before its first clone, or when the remote published none, the entry is absent, as it is on a hub older than this revision.
+
+`release` is the product the hub is part of and that product's version (ADR-0094 decision 7; since 2026-12-23), so an administrator can ask an instance which release it runs: `Armature` and the version in `app/package.json` on a hub `app/server.ts` serves, an instance's or a workspace hub run from Armature's image, and `Armature Desktop` with the app's version on the desktop app's hub. It is for a person to read. A client decides by `versions` and `capabilities`, never by `release`: releases are not revisions, and two of them may serve the same one. A hub older than this revision has none, and so does one whose host gave none.
 
 A capability's `fallback` says what a hub that lacks it does with a request that declares it: `reject` (refuse by name) or `ignore` (serve under core behavior). Every capability the hub defines is `reject`. The settings are the defaults of the behavior's parameters, so a client can read them rather than assume them.
 
