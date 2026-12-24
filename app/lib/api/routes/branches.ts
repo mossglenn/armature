@@ -393,9 +393,16 @@ export async function mergeBranches(c: Context, who: ResolvedUser, opts: MergeOp
 
   // The schema the source only adds to the target's comes with the merge (ADR-0095 decisions 1 and 2): written on
   // the transient branch before the check, and on the target in its queue before the merge commit. Any other
-  // difference is the store's to refuse, answered as 409 schema_differs rather than 500 (decision 4).
-  const [sourceSchema, targetSchema] = await Promise.all([target.at({ commit: sourceHead.id }).getSchema(), target.at({ commit: targetHead.id }).getSchema()]);
-  const schema = schemaRelation(targetSchema.entries, sourceSchema.entries);
+  // difference is the store's to refuse, answered as 409 schema_differs rather than 500 (decision 4). Read at the
+  // base too: an entry the base has and the target lacks was removed on the target, a breaking update's work
+  // (ADR-0084), and a merge never brings it back (note of 2026-12-23, item 6).
+  const [sourceSchema, targetSchema, baseSchema] = await Promise.all(
+    [sourceHead.id, targetHead.id, base].map((commit) => target.at({ commit }).getSchema())
+  );
+  const relation = schemaRelation(targetSchema.entries, sourceSchema.entries);
+  const atBase = new Set(baseSchema.entries.map((e) => e['@id']));
+  const removedHere = relation.kind === 'extends' ? relation.added.filter((id) => atBase.has(id)) : [];
+  const schema = removedHere.length ? ({ kind: 'differs', changed: removedHere } as const) : relation;
   const bringSchema = schema.kind === 'extends' ? sourceSchema.entries : undefined;
   const schemaMessage = withTrailer(commitMessage(who, `Bring ${sourceName}'s schema at ${sourceHead.id} into ${targetName} for the merge`), `${SCHEMA_FOR_TRAILER}: ${sourceHead.id}`);
   const schemaChecked = async <T>(work: () => Promise<T>): Promise<T> => {
