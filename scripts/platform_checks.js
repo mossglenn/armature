@@ -265,6 +265,14 @@
 //      finding none; with the class loaded and no document of it, the same read is an empty list
 //      (BE2) (ADR-0090 decision 6). BD is promised to a check not yet written: whether a write
 //      takes commit metadata on 12.1.0 (ADR-0025, note of 2026-12-10)
+//   BF. terminusdb/terminusdb#2675 on a record shaped like AssessmentItem (GitHub issue #277): apply
+//      answering success while it drops a document's changes, when the document's List of option
+//      subdocuments has a different length on each side. Options added at either end or removed, against
+//      a stem edit, another option's edit or a plain field, each merged both ways, with option @ids left
+//      out (BF1, the store draws new ones) and echoed from a read (BF2), as clients send either. BF1a and
+//      BF2a are the controls: a same-length merge lands both edits, a stem changed on both sides
+//      conflicts. BF1b and BF2b PASS when nothing is lost without a conflict; FAIL is 12.0.7's state
+//      (found 2026-12-23), the fix being in the 12.1.0 candidates
 //
 // Usage: node scripts/platform_checks.js [--keep]
 // Env:   TERMINUS_URL, TERMINUS_USER, TERMINUS_PASS (defaults for local dev)
@@ -2050,6 +2058,107 @@ async function main() {
   await api("POST", docs(`graph_type=schema&${commit("be a class with no document")}`), [{ "@type": "Class", "@id": "BeEmpty", "@key": { "@type": "Random" }, text: "xsd:string" }]);
   const be2 = await beRead("BeEmpty");
   record("BE2", be2.status === 200 && Array.isArray(be2.json) && be2.json.length === 0 ? "PASS" : "FAIL", `the same read once the class is there and holds nothing: ${be2.status} ${short(be2.json)}`);
+
+  // BF: terminusdb/terminusdb#2675 on a record shaped like AssessmentItem (GitHub issue #277). A Random key, a
+  // required stem part, a List of options, a plain field; every write a whole-document PUT, as the hub's are.
+  // Each case starts from three options, changes the item one way on side x and another on side y, then applies
+  // each side onto the other, on fresh branches per direction (bfApply's target is a branch, its source the other side's head). Run twice:
+  // with option @ids left out, so the store draws new ones on every replace (J4), and with them echoed back
+  // from a read, as a client that reads, edits and writes the item sends them. A merge is "merged" when the
+  // result holds both sides' changes, "conflict" when apply refuses with witnesses (reported, so safe), and
+  // "LOST" when apply answers success and the result lacks a side's change: the defect.
+  await api("POST", docs(`graph_type=schema&${commit("bf an item shaped like AssessmentItem")}`), [
+    { "@type": "Class", "@id": "BfText", "@subdocument": [], "@inherits": "Fragment", "@key": { "@type": "Random" } },
+    { "@type": "Class", "@id": "BfItem", "@key": { "@type": "Random" }, "label": "xsd:string", "stem": "BfText",
+      "options": { "@type": "List", "@class": "ItemOption" }, "status": "xsd:string" },
+  ]);
+  const bfOpt = (fragmentId, text) => ({ "@type": "ItemOption", fragmentId, kind: "option", text, isCorrect: fragmentId === "a" });
+  const bfCanon = (doc) => canon({
+    status: doc?.status, stem: doc?.stem?.text,
+    options: (doc?.options ?? []).map(({ "@id": _id, ...o }) => o),
+  });
+  // Each edit takes the item as read and returns it changed; the expected result applies both to the base.
+  const bfEdits = {
+    stem: (d) => ({ ...d, stem: { ...d.stem, text: "Which of these biases?" } }),
+    status: (d) => ({ ...d, status: "Approved" }),
+    editB: (d) => ({ ...d, options: d.options.map((o) => (o.fragmentId === "b" ? { ...o, text: "Beta (revised)" } : o)) }),
+    editA: (d) => ({ ...d, options: d.options.map((o) => (o.fragmentId === "a" ? { ...o, text: "Alpha (revised)" } : o)) }),
+    stemOther: (d) => ({ ...d, stem: { ...d.stem, text: "Which kind of bias?" } }),
+    addEnd: (d) => ({ ...d, options: [...d.options, bfOpt("d", "Delta")] }),
+    addStart: (d) => ({ ...d, options: [bfOpt("d", "Delta"), ...d.options] }),
+    removeC: (d) => ({ ...d, options: d.options.filter((o) => o.fragmentId !== "c") }),
+  };
+  // [name, the edit on bf-x, the edit on bf-y]; the first two are controls.
+  const bfCases = [
+    ["control: same length, stem against option a", "editA", "stem"],
+    ["control: both sides change the stem", "stem", "stemOther"],
+    ["an option added at the end against a stem edit", "addEnd", "stem"],
+    ["an option added at the end against another option's edit", "addEnd", "editB"],
+    ["an option added at the start against a stem edit", "addStart", "stem"],
+    ["an option added at the end against a plain field", "addEnd", "status"],
+    ["an option removed against a stem edit", "removeC", "stem"],
+    ["an option removed against another option's edit", "removeC", "editB"],
+  ];
+  const bfBranch = (name) => `admin/${DB}/local/branch/${name}`;
+  const bfRead = async (ref, id) => (await api("GET", at(ref, `id=${encodeURIComponent(id)}`))).json;
+  const bfWrite = async (branch, doc, echo, message) => {
+    const body = echo ? doc : { ...doc, stem: (({ "@id": _s, ...s }) => s)(doc.stem), options: doc.options.map(({ "@id": _o, ...o }) => o) };
+    const w = await api("PUT", at(`branch/${branch}`, commit(message)), body);
+    // A refused write is an outcome, not a failure of the check: the merge it would have fed is not tried.
+    return w.status === 200 ? undefined : `write refused ${w.status} ${w.json?.["api:error"]?.["@type"] ?? short(w.json)}`;
+  };
+  const bfApply = (target, base, source) => api("POST", `/api/apply/${bfBranch(target)}`, { before_commit: base, after_commit: source, commit_info: { author: "merger@example", message: `bf ${source} onto ${target}` } });
+  const bfOutcome = async (target, base, source, id, expected) => {
+    const before = bfCanon(await bfRead(`branch/${target}`, id));
+    const r = await bfApply(target, base, source);
+    if (r.status !== 200) {
+      const conflict = r.json?.["api:status"] === "api:conflict";
+      return conflict ? "conflict" : `error ${r.status} ${short(r.json?.["api:message"] ?? r.json)}`;
+    }
+    const after = bfCanon(await bfRead(`branch/${target}`, id));
+    // LOST (all): the target's item is as it was, none of the source's change landed; LOST (part): some did.
+    return after === expected ? "merged" : after === before ? "LOST (all)" : "LOST (part)";
+  };
+  const bfFindings = [];
+  let bfRun = 0;
+  for (const echo of [false, true]) {
+    for (const [name, onX, onY] of bfCases) {
+      bfRun += 1;
+      const base0 = { "@type": "BfItem", label: `bf-${bfRun}`, status: "Draft", stem: { "@type": "BfText", fragmentId: "stem", kind: "stem", text: "Which bias?" },
+        options: [bfOpt("a", "Alpha"), bfOpt("b", "Beta"), bfOpt("c", "Gamma")] };
+      const ins = await api("POST", at("branch/main", commit(`bf base ${bfRun}`)), base0);
+      if (ins.status !== 200) throw new Error(`bf base: ${ins.status} ${short(ins.json)}`);
+      const id = String(Array.isArray(ins.json) ? ins.json[0] : ins.json).replace(/^terminusdb:\/\/\/pc\/data\//, "");
+      const base = await head("main");
+      const asRead = await bfRead(`commit/${base}`, id);
+      const expected = bfCanon(bfEdits[onY](bfEdits[onX](asRead)));
+      const outcomes = [];
+      for (const [target, source, edit, other] of [["x", "y", onX, onY], ["y", "x", onY, onX]]) {
+        // Fresh branches per direction, so the first apply does not move the second's target.
+        const [t, s] = [`bf-${bfRun}-${target}-onto`, `bf-${bfRun}-${source}-from`];
+        let refused;
+        for (const [branch, change] of [[t, edit], [s, other]]) {
+          await api("POST", `/api/branch/${bfBranch(branch)}`, { origin: `admin/${DB}/local/commit/${base}` });
+          refused ??= await bfWrite(branch, bfEdits[change](asRead), echo, `bf ${change}`);
+        }
+        outcomes.push(`${source} onto ${target} ${refused ?? (await bfOutcome(t, base, await head(s), id, expected))}`);
+        for (const branch of [t, s]) await api("DELETE", `/api/branch/${bfBranch(branch)}`, {});
+      }
+      bfFindings.push({ echo, name, control: name.startsWith("control"), outcomes });
+    }
+  }
+  const bfSay = (f) => `${f.name}: ${f.outcomes.join(", ")}`;
+  for (const echo of [false, true]) {
+    const mine = bfFindings.filter((f) => f.echo === echo);
+    const tag = echo ? "BF2" : "BF1";
+    const [sameLength, bothStem] = mine;
+    // The controls prove the comparison sees a merge (both edits land) and sees a refusal (a conflict is reported).
+    const controls = sameLength.outcomes.every((o) => o.endsWith("merged")) && bothStem.outcomes.every((o) => o.endsWith("conflict"));
+    record(`${tag}a`, controls ? "PASS" : "FAIL", `controls, option @ids ${echo ? "echoed" : "left out"}: ${mine.filter((f) => f.control).map(bfSay).join("; ")}`);
+    const lost = mine.filter((f) => !f.control && f.outcomes.some((o) => o.includes("LOST")));
+    record(`${tag}b`, lost.length === 0 ? "PASS" : "FAIL",
+      `options of a different length on each side, option @ids ${echo ? "echoed" : "left out"}, PASS when no edit is lost without a conflict: ${mine.filter((f) => !f.control).map(bfSay).join("; ")}`);
+  }
 
   console.log("\nSummary:");
   for (const x of results) console.log(`  ${x.verdict.padEnd(4)} ${x.id}`);
