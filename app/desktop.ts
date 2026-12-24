@@ -17,8 +17,13 @@
  *
  * The requests, their fields and their answers are listed in
  * lib/desktop/core.ts and the plan's §5. The core reads no environment
- * variable and takes no argument: a credential in either would be readable by
- * other processes (plan §5), so everything comes over the channel.
+ * variable and takes one argument, `--version <version>`, the program's, which
+ * the shell gives from tauri.conf.json (`sidecar_arguments` in
+ * desktop/src-tauri/src/core.rs) and the hub names in `GET /discover`
+ * (ADR-0094 decision 7). Nothing else: a credential in either would be
+ * readable by other processes (plan §5), so everything else comes over the
+ * channel. The version is no secret, and is taken from the shell rather than
+ * imported, since the viewer's image builds `app/` without `desktop/`.
  *
  * Standard output is the channel, so `console` becomes `log` events; nothing
  * else may write there. The input's end (the shell gone, or Ctrl-D in a
@@ -27,8 +32,10 @@
  */
 import { format } from 'node:util';
 import { runCore } from './lib/desktop/core';
+const flag = process.argv.indexOf('--version', 2);
+const version = flag >= 0 ? process.argv[flag + 1] : undefined;
 
-const core = runCore({ input: process.stdin, output: process.stdout });
+const core = runCore({ input: process.stdin, output: process.stdout, ...(version ? { version } : {}) });
 
 for (const [method, level] of [
   ['log', 'info'],

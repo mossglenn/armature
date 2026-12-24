@@ -2,7 +2,8 @@
  * The core as the shell runs it (ADR-0069 decisions 2 to 4;
  * docs/desktop-program-plan.md §12): `desktop.ts` bundled as
  * `npm run build:desktop` bundles it, started as a child of this process
- * with nothing in its arguments or environment, spoken to over its pipes.
+ * with nothing in its environment and only the program's version in its
+ * arguments, spoken to over its pipes.
  * The hub listens, holds the folder's lock and refuses the action routes;
  * standard output carries nothing but JSON lines; and the input's end, the
  * shell gone, stops the hub and releases the lock before the process exits.
@@ -59,12 +60,12 @@ afterAll(async () => {
 });
 
 /** The core started as the shell starts it, and its standard output read as lines. */
-function launch(): { child: ChildProcessWithoutNullStreams; lines: string[]; next: (match: (m: Record<string, unknown>) => boolean) => Promise<Record<string, unknown>>; exited: Promise<number | null> } {
+function launch(args: string[] = []): { child: ChildProcessWithoutNullStreams; lines: string[]; next: (match: (m: Record<string, unknown>) => boolean) => Promise<Record<string, unknown>>; exited: Promise<number | null> } {
   // Nothing in its environment but what Windows needs to open a socket: no credential travels there (plan §5),
   // and the shell itself passes only the folders the core reads and `SystemRoot` (`KEPT_ENVIRONMENT` in core.rs).
   // (Cast: the project's types make NODE_ENV required in an environment, which this one deliberately lacks.)
   const env = (process.platform === 'win32' ? { SystemRoot: process.env.SystemRoot ?? 'C:\\Windows' } : {}) as NodeJS.ProcessEnv;
-  const child = spawn(NODE, [bundle], { env, stdio: ['pipe', 'pipe', 'pipe'] });
+  const child = spawn(NODE, [bundle, ...args], { env, stdio: ['pipe', 'pipe', 'pipe'] });
   const lines: string[] = [];
   const waiting: Array<() => void> = [];
   let buffered = '';
@@ -98,7 +99,8 @@ describe('the core’s bundle, run as the shell runs it', () => {
       join(dataDir, 'settings.json'),
       JSON.stringify({ remote: 'http://127.0.0.1:9', identity: { resolver: 'header' }, user: 'demo-designer@example.edu', port })
     );
-    const core = launch();
+    // The arguments `sidecar_arguments` in core.rs gives after the bundle: the program's version.
+    const core = launch(['--version', '0.3.99']);
     core.child.stdin.write(`${JSON.stringify({ id: 1, type: 'start', dataDir })}\n`);
     const started = await core.next((m) => m.id === 1);
     expect(started).toMatchObject({ status: 200, body: { started: true, url: `http://127.0.0.1:${port}`, resolver: 'header' } });
@@ -108,8 +110,9 @@ describe('the core’s bundle, run as the shell runs it', () => {
     expect(existsSync(lock)).toBe(true);
 
     const hub = `http://127.0.0.1:${port}/api/v1`;
-    const discover = (await (await fetch(`${hub}/discover`)).json()) as { role: string; capabilities: Record<string, { actions?: string }> };
+    const discover = (await (await fetch(`${hub}/discover`)).json()) as { role: string; release?: unknown; capabilities: Record<string, { actions?: string }> };
     expect(discover.role).toBe('workspace');
+    expect(discover.release).toEqual({ product: 'Armature Desktop', version: '0.3.99' });
     expect(discover.capabilities['armature/workspace'].actions).toBe('program');
     const refused = await fetch(`${hub}/workspace/any/push`, { method: 'POST', headers: { 'Armature-User': 'demo-designer@example.edu', 'Armature-Local-Token': localToken } });
     expect(refused.status).toBe(403);
@@ -161,6 +164,8 @@ describe('the core’s bundle, run as the shell runs it', () => {
     });
     const discover = (await (await fetch(`http://127.0.0.1:${port}/api/v1/discover`)).json()) as { role: string };
     expect(discover.role).toBe('workspace');
+    // Started with no version, as in a terminal, the hub names no release.
+    expect('release' in discover).toBe(false);
     core.child.stdin.write(`${JSON.stringify({ id: 2, type: 'whoAmI' })}\n`);
     expect(await core.next((m) => m.id === 2)).toMatchObject({ status: 401, body: { error: 'signed_out' } });
     core.child.stdin.end();

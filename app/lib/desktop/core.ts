@@ -66,6 +66,13 @@ export interface CoreOptions {
   /** How the core reaches the identity provider; a test gives a fake issuer. The remote is reached with the global fetch. */
   fetch?: FetchLike;
   now?: () => number;
+  /**
+   * Armature Desktop's version, which the hub's `GET /discover` gives as its `release` (ADR-0094
+   * decision 7): the shell's, from `desktop/src-tauri/tauri.conf.json`, the file the release's tag is
+   * checked against, passed to the entry as `--version`. Absent in a terminal and in a test that does
+   * not ask, and then discovery names no release.
+   */
+  version?: string;
 }
 
 export interface Core {
@@ -370,6 +377,7 @@ export function runCore(options: CoreOptions): Core {
       feed: new EventFeed(),
       // This computer, as the instance links workspaces to it; the name is sent only when the owner gave one.
       installation: { id: current.installation!, ...(current.computerName ? { label: current.computerName } : {}) },
+      ...(options.version ? { release: { product: 'Armature Desktop' as const, version: options.version } } : {}),
     };
     let hub: RunningHub;
     try {

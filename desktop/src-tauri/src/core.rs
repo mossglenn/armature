@@ -1,6 +1,6 @@
 //! The core as the shell runs it (docs/desktop-program-plan.md §5 and §9; ADR-0069 decisions 2 to
-//! 4): Node as the sidecar `armature-node` with the core's bundle as its one argument, spoken to in
-//! JSON lines over its standard input and output.
+//! 4): Node as the sidecar `armature-node` with the core's bundle and the program's version as its
+//! arguments (`sidecar_arguments`), spoken to in JSON lines over its standard input and output.
 //!
 //! The shell starts the hub itself: `start` with the data folder and the pairing key the keychain
 //! kept, then, when the remote signs people in, `credential` with the refresh token the keychain
@@ -107,9 +107,11 @@ pub fn describe(action: &str) -> &'static str {
 }
 
 /// Node's arguments: `--use-system-ca`, so the machine's trusted certificate authorities are trusted
-/// beside Node's own list (the module's header; the review's S7), then the core's bundle.
-pub fn sidecar_arguments(script: &str) -> [String; 2] {
-    ["--use-system-ca".to_string(), script.to_string()]
+/// beside Node's own list (the module's header; the review's S7), then the core's bundle, then the
+/// core's one argument, this program's version, which its hub names in `GET /discover` (ADR-0094
+/// decision 7; app/desktop.ts). No secret is ever an argument: other processes can read them.
+pub fn sidecar_arguments(script: &str, version: &str) -> [String; 4] {
+    ["--use-system-ca".to_string(), script.to_string(), "--version".to_string(), version.to_string()]
 }
 
 /// What the shell knows of the core and its hub; what `shell_state` answers the pages.
@@ -352,7 +354,7 @@ pub fn launch(app: &AppHandle) -> Result<(), String> {
         .shell()
         .sidecar("armature-node")
         .map_err(|e| e.to_string())?
-        .args(sidecar_arguments(&script))
+        .args(sidecar_arguments(&script, &app.package_info().version.to_string()))
         .env_clear()
         .envs(kept_environment(std::env::vars_os()))
         .spawn()
@@ -945,9 +947,12 @@ mod tests {
     }
 
     #[test]
-    fn the_sidecar_runs_node_with_the_system_s_certificate_authorities_then_the_core() {
-        let args = sidecar_arguments("C:\\Program Files\\Armature\\resources\\core\\desktop.mjs");
-        assert_eq!(args, ["--use-system-ca".to_string(), "C:\\Program Files\\Armature\\resources\\core\\desktop.mjs".to_string()]);
+    fn the_sidecar_runs_node_with_the_system_s_certificate_authorities_then_the_core_with_the_version() {
+        let args = sidecar_arguments("C:\\Program Files\\Armature\\resources\\core\\desktop.mjs", "0.3.0");
+        assert_eq!(
+            args,
+            ["--use-system-ca", "C:\\Program Files\\Armature\\resources\\core\\desktop.mjs", "--version", "0.3.0"].map(String::from)
+        );
     }
 
     #[test]
