@@ -16,6 +16,7 @@ import { changesOf, idFromIri, isRecord, isUnknownRef, mergeSourceOf, StoreError
 import { fullLog, LOG_PAGE, mergeBase } from '../ancestry';
 import { checkBranch, type RulesRead } from '../violations';
 import { differingFields, hasParts, sameContent } from '../insertConflicts';
+import { lostChanges } from '../lostChanges';
 import type { Violation } from '../invariants';
 
 /**
@@ -282,7 +283,10 @@ async function conflictsOf(witnesses: ConflictWitness[], atSource: Store, atTarg
  * target's head, the operator's repair pattern (ADR-0062), the invariants
  * engine runs over the whole result, and only a result that breaks no rule
  * is applied onto the target, so two clean branches can no longer merge into
- * a violation. The transient branch is deleted on every outcome. `apply`
+ * a violation. Before the rules, each document both sides changed must hold
+ * what each side wrote (`../lostChanges.ts`, since 2026-12-23): a field the
+ * store's apply answered success for and dropped is a `merge_conflict`. The
+ * transient branch is deleted on every outcome. `apply`
  * ignores a data-version precondition (platform check AK), so the target's
  * head is read again just before the second apply and a branch that moved is
  * 409 `branch_moved`. That read and the apply are in the target's write queue
@@ -443,6 +447,8 @@ export async function mergeBranches(c: Context, who: ResolvedUser, opts: MergeOp
           } else conflicts = await conflictsOf(tried.witnesses, atSource, atTarget);
         }
       }
+      // What apply answered success for and did not land (GitHub issue #277, check BF): reported as conflicts.
+      if (!conflicts.length) conflicts = await lostChanges(target, sides, transient);
       if (!conflicts.length) violations = (await checkBranch(transient)).violations;
       keep = landFrom !== undefined && !dryRun && !violations.length;
     } finally {
