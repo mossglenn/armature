@@ -5,7 +5,9 @@
 #
 #   check     The tag read by scripts/release_notes.js, which also writes the draft's notes from the
 #             files that hold each value (the API revision, the TerminusDB version); then the tag must
-#             name a commit on main, as a Desktop tag must. Nothing is built if either fails.
+#             name a commit on main, as a Desktop tag must. Nothing is built if either fails. Then the
+#             archive an instance runs from, armature-<version>.tar.gz (scripts/release_bundle.js): the
+#             compose file naming the images by this version, and the files beside it.
 #   build     Each image built on a runner of its own processor, amd64 and arm64, from the same
 #             Dockerfiles CI builds, and tested there as CI's `images` job tests them: the hub refuses
 #             to listen beyond loopback without ARMATURE_TRUST_NETWORK, answers GET /discover and runs
@@ -19,7 +21,7 @@
 #             `packages: write` and `contents: write`; it builds nothing and runs no dependency's code,
 #             only docker and gh. The images are public from this job on, while the release is still a
 #             draft: the approval is the gate, and the draft is published by hand once the images have
-#             been tried.
+#             been tried. The archive is attached to the draft.
 #
 # The images (decided 2026-12-23): ghcr.io/mossglenn/armature-hub and ghcr.io/mossglenn/armature-viewer,
 # each tagged with the version (0.3.0) and its line (0.3, the newest 0.3.x), never `latest`, so a
@@ -80,10 +82,20 @@ jobs:
               *) echo "::error::The tag $GITHUB_REF_NAME names $GITHUB_SHA, which is not on main ($status); a release is a commit of main"; exit 1 ;;
             esac
           fi
+      # Named by the images' tag, the first of image-tags: the version, or a rehearsal's own name.
+      - name: Write the archive an instance runs from
+        env:
+          IMAGE_TAGS: ${{ steps.tag.outputs.image-tags }}
+        run: node scripts/release_bundle.js --version "${IMAGE_TAGS%% *}" --out bundle
       - uses: actions/upload-artifact@v4
         with:
           name: notes
           path: notes.md
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundle
+          path: bundle/*.tar.gz
           if-no-files-found: error
 
   build:
@@ -219,9 +231,11 @@ jobs:
       - name: Draft the release
         run: |
           prerelease=""; [ "$KIND" = rehearsal ] && prerelease=--prerelease
+          archive=$(ls artifacts/bundle/armature-*.tar.gz)
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --notes-file artifacts/notes/notes.md
+            gh release upload "$TAG" "$archive" --clobber
           else
-            gh release create "$TAG" --draft $prerelease --title "$TITLE" --notes-file artifacts/notes/notes.md --target "$GITHUB_SHA"
+            gh release create "$TAG" --draft $prerelease --title "$TITLE" --notes-file artifacts/notes/notes.md --target "$GITHUB_SHA" "$archive"
           fi
           gh release view "$TAG"
