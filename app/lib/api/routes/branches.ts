@@ -5,7 +5,7 @@ import { ApiError } from '../errors';
 import { BRANCH_NAME, ifMatchFrom, intQuery, readEnvelope, readJson, requireCommit, setEtag } from '../http';
 import { activeRequirements, grantOwner, revokeGrantsNaming } from '../grants';
 import { blocks, checkTrailers, parseOverrides, requirementsFor, runsOf, verdictsOf, type CheckVerdict } from '../checks';
-import { MERGE_REQUEST_TRAILER, withTrailer } from '../trailers';
+import { MERGE_REQUEST_TRAILER, SCHEMA_FOR_TRAILER, withTrailer } from '../trailers';
 import { requirePermission } from '../authorization';
 import { livesOnMain } from '../classes';
 import { commitMessage, registry, REGISTRY_BRANCH, resolveUser, type ResolvedUser } from '../identity';
@@ -17,6 +17,7 @@ import { fullLog, LOG_PAGE, mergeBase } from '../ancestry';
 import { checkBranch, type RulesRead } from '../violations';
 import { differingFields, hasParts, sameContent } from '../insertConflicts';
 import { lostChanges } from '../lostChanges';
+import { schemaRelation } from '../schemaChange';
 import type { Violation } from '../invariants';
 
 /**
@@ -390,6 +391,25 @@ export async function mergeBranches(c: Context, who: ResolvedUser, opts: MergeOp
     return { etag: targetHead.id, body: { commit: targetHead.id, ...sides, upToDate: true, ...(dryRun ? { dryRun: true, conflicts: [], violations: [] } : {}) } };
   }
 
+  // The schema the source only adds to the target's comes with the merge (ADR-0095 decisions 1 and 2): written on
+  // the transient branch before the check, and on the target in its queue before the merge commit. Any other
+  // difference is the store's to refuse, answered as 409 schema_differs rather than 500 (decision 4).
+  const [sourceSchema, targetSchema] = await Promise.all([target.at({ commit: sourceHead.id }).getSchema(), target.at({ commit: targetHead.id }).getSchema()]);
+  const schema = schemaRelation(targetSchema.entries, sourceSchema.entries);
+  const bringSchema = schema.kind === 'extends' ? sourceSchema.entries : undefined;
+  const schemaMessage = withTrailer(commitMessage(who, `Bring ${sourceName}'s schema at ${sourceHead.id} into ${targetName} for the merge`), `${SCHEMA_FOR_TRAILER}: ${sourceHead.id}`);
+  const schemaChecked = async <T>(work: () => Promise<T>): Promise<T> => {
+    try {
+      return await work();
+    } catch (err) {
+      if (!(err instanceof StoreError && err.kind === 'schema_check')) throw err;
+      throw new ApiError(409, 'schema_differs', `${sourceName} and ${targetName} have schemas a merge cannot bring together; ${targetName} is unchanged. Merge ${targetName} into its parent first, or start it again from ${sourceName}`, {
+        ...sides,
+        changed: schema.kind === 'differs' ? schema.changed : [],
+      });
+    }
+  };
+
   // The gate's requirements, read once. An update is not gated: a merge from main, which is how a branch brings main in,
   // and a merge into a workspace from its parent, which is the same update when the parent is another branch.
   const update = sourceName === REGISTRY_BRANCH || (await activeWorkspace(registry(c), targetName))?.parent === sourceName;
@@ -428,7 +448,8 @@ export async function mergeBranches(c: Context, who: ResolvedUser, opts: MergeOp
     const [atSource, atTarget] = [target.at({ commit: sourceHead.id }), target.at({ commit: targetHead.id })];
     let keep = false;
     try {
-      let tried = await target.apply(transientName, { base, source: sourceHead.id, author, message: 'merge check' });
+      if (bringSchema) await transient.extendSchema(bringSchema, { author, message: schemaMessage });
+      let tried = await schemaChecked(() => target.apply(transientName, { base, source: sourceHead.id, author, message: 'merge check' }));
       if (!tried.ok) {
         conflicts = await conflictsOf(tried.witnesses, atSource, atTarget);
         // Records both sides made alike, differing only in what the hub filled, with no part (ADR-0025 decision 5,
@@ -439,7 +460,7 @@ export async function mergeBranches(c: Context, who: ResolvedUser, opts: MergeOp
         const alike = conflicts.filter(takesTarget);
         if (alike.length && alike.length === conflicts.length) {
           await transient.putDocuments(alike.map((c) => c.source), { author, message: "merge check: the source's copies of records both sides made alike" });
-          tried = await target.apply(transientName, { base, source: sourceHead.id, author, message: 'merge check' });
+          tried = await schemaChecked(() => target.apply(transientName, { base, source: sourceHead.id, author, message: 'merge check' }));
           if (tried.ok) {
             const kept = await transient.putDocuments(alike.map((c) => c.target), { author, message: "merge check: the target's copies kept" });
             conflicts = [];
@@ -503,7 +524,8 @@ export async function mergeBranches(c: Context, who: ResolvedUser, opts: MergeOp
       // From the transient branch when it took the target's copies (the check above): its head is the target's
       // head and the source's changes, the records made alike left as the target holds them (check AF's pattern).
       const from = landFrom ? { base: targetHead.id, source: landFrom.commit } : { base, source: sourceHead.id };
-      return target.apply(targetName, { ...from, author, message, metadata: mergeMetadata(sourceHead.id) });
+      if (bringSchema) await target.extendSchema(bringSchema, { author, message: schemaMessage });
+      return schemaChecked(() => target.apply(targetName, { ...from, author, message, metadata: mergeMetadata(sourceHead.id) }));
     });
     if (!result.ok) {
       // A second hub or the operator tools landed a commit between the read above and the apply.

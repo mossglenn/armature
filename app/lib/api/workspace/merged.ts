@@ -8,6 +8,8 @@ import { changesOf, createOperatorStore, isRecord, type Commit, type OperatorSto
 import { localCommitsSince } from './commits';
 import { parentOf, type BringingIn, type PushedCommit, type PushTable, type WorkspaceRecord, type WorkspaceRecords } from './records';
 import { fromRemote, remoteCommitOf } from './remote';
+import { normalizeSchema, schemaRelation } from '../schemaChange';
+import { SCHEMA_FOR_TRAILER, trailerValue, withTrailer } from '../trailers';
 
 /**
  * The remote's merge of a workspace's parent into it (`main`, until a
@@ -144,8 +146,27 @@ export async function writeMerged(hub: HubConfig, records: WorkspaceRecords, rec
   const changed = await changedDocuments(hub, remote, branch, marker.ifMatch, marker.merged);
   const documents = [...changed, ...(await namedUsers(hub, remote, local, branch, marker.localHead, changed))];
   // Oldest first: what has been committed here since the marker was written.
-  const since = (await localCommitsSince(local, marker.localHead)).reverse();
+  let since = (await localCommitsSince(local, marker.localHead)).reverse();
   let localCommit = marker.localHead;
+  // The remote's merge may have brought its parent's schema (ADR-0095 decision 2), and a record of a class this
+  // branch's schema lacks may come with it: the local branch takes the remote branch's schema at the merge commit
+  // first (decision 5), so its store knows every class it is given, a Hash key's included. Its commit carries the
+  // hub's trailer, so an attempt that stopped after it finds it here; the table maps it too (below), so it is never
+  // counted unpushed or replayed.
+  let localSchema: string | undefined;
+  if (since.length && trailerValue(since[0].message, SCHEMA_FOR_TRAILER) === marker.merged) {
+    localSchema = since[0].id;
+    since = since.slice(1);
+  } else {
+    const theirs = normalizeSchema((await fromRemote(hub, () => remote.schema({ ref: marker.merged }))).data.schema as Record<string, unknown>[]);
+    if (schemaRelation((await local.getSchema()).entries, theirs).kind !== 'same') {
+      ({ commit: localSchema } = await local.replaceSchema(theirs, {
+        author: record.owner,
+        message: withTrailer(`Schema of ${branch} from ${hub.remote} at ${marker.merged}`, `${SCHEMA_FOR_TRAILER}: ${marker.merged}`),
+      }));
+    }
+  }
+  if (localSchema) localCommit = localSchema;
   if (since.length && (await wroteExactly(local, since[0], documents))) {
     localCommit = since[0].id;
   } else {
@@ -165,7 +186,15 @@ export async function writeMerged(hub: HubConfig, records: WorkspaceRecords, rec
       ({ commit: localCommit } = await local.putDocuments(documents, { author: record.owner, message: broughtInMessage(record, marker.merged), create: true }));
     }
   }
-  const entry: PushedCommit = { local: localCommit, remote: marker.merged, parts: 0, broughtIn: true, pushedAt: new Date().toISOString() };
+  const pushedAt = new Date().toISOString();
+  if (localSchema && localSchema !== localCommit) {
+    // The local schema commit holds what the remote's schema commit holds, the records before the merge with the
+    // schema it brought, so it maps to that commit, found in the remote's log; to the merge when the remote has none.
+    const before = await commitAfter(hub, remote, branch, marker.ifMatch);
+    const remoteSchema = before && before.commit !== marker.merged && trailerValue(before.message, SCHEMA_FOR_TRAILER) ? before.commit : marker.merged;
+    table.commits.push({ local: localSchema, remote: remoteSchema, parts: 0, broughtIn: true, pushedAt });
+  }
+  const entry: PushedCommit = { local: localCommit, remote: marker.merged, parts: 0, broughtIn: true, pushedAt };
   table.commits.push(entry);
   delete table.bringingIn;
   await records.putPush(branch, table);
@@ -178,8 +207,8 @@ const isMerge = (commit: { metadata?: Record<string, unknown> }): boolean => {
 };
 
 /** The commit directly after `since` in the remote branch's log, when the log holds `since` within reach. */
-async function commitAfter(hub: HubConfig, remote: ArmatureClient, branch: string, since: string): Promise<{ commit: string; metadata?: Record<string, unknown> } | undefined> {
-  let newer: { commit: string; metadata?: Record<string, unknown> } | undefined;
+async function commitAfter(hub: HubConfig, remote: ArmatureClient, branch: string, since: string): Promise<{ commit: string; message: string; metadata?: Record<string, unknown> } | undefined> {
+  let newer: { commit: string; message: string; metadata?: Record<string, unknown> } | undefined;
   for (let page = 0; page < RECOVERY_PAGES; page++) {
     const log = (await fromRemote(hub, () => remote.branches.log(branch, { start: page * LOG_PAGE, count: LOG_PAGE }))).data.commits;
     for (const commit of log) {
@@ -201,7 +230,14 @@ export async function settleBringIn(hub: HubConfig, records: WorkspaceRecords, r
   const marker: BringingIn | undefined = table?.bringingIn;
   if (!table || !marker) return undefined;
   if (!marker.merged) {
-    const after = await commitAfter(hub, remote, record.branch, marker.ifMatch);
+    let after = await commitAfter(hub, remote, record.branch, marker.ifMatch);
+    // The merge's schema commit comes first when it brought one (ADR-0095 decision 2): the merge is the commit after
+    // it, or, when the remote stopped between the two, the schema commit is where the branch now stands, and the
+    // update settles at it, so the next push's If-Match is the remote's head.
+    if (after && trailerValue(after.message, SCHEMA_FOR_TRAILER)) {
+      const next = await commitAfter(hub, remote, record.branch, after.commit);
+      if (!next || isMerge(next)) after = next ?? { ...after, metadata: { armature: { mergeSource: trailerValue(after.message, SCHEMA_FOR_TRAILER) } } };
+    }
     if (!after || !isMerge(after)) {
       delete table.bringingIn;
       await records.putPush(record.branch, table);

@@ -216,6 +216,10 @@ class WorkspaceStore implements Store {
   apply(target: string, opts: { base: string; source: string; author: string; message: string; metadata?: Record<string, unknown> }): Promise<ApplyResult> {
     return this.inner.apply(target, opts);
   }
+
+  extendSchema(entries: Record<string, unknown>[], opts: { author: string; message: string }): Promise<{ commit?: string }> {
+    return this.inner.extendSchema(entries, opts);
+  }
 }
 
 /** The remote could not be reached, so a commit this hub does not hold cannot be read: the plan's `remote_needed`. */
