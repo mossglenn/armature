@@ -16,6 +16,23 @@ them in full. It is updated whenever a change reaches `main` that a client would
 
 ---
 
+## 2026-12-23 · A merge brings an added schema; `schema_differs`
+
+When an instance is updated, its loader gives the new schema to `main` alone, and a branch made before the
+update could not take in `main` once `main` held a record of an added class: the merge, and its dry run, were
+500 `store_error`. Now the merge brings the source's schema when it only adds to the target's, written on the
+target as a commit of its own just before the merge commit, by whoever merges
+([ADR-0095](../schema/docs/adr/0095-a-merge-brings-an-added-schema.md); [Branches: merge](api.md#post-branchesnamemerge)).
+A schema that differs in any other way, a class changed or removed, is refused **409** `schema_differs` with
+`base`, `source`, `target` and `changed`, the target unchanged. A workspace hub's update brings its local
+branch's schema level too. The schema commit's message ends in a trailer the hub writes, `Armature-Schema-For`, which a
+client's message may not carry (400 `reserved_trailer`). No new request, field or capability; the revision is the one of this date.
+
+**What a client does.** Nothing for the merge that now succeeds; a client that lists a branch's commits may
+meet a schema commit just before a merge commit, whose change list is empty. A client that shows a merge's
+refusal tells a person, on `schema_differs`, that the branch cannot take in its parent and has to be merged
+into it first or started again from it; it is not a conflict to resolve field by field.
+
 ## 2026-12-23 · Discovery names the release a hub runs
 
 `GET /discover` gains `release`, beside `versions`: the product the hub is part of and that product's
