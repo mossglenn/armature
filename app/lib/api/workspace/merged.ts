@@ -6,7 +6,7 @@ import { referencedIds } from '../export/exporter';
 import { canonical } from '../fragments';
 import { changesOf, createOperatorStore, isRecord, type Commit, type OperatorStore, type TerminusDocument } from '../store';
 import { localCommitsSince } from './commits';
-import { parentOf, type BringingIn, type PushedCommit, type PushTable, type WorkspaceRecord, type WorkspaceRecords } from './records';
+import { emptyPushTable, parentOf, type BringingIn, type PushedCommit, type PushTable, type WorkspaceRecord, type WorkspaceRecords } from './records';
 import { fromRemote, remoteCommitOf } from './remote';
 import { normalizeSchema, schemaRelation } from '../schemaChange';
 import { SCHEMA_FOR_TRAILER, trailerValue, withTrailer } from '../trailers';
@@ -51,6 +51,14 @@ import { SCHEMA_FOR_TRAILER, trailerValue, withTrailer } from '../trailers';
  *   how (ADR-0065 decision 3): 409 `unpushed_commits` naming the documents,
  *   the marker kept. That workspace is as stuck as it was before the marker
  *   existed, and waits for the review's D6.
+ * - With no marker, one case is still settled: the remote branch moved past
+ *   the last commit pushed by exactly one commit, a merge's schema commit
+ *   (`Armature-Schema-For`; ADR-0095 decision 2). The merge wrote it and then
+ *   failed to land, and the remote's refusal took the marker away (GitHub
+ *   issue #398). Only this hub writes that trailer, and only this installation
+ *   writes a linked workspace's branch (ADR-0072 decision 3), so the commit is
+ *   this workspace's own update stopped halfway: the marker it would have left
+ *   is made again, and the update settles at the schema commit.
  *
  * Everything here runs holding the workspace's write queue.
  */
@@ -221,14 +229,35 @@ async function commitAfter(hub: HubConfig, remote: ArmatureClient, branch: strin
 }
 
 /**
- * Settles a bring-in that did not finish, when the table holds its marker:
- * what was written, or undefined when there was no marker or the merge never
- * landed. A remote that cannot be reached leaves the marker for the next time.
+ * The marker a merge that stopped after its schema commit would have left, when the remote's refusal took it away
+ * (the header's last case; GitHub issue #398): the remote branch's head is the one commit past the last pushed, and it
+ * carries the schema trailer. Undefined otherwise, and while a push is in flight, which push settles first.
+ */
+async function schemaCommitAlone(hub: HubConfig, remote: ArmatureClient, record: WorkspaceRecord, table: PushTable): Promise<BringingIn | undefined> {
+  if (table.inFlight) return undefined;
+  const last = table.commits.at(-1);
+  const lastRemote = last?.remote ?? record.base;
+  const head = remoteCommitOf(hub, (await fromRemote(hub, () => remote.branches.head(record.branch))).data.head.commit, `the head of ${record.branch}`);
+  if (head === lastRemote) return undefined;
+  const after = await commitAfter(hub, remote, record.branch, lastRemote);
+  if (after?.commit !== head || !trailerValue(after.message, SCHEMA_FOR_TRAILER)) return undefined;
+  return { ifMatch: lastRemote, localHead: last?.local ?? record.local, merged: head, sentAt: new Date().toISOString() };
+}
+
+/**
+ * Settles a bring-in that did not finish: from the table's marker, or with none, from a merge's schema commit left
+ * alone on the remote branch (the header says both). What was written, or undefined when there was nothing to settle
+ * or the merge never landed. A remote that cannot be reached leaves the marker for the next time.
  */
 export async function settleBringIn(hub: HubConfig, records: WorkspaceRecords, record: WorkspaceRecord, remote: ArmatureClient): Promise<Merged | undefined> {
-  const table = await records.getPush(record.branch);
-  const marker: BringingIn | undefined = table?.bringingIn;
-  if (!table || !marker) return undefined;
+  const table = (await records.getPush(record.branch)) ?? emptyPushTable();
+  let marker: BringingIn | undefined = table.bringingIn;
+  if (!marker) {
+    marker = await schemaCommitAlone(hub, remote, record, table);
+    if (!marker) return undefined;
+    table.bringingIn = marker;
+    await records.putPush(record.branch, table);
+  }
   if (!marker.merged) {
     let after = await commitAfter(hub, remote, record.branch, marker.ifMatch);
     // The merge's schema commit comes first when it brought one (ADR-0095 decision 2): the merge is the commit after
