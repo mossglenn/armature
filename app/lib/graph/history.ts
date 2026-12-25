@@ -1,8 +1,8 @@
 /**
  * A branch's history as people read it: the commits of `GET /branches/:name/log`,
  * each with who made it, for whom, and what it said. The page is
- * app/history/page.tsx; this module is pure (no React, no DOM), so it is tested
- * on its own.
+ * app/app/(design)/history/page.tsx; this module is pure (no React, no DOM), so
+ * it is tested on its own.
  *
  * A commit's message is the writer's own text with the hub's trailers after it
  * (app/lib/api/trailers.ts): `Armature-On-Behalf-Of` names the person an agent
