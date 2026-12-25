@@ -87,7 +87,7 @@ app/                          The viewer (Next.js); no route files, it hosts no 
   layout.tsx, globals.css     The shell of every page, the start page included, and styles (Tailwind CSS; the Design Graph's node, edge, lens and figure-mode rules; the dark variant stops at a .light element)
 e2e/                          The browser smoke tests (Playwright): graph.spec.ts, start.spec.ts; playwright.config.ts starts the bundled hub and the built viewer
 lib/
-  graph/                      The Design Graph's pure modules: stages (the visual language as data), glyphs, derive, layout, relations, state, lenses (each intelligence read as marks and a legend), focus, walk, with their tests on a fixture and on the seed
+  graph/                      The Design Graph's pure modules: stages (the visual language as data), glyphs, derive, layout, ports, headers, grid, relations, focus, walk, lenses (each intelligence read as marks and a legend), state, history (the History page's commits) and fixture (the tests' small graph), with their tests on a fixture and on the seed; `docs/graph-view-plan.md` §9.2 says what each does
   viewer.ts                   The viewer's hub: hubUrl() from ARMATURE_HUB_URL and viewerHub(), a read-only @armature/client; viewerToken.ts its credential under oidc
   hub.ts                      The API served by Node's HTTP server (@hono/node-server): startHub({ port }) for server.ts and the test
   hub.test.ts                 The standalone host over a real socket: the same answers as app.request(), headers included
