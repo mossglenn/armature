@@ -49,6 +49,15 @@ platform check BG; written the same day, before it was built. No schema change. 
 >    any other difference, 409 `schema_differs` naming it if the store refuses. Not done: listing the
 >    added classes in the merge's answer, which would be a new field, and which a merge into `main`
 >    can no longer meet, since only the loader writes a schema and it writes `main`.
+>
+> **Later change (2026-12-24):** item 5 is settled for a workspace (GitHub issue #398). The remote's
+> refusal of the merge takes away the workspace hub's marker, so the next update or push now looks for
+> the state itself: a remote branch one commit past the last pushed, that commit carrying
+> `Armature-Schema-For`. Only the hub writes the trailer and only the linked installation writes a
+> workspace's branch (ADR-0072 decision 3), so the commit is that workspace's own update stopped
+> halfway, and it settles at the schema commit as item 2 says (`workspace/merged.ts`,
+> `schemaMerge.test.ts`). A push asks the remote's head for it every time, one read more. On any
+> other branch the commit stays harmless, as item 5 said.
 
 Annotates ADR-0025 decision 5 (the merge route's work) and ADR-0089 step 11 (where in a merge the
 schema is brought). Sits beside ADR-0084, which keeps the breaking update: only `main` is migrated and
