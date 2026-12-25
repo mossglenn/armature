@@ -42,6 +42,9 @@ const NEED = `LearningNeed/schema-old-${stamp}`;
 /** Two more workspaces made before the update, for an update that did not finish (ADR-0095 decision 5). */
 const LOST = `${handleOf(USER)}_schema-lost-${stamp}`;
 const BETWEEN = `${handleOf(USER)}_schema-between-${stamp}`;
+/** Two more, whose remote branch the merge left at its schema commit with no marker here (GitHub issue #398): one updated, one pushed. */
+const ALONE = `${handleOf(USER)}_schema-alone-${stamp}`;
+const ALONE_PUSH = `${handleOf(USER)}_schema-alone-push-${stamp}`;
 
 let remote: RunningHub;
 let hub: Hono;
@@ -112,7 +115,7 @@ beforeAll(async () => {
   expect(offline, JSON.stringify(offline.body)).toMatchObject({ status: 200 });
   const firstPush = await json(await on(workspace, 'POST', `/workspace/${WS}/push`));
   expect(firstPush, JSON.stringify(firstPush.body)).toMatchObject({ status: 200 });
-  for (const branch of [LOST, BETWEEN]) expect((await on(workspace, 'POST', '/workspace', { name: branch.slice(handleOf(USER).length + 1) })).status).toBe(201);
+  for (const branch of [LOST, BETWEEN, ALONE, ALONE_PUSH]) expect((await on(workspace, 'POST', '/workspace', { name: branch.slice(handleOf(USER).length + 1) })).status).toBe(201);
 
   // The update: the full schema on main alone, as the loader writes it, then a note on main.
   await main.replaceSchema(seedSchema, { author: DESIGNER, message: 'The update: DesignNote added' });
@@ -212,6 +215,46 @@ describe('a merge brings the schema its source only adds to (ADR-0095)', () => {
     expect(remotes.at(-1)).toBe(await headOf(BETWEEN));
     expect((await local(BETWEEN).getDocument(notes[0]['@id'])).document['@type']).toBe('DesignNote');
     expect((await json(await on(workspace, 'GET', `/workspace/${BETWEEN}/status`))).body).toMatchObject({ unpushed: 0, remote: { moved: false } });
+  });
+
+  /** What a merge whose landing failed after its schema commit leaves: that commit alone on the remote branch, and the remote's refusal, which took the marker away. */
+  const leaveSchemaAlone = async (branch: string): Promise<string> => {
+    const mainHead = await headOf('main');
+    const { commit } = await scratch(branch).extendSchema(seedSchema, {
+      author: DESIGNER,
+      message: withTrailer(`Bring main's schema at ${mainHead} into ${branch} for the merge`, `${SCHEMA_FOR_TRAILER}: ${mainHead}`),
+    });
+    expect(commit).toBeTruthy();
+    expect((await records.getPush(branch))?.bringingIn).toBeUndefined();
+    return commit!;
+  };
+
+  it("settles at a merge's lone schema commit with no marker left, then updates (GitHub issue #398)", async () => {
+    const schemaCommit = await leaveSchemaAlone(ALONE);
+    const update = await json(await on(workspace, 'POST', `/workspace/${ALONE}/bring-in`));
+    expect(update, JSON.stringify(update.body)).toMatchObject({ status: 200 });
+    const table = (await records.getPush(ALONE))!;
+    expect(table.bringingIn).toBeUndefined();
+    expect(table.commits[0]).toMatchObject({ remote: schemaCommit, broughtIn: true });
+    expect(table.commits.at(-1)!.remote).toBe(await headOf(ALONE));
+    expect(hasClass((await local(ALONE).getSchema()).entries, 'DesignNote')).toBe(true);
+    expect((await local(ALONE).getDocument(notes[0]['@id'])).document['@type']).toBe('DesignNote');
+    expect((await json(await on(workspace, 'GET', `/workspace/${ALONE}/status`))).body).toMatchObject({ unpushed: 0, remote: { moved: false } });
+  });
+
+  it("settles at a merge's lone schema commit with no marker left before a push, which then lands (GitHub issue #398)", async () => {
+    const schemaCommit = await leaveSchemaAlone(ALONE_PUSH);
+    const need = `LearningNeed/alone-push-${stamp}`;
+    expect((await on(workspace, 'PUT', `/documents/${need}?branch=${ALONE_PUSH}`, { message: 'Offline work', document: { label: 'Offline', rationale: 'r' } })).status).toBe(200);
+    const pushed = await json(await on(workspace, 'POST', `/workspace/${ALONE_PUSH}/push`));
+    expect(pushed, JSON.stringify(pushed.body)).toMatchObject({ status: 200 });
+    expect(pushed.body.pushed).toHaveLength(1); // the work alone: the local schema commit is mapped, never replayed
+    const table = (await records.getPush(ALONE_PUSH))!;
+    expect(table.commits[0]).toMatchObject({ remote: schemaCommit, broughtIn: true });
+    expect(table.commits.at(-1)!.remote).toBe(await headOf(ALONE_PUSH));
+    expect((await scratch(ALONE_PUSH).getDocument(need)).document.label).toBe('Offline');
+    expect(hasClass((await local(ALONE_PUSH).getSchema()).entries, 'DesignNote')).toBe(true);
+    expect((await json(await on(workspace, 'GET', `/workspace/${ALONE_PUSH}/status`))).body).toMatchObject({ unpushed: 0, remote: { moved: false } });
   });
 
   it('refuses the schema trailer from a client: the hub alone writes it', async () => {

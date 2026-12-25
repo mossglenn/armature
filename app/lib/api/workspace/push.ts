@@ -249,10 +249,9 @@ export async function pushWorkspace(hub: HubConfig, records: WorkspaceRecords, r
     await mirrorMain(hub, remoteClient(hub, record.ownerExternalId), { id: record.owner, externalId: record.ownerExternalId });
     const local = storeOf(hub, { branch });
     // A bring-in that did not finish is settled first, in the branch's queue since it may commit here
-    // (./merged.ts): the remote is then at the merge commit, which the replay below is conditioned on.
-    if ((await records.getPush(branch))?.bringingIn) {
-      await local.exclusive(() => settleBringIn(hub, records, record, remoteClient(hub, record.ownerExternalId)));
-    }
+    // (./merged.ts): the remote is then at the merge commit, which the replay below is conditioned on. Asked every
+    // time, marker or not, since a merge that stopped after its schema commit leaves none (GitHub issue #398).
+    await local.exclusive(() => settleBringIn(hub, records, record, remoteClient(hub, record.ownerExternalId)));
     const table = (await records.getPush(branch)) ?? emptyPushTable();
     const mapping = mappingOf(record, table);
     let lastRemote = table.commits.at(-1)?.remote ?? record.base;
