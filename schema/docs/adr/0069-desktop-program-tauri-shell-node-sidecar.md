@@ -158,6 +158,21 @@ under the first paragraph above.
 > app, its installers and the updater's files are named Armature Desktop, where the bundle is
 > "Armature" today; and one number of the app's version matches Armature's and says that the two work
 > together, the second number until 1.0.0 and the first from then on.
+>
+> **Note (2026-12-26): the bundle is named Armature Desktop** (GitHub issue #356, built for 0.3.0).
+> `productName` is "Armature Desktop"; the identifier `com.mossglenn.armature`, and with it the data
+> folder, the keychain items and the single-instance socket, stays, so the 2026-11-19 note's
+> "unchanged" holds for those and no longer for the bundle's name. What the name reaches: the macOS
+> update unpacks into the bundle already installed, which keeps `Armature.app` there; the Windows
+> installer keys its folder, uninstall entry and shortcuts by the name, so an update installs beside
+> 0.2.2, and the old copy is removed by hand, with its "Delete the application data" box unticked
+> since that data is the identifier's (Amos's choice over an installer hook, while nobody outside the
+> project uses the app; `docs/install-desktop.md`); the `.deb` becomes `armature-desktop`, which
+> conflicts with and replaces `armature`; the login entry, named by the plugin after the product,
+> moves to the new name, the shell removing the one under "Armature" (`login.rs`, `FORMER_NAME`);
+> and the release's files are named `Armature-Desktop_…`, since GitHub would turn the bundler's
+> space into a dot that `latest.json`'s addresses do not follow. The update from 0.2.2 is rehearsed
+> under ADR-0094's Verification.
 
 ## Context
 
