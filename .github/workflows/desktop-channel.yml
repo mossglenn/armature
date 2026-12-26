@@ -36,7 +36,6 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
           PRERELEASE: ${{ github.event.release.prerelease }}
           REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           case "$TAG" in
@@ -48,8 +47,11 @@ jobs:
           esac
           gh release download "$TAG" --repo "$REPO" --pattern latest.json --dir feed
           echo "The channel $channel will offer:"; cat feed/latest.json
+          # The channel's tag is made on main's head (no --target): GitHub asks for `workflows: write`
+          # beside `contents: write` to tag a commit whose workflow files differ from main's, which a
+          # rehearsal's commit is (desktop-release.yml, the draft step's note; 2026-12-26).
           if ! gh release view "$channel" --repo "$REPO" >/dev/null 2>&1; then
-            gh release create "$channel" --repo "$REPO" --prerelease --target "$SHA" \
+            gh release create "$channel" --repo "$REPO" --prerelease \
               --title "Desktop update channel ($channel)" \
               --notes "The desktop program's update feed: latest.json here names the published release an installed program updates to (.github/workflows/desktop-channel.yml). Not a release to install; those are the desktop-v* releases."
           fi

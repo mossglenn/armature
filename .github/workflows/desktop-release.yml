@@ -274,6 +274,10 @@ jobs:
           cat latest.json
 
       # One draft per tag: a run repeated for the same tag adds to the draft rather than making a second.
+      # No --target: the tag was pushed before this ran, and GitHub asks for `workflows: write` beside
+      # `contents: write` when a release names a commit whose workflow files differ from main's (403,
+      # "Resource not accessible by integration"; desktop-rehearsal-8 to -10, 2026-12-26), which a
+      # branch's rehearsal always is.
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -284,6 +288,6 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" --clobber bundles/* latest.json
           else
-            gh release create "$TAG" --draft $prerelease --latest=false --title "$TITLE" --notes-file notes.md --target "$GITHUB_SHA" bundles/* latest.json
+            gh release create "$TAG" --draft $prerelease --latest=false --title "$TITLE" --notes-file notes.md bundles/* latest.json
           fi
           gh release view "$TAG"
