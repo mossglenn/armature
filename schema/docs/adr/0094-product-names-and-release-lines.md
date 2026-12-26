@@ -315,6 +315,20 @@ None is run yet:
 > GitHub issue #355). One step is left to the first published release: the archive fetched from its
 > public download address, which a draft does not have. Desktop's check is still owed.
 
+> **Note (2026-12-26): Desktop's check is run on macOS and Linux; Windows is owed.** A rehearsal 0.2.2
+> updated to a rehearsal 0.3.0 named Armature Desktop through the rehearsal channel (GitHub issue
+> #356). On macOS the update installed in place: the bundle stays at `Armature.app`, with the new name
+> inside and the identifier kept, so the data, the keychain items and the workspace's records were
+> untouched; the login entry under the former name was removed and one under the new name made. On
+> Linux, in an amd64 Ubuntu 22.04 container, the new `.deb` (package `armature-desktop`, with
+> `Conflicts` and `Replaces` on `armature`) removed the old package in one `apt install`. The AppImage's
+> update, which writes over the file where it is, was not rehearsed. Windows waits for the Windows PC:
+> the installer keys its folder, its uninstall entry and its shortcuts by the name, so the update
+> installs a second copy, and the notes ask people to remove the old one with **Delete the application
+> data** unticked (`docs/install-desktop.md`, "Updating from 0.2.2 or earlier"). The rehearsal also
+> found that creating a release at a commit whose workflows differ from `main`'s needs a permission the
+> workflows' token lacks; the drafts and the update channel are now created without a target.
+
 ## Consequences
 
 - An operator can install and update Armature by version, without a checkout of `main`.
