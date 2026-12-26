@@ -35,6 +35,11 @@
 # repository's "latest release", so a hub or client release never becomes the program's feed, and a
 # draft stays invisible to every installed program until then (the review's R3).
 #
+# GitHub's "Latest" label is Armature's, never the program's (ADR-0094 decision 3): the draft is
+# created with --latest=false, desktop/README.md § Releasing publishes it with
+# `gh release edit <tag> --draft=false --latest=false`, and desktop-channel.yml hands the label back
+# to Armature's newest release if a published program release took it anyway.
+#
 # On a tag `desktop-rehearsal-<n>` (on a branch, before it merges: a tag runs the workflow file at its
 # own commit, which running a workflow by hand cannot do until the file is on main), the same into a
 # prerelease draft of that name, signed with the scratch key and pointing at the rehearsal channel;
@@ -271,6 +276,6 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" --clobber bundles/* latest.json
           else
-            gh release create "$TAG" --draft $prerelease --title "$TITLE" --notes-file notes.md --target "$GITHUB_SHA" bundles/* latest.json
+            gh release create "$TAG" --draft $prerelease --latest=false --title "$TITLE" --notes-file notes.md --target "$GITHUB_SHA" bundles/* latest.json
           fi
           gh release view "$TAG"
