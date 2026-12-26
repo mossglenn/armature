@@ -29,6 +29,9 @@ tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 url = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-autostart = "2"
+# The plugin's own library, at the version it uses: to remove the entry made under the app's former
+# name (login.rs, FORMER_NAME), which the plugin, bound to the current name, cannot reach.
+auto-launch = "0.6"
 tauri-plugin-dialog = "2"
 
 [dev-dependencies]

@@ -78,10 +78,42 @@ pub fn change(enabled: Option<bool>, wanted: bool) -> Option<(Change, bool)> {
     }
 }
 
+/// The name the app's entry had before 0.3.0, when the product was called "Armature" (ADR-0094
+/// decision 6). tauri-plugin-autostart names the entry after the product (the Launch Agent's
+/// `<name>.plist`, the Run key's value, the autostart file's `<name>.desktop`), so the rename would
+/// leave the old entry beside the new one and the app would start twice at login. The entry moves to
+/// the new name rather than keeping the old: the NSIS uninstaller removes the Run key's value under
+/// the product's current name only, so an entry kept as "Armature" would outlive an uninstall.
+pub const FORMER_NAME: &str = "Armature";
+
+/// Removes the entry made under the former name, when it is there, whatever the setting: the entry
+/// under the current name is the one `follow` keeps. Its path is not read on removal, only its name,
+/// so the current executable's serves. Never run when the product carries the former name again,
+/// since the entry it would remove is then the current one (and a test holds the two apart).
+fn remove_former(app: &AppHandle) {
+    if app.package_info().name == FORMER_NAME {
+        return;
+    }
+    let Ok(path) = std::env::current_exe() else { return };
+    let mut builder = auto_launch::AutoLaunchBuilder::new();
+    builder.set_app_name(FORMER_NAME).set_app_path(&path.to_string_lossy());
+    #[cfg(target_os = "macos")]
+    builder.set_macos_launch_mode(auto_launch::MacOSLaunchMode::LaunchAgent);
+    let Ok(former) = builder.build() else { return };
+    if former.is_enabled().ok() != Some(true) {
+        return;
+    }
+    match former.disable() {
+        Ok(()) => core::say(app, "info", "The login entry under the app's former name was removed"),
+        Err(err) => core::say(app, "warn", &format!("The login entry under the app's former name could not be removed ({err})")),
+    }
+}
+
 /// Brings the system's entry into line with the settings, saying so when it changes, and puts what
 /// the entry then is into the shell's state for the settings page.
 pub fn follow(app: &AppHandle, settings: &Value) {
     let Some(wanted) = wanted(settings) else { return };
+    remove_former(app);
     let launcher = app.autolaunch();
     let mut error = None;
     if let Some((change, news)) = change(launcher.is_enabled().ok(), wanted) {
@@ -148,7 +180,7 @@ mod tests {
     #[test]
     fn a_restart_keeps_every_argument_but_the_login_start_s() {
         let args = |list: &[&str]| list.iter().map(OsString::from).collect::<Vec<_>>();
-        assert_eq!(restart_arguments(args(&["/Applications/Armature.app/Contents/MacOS/armature", "--hidden"])), args(&["/Applications/Armature.app/Contents/MacOS/armature"]));
+        assert_eq!(restart_arguments(args(&["/Applications/Armature Desktop.app/Contents/MacOS/armature-desktop", "--hidden"])), args(&["/Applications/Armature Desktop.app/Contents/MacOS/armature-desktop"]));
         assert_eq!(restart_arguments(args(&["armature", "--other", "--hidden", "x"])), args(&["armature", "--other", "x"]));
         assert_eq!(restart_arguments(args(&["armature"])), args(&["armature"]));
     }
@@ -156,9 +188,19 @@ mod tests {
     #[test]
     fn a_start_at_login_is_told_by_its_argument_not_the_path() {
         let args = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        assert!(launched_hidden(args(&["/Applications/Armature.app/Contents/MacOS/armature-desktop", "--hidden"])));
-        assert!(!launched_hidden(args(&["C:\\Program Files\\Armature\\armature-desktop.exe"])));
+        assert!(launched_hidden(args(&["/Applications/Armature Desktop.app/Contents/MacOS/armature-desktop", "--hidden"])));
+        assert!(!launched_hidden(args(&["C:\\Users\\a\\AppData\\Local\\Armature Desktop\\armature-desktop.exe"])));
         assert!(!launched_hidden(args(&["/opt/--hidden/armature"])));
         assert!(!launched_hidden(args(&["armature", "armature://connect?remote=https://api.example.edu"])));
+    }
+
+    #[test]
+    fn the_former_name_is_not_the_product_s_name() {
+        // remove_former removes the entry under FORMER_NAME at every start; were the product named so
+        // again, that would be the live entry. Read from the configuration the build uses.
+        let config: Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let product = config["productName"].as_str().expect("tauri.conf.json names the product");
+        assert_ne!(product, FORMER_NAME);
+        assert_eq!(product, "Armature Desktop");
     }
 }

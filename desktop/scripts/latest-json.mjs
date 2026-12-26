@@ -27,7 +27,15 @@ const TARGETS = {
   'linux-x86_64': /\.AppImage$/,
 };
 
+// GitHub keeps an asset's name only when it is letters, digits, dots, hyphens and underscores (a space
+// becomes a dot, other characters are changed or dropped), so a name outside that set would be
+// published under another and its address here would answer 404 to every installed program.
 const files = readdirSync(folder);
+const altered = files.filter((name) => !/^[A-Za-z0-9._-]+$/.test(name));
+if (altered.length) {
+  console.error(`GitHub would publish ${altered.join(', ')} under another name than latest.json gives; rename them first`);
+  process.exit(1);
+}
 const platforms = {};
 const missing = [];
 for (const [target, pattern] of Object.entries(TARGETS)) {

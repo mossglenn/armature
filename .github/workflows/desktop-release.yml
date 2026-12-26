@@ -178,9 +178,13 @@ jobs:
 
       # What the release carries, under the names tauri-bundler gives them, plus the updater's artifact
       # for the target: on macOS the .app as a gzipped tar, as createUpdaterArtifacts would make it (the
-      # updater unpacks it skipping the first path component, so the archive holds Armature.app at its
-      # root; COPYFILE_DISABLE keeps macOS tar from adding AppleDouble files); on Windows the NSIS
-      # installer itself; on Linux the AppImage itself. The signatures are the publish job's.
+      # updater unpacks it skipping the first path component, into the .app already installed, so an
+      # update keeps the bundle's place and name; COPYFILE_DISABLE keeps macOS tar from adding
+      # AppleDouble files); on Windows the NSIS installer itself; on Linux the AppImage itself. The
+      # signatures are the publish job's. The bundler names each file after the product, "Armature
+      # Desktop", and GitHub turns a space in an asset's name into a dot, which latest.json's addresses
+      # would not follow, so every space becomes a hyphen here (latest-json.mjs refuses a name it would
+      # not survive).
       - name: Collect the bundles
         shell: bash
         working-directory: desktop
@@ -196,11 +200,15 @@ jobs:
             aarch64-apple-darwin|x86_64-apple-darwin)
               arch=aarch64; [ "$TARGET" = x86_64-apple-darwin ] && arch=x64
               cp "$bundle"/dmg/*.dmg out/
-              tar -czf "out/Armature_${VERSION}_${arch}.app.tar.gz" -C "$bundle/macos" Armature.app
+              tar -czf "out/Armature Desktop_${VERSION}_${arch}.app.tar.gz" -C "$bundle/macos" "Armature Desktop.app"
               ;;
             x86_64-pc-windows-msvc) cp "$bundle"/nsis/*-setup.exe out/ ;;
             x86_64-unknown-linux-gnu) cp "$bundle"/appimage/*.AppImage "$bundle"/deb/*.deb out/ ;;
           esac
+          for f in out/*; do
+            name=$(basename "$f")
+            [ "$name" = "${name// /-}" ] || mv "$f" "out/${name// /-}"
+          done
           ls -l out
       - uses: actions/upload-artifact@v4
         with:
