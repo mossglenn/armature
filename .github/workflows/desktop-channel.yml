@@ -11,7 +11,8 @@
 # so GitHub never shows one as the repository's latest, and they hold latest.json alone: the
 # manifest's addresses point at the versioned release's assets.
 #
-# This job runs no dependency code, only gh; `contents: write` is what uploading an asset needs.
+# This job runs no dependency code, only gh; `contents: write` is what uploading an asset and moving
+# the "Latest" label need.
 
 name: Desktop update channel
 
@@ -54,3 +55,30 @@ jobs:
           fi
           gh release upload "$channel" feed/latest.json --clobber --repo "$REPO"
           gh release view "$channel" --repo "$REPO"
+
+      # GitHub's "Latest" label is Armature's (ADR-0094 decision 3). The program's draft is made with
+      # --latest=false and desktop/README.md § Releasing publishes it the same way, but publishing on
+      # the web page can tick "Set as the latest release" again, so a published program release that
+      # took the label gives it back to Armature's most recently published release. Nothing installed
+      # reads the label (the updater reads the channel), so this keeps the releases page right and
+      # nothing else; an edit sends no `published` event, so it cannot start this workflow again.
+      - name: Keep the "Latest" label on Armature's release
+        if: startsWith(github.event.release.tag_name, 'desktop-v') && !github.event.release.prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          list() { gh release list --repo "$REPO" --exclude-drafts --exclude-pre-releases --limit 200 "$@"; }
+          latest=$(list --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')
+          case "$latest" in
+            desktop-*) ;;
+            *) echo "The label is on ${latest:-no release}, not the program's; nothing to do"; exit 0 ;;
+          esac
+          armature=$(list --json tagName,publishedAt --jq '[.[] | select(.tagName | test("^v[0-9]"))] | sort_by(.publishedAt) | last | .tagName // empty')
+          if [ -z "$armature" ]; then
+            echo "::warning::$latest holds the label and there is no Armature release to give it to"
+            exit 0
+          fi
+          gh release edit "$armature" --repo "$REPO" --latest
+          echo "The label moved from $latest back to $armature"

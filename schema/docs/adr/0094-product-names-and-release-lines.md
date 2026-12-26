@@ -39,6 +39,13 @@ Verification were not run before acceptance. Each is owed before the release tha
 >
 > **Note (2026-12-23, the third):** the test that holds `REMOTE_REVISION` within a compatibility number is built
 > (decision 3's note of this day; GitHub issue #359).
+>
+> **Note (2026-12-26):** Desktop's releases are published without the "Latest" label (decision 3;
+> GitHub issue #357): `desktop-release.yml` makes the draft with `--latest=false`, `desktop/README.md`
+> § Releasing publishes it by `gh release edit <tag> --draft=false --latest=false`, and
+> `desktop-channel.yml` gives the label back to Armature's most recently published release if a
+> published Desktop release took it. Whether the label stays off is seen at Desktop 0.3.0's
+> publication, the first since Armature 0.3.0.
 
 It, each with a dated note on the record named:
 
