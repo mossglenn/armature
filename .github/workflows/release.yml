@@ -230,6 +230,10 @@ jobs:
             done
             docker buildx imagetools inspect "$name:$first"
           done
+      # No --target: the tag was pushed before this ran, and GitHub asks for `workflows: write` beside
+      # `contents: write` when a release names a commit whose workflow files differ from main's (403,
+      # "Resource not accessible by integration"; seen on Desktop's rehearsals, 2026-12-26), which a
+      # branch's rehearsal would be.
       - name: Draft the release
         run: |
           prerelease=""; [ "$KIND" = rehearsal ] && prerelease=--prerelease
@@ -238,6 +242,6 @@ jobs:
             gh release edit "$TAG" --notes-file artifacts/notes/notes.md
             gh release upload "$TAG" "$archive" --clobber
           else
-            gh release create "$TAG" --draft $prerelease --title "$TITLE" --notes-file artifacts/notes/notes.md --target "$GITHUB_SHA" "$archive"
+            gh release create "$TAG" --draft $prerelease --title "$TITLE" --notes-file artifacts/notes/notes.md "$archive"
           fi
           gh release view "$TAG"
