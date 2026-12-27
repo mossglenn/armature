@@ -253,6 +253,18 @@ docker/                       Docker Compose for the store; --profile hub adds t
 .claude/                      Context for AI-assisted development sessions: CLAUDE.md, PROJECT_CONTEXT.md, SESSION.md
 ```
 
+## Armature's names online
+
+Registered for the project by Amos Glenn, 2026-12-26:
+
+| Where | Name | In use? |
+|---|---|---|
+| Web | `armatureproject.org` | Not yet: nothing is served there |
+| GitHub organization | `armatureproject` | Not yet: the repositories are under `mossglenn` |
+| npm organization | `armatureproject`, which holds the scope `@armatureproject` | Not yet: no package is published |
+
+The product is still called Armature; `armatureproject` is only where to find it. The `@armature` scope on npm was not available, so the packages, named `@armature/…` in this repository, cannot be published under those names (GitHub issue [#404](https://github.com/mossglenn/armature/issues/404)).
+
 ## Architecture decisions
 
 Every significant decision is recorded as an [Architecture Decision Record](schema/docs/adr/README.md) (ADR): the context, the decision, its consequences, and usually the alternatives rejected. Superseded decisions are kept and marked, not deleted. This is Armature practicing what it preaches: design rationale preserved as structured, inspectable artifacts.
