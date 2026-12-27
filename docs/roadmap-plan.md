@@ -110,6 +110,7 @@ The roadmap rides on habits the practice already has, so it needs no new meeting
 The roadmap shows where releases are slow; these are the known ways to make them fast, each an issue of its own if chosen, not part of this plan:
 
 - **The first publish of the packages:** an npm scope for `@armature` (who owns the name is not checked), a publishing workflow on a tag, as the desktop program has. Every client that installs the packages from the registry instead of from a path benefits.
+  > **Note (2026-12-26):** the `@armature` scope was not available. Amos registered the npm organization `armatureproject`, so the scope to publish under is `@armatureproject` (GitHub issue #404; `README.md`, "Armature's names online"). The packages keep their `@armature/…` names until they are renamed, which comes before the first publish.
 - **Pushing the images:** CI already builds the hub and viewer images; pushing them to GHCR on a tag makes an instance installable from a version.
 - **Release automation:** Changesets suits the npm workspace (its packages depend on one another); Release Please suits a repo of conventional commits. Both open the release's pull request with its changelog. Worth adding only when cutting a release becomes the slow step.
 - **Versions say what changed:** all products are 0.y.z, which Semantic Versioning reserves for initial development; a minor version may break, and `docs/client-changes.md` is already the record a client reads.

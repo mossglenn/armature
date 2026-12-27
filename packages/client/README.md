@@ -70,7 +70,7 @@ const hub = createClient({ baseUrl: 'http://hub.test', user: '…', fetch: (inpu
 const hub = createClient({ baseUrl: process.env.ARMATURE_HUB_URL!, user: '…', timeout: 10_000, signal: request.signal });
 ```
 
-**Installing it in another repository.** Neither package is published to a registry; another repository installs both by git reference, the types first, since the client takes them as a peer dependency (it uses the copy you install rather than fetching its own). With pnpm:
+**Installing it in another repository.** Neither package is published to a registry (the project's npm scope is `@armatureproject`, registered 2026-12-26 and still empty); another repository installs both by git reference, the types first, since the client takes them as a peer dependency (it uses the copy you install rather than fetching its own). With pnpm:
 
 ```sh
 pnpm add github:mossglenn/armature#path:packages/types github:mossglenn/armature#path:packages/client
