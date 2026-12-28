@@ -42,6 +42,7 @@ jobs:
             desktop-v*)
               if [ "$PRERELEASE" != "false" ]; then echo "$TAG is a prerelease; the channel stays where it is"; exit 0; fi
               channel=desktop-channel ;;
+            desktop-rehearsal-channel) echo "$TAG is the rehearsal channel itself"; exit 0 ;;
             desktop-rehearsal-*) channel=desktop-rehearsal-channel ;;
             *) echo "$TAG is not the program's"; exit 0 ;;
           esac
