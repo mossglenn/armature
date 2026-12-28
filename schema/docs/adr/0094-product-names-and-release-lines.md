@@ -329,6 +329,26 @@ None is run yet:
 > found that creating a release at a commit whose workflows differ from `main`'s needs a permission the
 > workflows' token lacks; the drafts and the update channel are now created without a target.
 
+> **Note (2026-12-27): Desktop's check is run on Windows.** On the Windows PC (Windows 11, NSIS, per
+> user), the rehearsal 0.2.2 with start at login on was offered the rehearsal 0.3.0 at its start and
+> installed it in `%LOCALAPPDATA%\Armature Desktop`, beside `%LOCALAPPDATA%\Armature`, each with its
+> uninstall entry, and the updater started the new copy. The data in
+> `%LOCALAPPDATA%\com.mossglenn.armature` was untouched (its settings, tool list and workspace files
+> hashed alike before and after), the person still signed in with the workspace there, and the login
+> entry moved: the Run value `Armature` removed, `Armature Desktop` set. What was not expected: the
+> update made **no shortcut**. Tauri's installer template (tauri-cli 2.12.4) creates shortcuts only
+> outside update mode; in an update it points an existing shortcut named after the product at the new
+> executable, and there is none under the new name, so the Start menu's and the desktop's
+> `Armature.lnk` went on opening 0.2.2. Removing the old copy in Settings → Apps, its data box
+> unticked, kept the data and removed those shortcuts, leaving none; running the 0.3.0 installer once
+> by hand then installed over Armature Desktop in place, kept the data and made `Armature Desktop.lnk`
+> in both. `docs/install-desktop.md`, "Updating from 0.2.2 or earlier", gives the person those steps
+> (Amos's choice over a second installer hook, while the project's PC is the only Windows install). The
+> rehearsal also found that the update channel's own tag, `desktop-rehearsal-channel`, matched the
+> release workflow's `desktop-rehearsal-*`: creating that release by hand built the commit it was made
+> on (0.2.2) and wrote its `latest.json` over the channel's, so both workflows now leave that tag out.
+> Every system's update from 0.2.2 is run, but the AppImage's.
+
 ## Consequences
 
 - An operator can install and update Armature by version, without a checkout of `main`.
