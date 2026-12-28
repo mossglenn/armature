@@ -63,9 +63,12 @@
 
 name: Desktop release
 
+# The rehearsal channel's own release, `desktop-rehearsal-channel`, is a tag too, and the rehearsal
+# pattern matches it: creating that release by hand built the commit it named and wrote that build's
+# latest.json over the channel's (2026-12-26). It is left out here and in desktop-channel.yml.
 on:
   push:
-    tags: ['desktop-v*', 'desktop-rehearsal-*']
+    tags: ['desktop-v*', 'desktop-rehearsal-*', '!desktop-rehearsal-channel']
 
 permissions:
   contents: read
