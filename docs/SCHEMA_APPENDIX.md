@@ -1,6 +1,6 @@
 # Armature Schema Reference
 
-_Schema snapshot · Generated 2026-12-16_
+_Schema snapshot · Generated 2026-12-30_
 
 ---
 
@@ -145,9 +145,26 @@ classDiagram
   class PrerequisiteRecord {
     <<relationship>>
     +string rationale
-    +PrerequisiteType prerequisiteType
+    +PrerequisiteType? prerequisiteType
     +LearningObjective objective
     +LearningObjective prerequisite
+  }
+
+  class CoursePrerequisite {
+    <<relationship>>
+    +Course course
+    +Course prerequisite
+    +PrerequisiteType? prerequisiteType
+    +string? statedRule
+    +string? rationale
+  }
+
+  class CourseObjective {
+    <<relationship>>
+    +Course course
+    +LearningObjective target
+    +integer? sequence
+    +string? rationale
   }
 
   class ExternalRef {
@@ -311,6 +328,8 @@ classDiagram
   DesignRecord <|-- NeedEvidenceLink : inherits
   ArmatureDocument <|-- LearningObjective : inherits
   ArmatureDocument <|-- PrerequisiteRecord : inherits
+  ArmatureDocument <|-- CoursePrerequisite : inherits
+  DesignRecord <|-- CourseObjective : inherits
   Fragment <|-- TextFragment : inherits
   Fragment <|-- ItemOption : inherits
   ArmatureDocument <|-- AssessmentItem : inherits
@@ -348,6 +367,10 @@ classDiagram
   LearningObjective ..> LearningNeed : generatedBy
   PrerequisiteRecord --> LearningObjective : objective
   PrerequisiteRecord --> LearningObjective : prerequisite
+  CoursePrerequisite --> Course : course
+  CoursePrerequisite --> Course : prerequisite
+  CourseObjective --> Course : course
+  CourseObjective --> LearningObjective : target
   Fragment *-- Attachment : attachments
   AssessmentItem *-- TextFragment : stem
   AssessmentItem *-- ItemOption : options
@@ -624,14 +647,27 @@ _category: artifact · extends `ArmatureDocument` · key: Random_
 ### `PrerequisiteRecord`
 _category: relationship · extends `ArmatureDocument` · key: Hash(objective, prerequisite)_
 
-> Junction document that reifies the prerequisite relationship between two LearningObjectives. Inherits label, description from ArmatureDocument. A first-class graph node — the relationship carries rationale and type, making it a design decision preserved in the graph. 'objective' has the requirement; 'prerequisite' must be met first (or alongside, for Corequisite). prerequisiteType is required — a prerequisite relationship without a type is underspecified. rationale is required — this is the core Armature value proposition: design decisions are explicit, not implicit. prerequisite is required — a PrerequisiteRecord must connect two real objectives. If the specific prerequisite objective hasn't been written yet, create it as a Draft LearningObjective first, then create this record (the 'create prerequisite objective' button workflow). If the prerequisite relationship is suspected but the specific objective is unknown, use a DesignNote with category: PrerequisiteIntent instead. See ADR-0003, ADR-0009, ADR-0011.
+> Junction document that reifies the prerequisite relationship between two LearningObjectives. Inherits label, description from ArmatureDocument. A first-class graph node — the relationship carries rationale and type, making it a design decision preserved in the graph. 'objective' has the requirement; 'prerequisite' must be met first (or alongside, for Corequisite). prerequisiteType is optional on this branch only (spike/adr-0096-unit-prerequisite, never merged; ADR-0096 open question 1): a link suggested by a model carries a confidence, not a strength, so it leaves the type out; on main it is required. rationale is required — this is the core Armature value proposition: design decisions are explicit, not implicit. prerequisite is required — a PrerequisiteRecord must connect two real objectives. If the specific prerequisite objective hasn't been written yet, create it as a Draft LearningObjective first, then create this record (the 'create prerequisite objective' button workflow). If the prerequisite relationship is suspected but the specific objective is unknown, use a DesignNote with category: PrerequisiteIntent instead. See ADR-0003, ADR-0009, ADR-0011.
 
 | Field | Type | Notes |
 |-------|------|-------|
 | `rationale` | `string` | required |
-| `prerequisiteType` | `PrerequisiteType` | required |
+| `prerequisiteType` | `PrerequisiteType?` | optional |
 | `objective` | `LearningObjective` | required |
 | `prerequisite` | `LearningObjective` | required |
+
+### `CoursePrerequisite`
+_category: relationship · extends `ArmatureDocument` · key: Hash(course, prerequisite)_
+
+> Junction document: one Course requires another (ADR-0096). The spike's stand-in for UnitPrerequisite, on the branch spike/adr-0096-unit-prerequisite only, which is never merged; after the breaking release it is UnitPrerequisite over two Units. 'course' has the requirement; 'prerequisite' comes first, or alongside for Corequisite, as on PrerequisiteRecord. A separate claim from PrerequisiteRecord: neither creates nor implies the other, and coverage never counts it. Inherits label, description and externalRefs from ArmatureDocument, so a link can cite the catalog page it came from. A course does not require itself (constraint 36 on this branch); a longer cycle is the linter's (ADR-0080).
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `course` | `Course` | required |
+| `prerequisite` | `Course` | required |
+| `prerequisiteType` | `PrerequisiteType?` | optional |
+| `statedRule` | `string?` | optional |
+| `rationale` | `string?` | optional |
 
 ## Assessment
 
@@ -803,6 +839,18 @@ _category: artifact · extends `ArmatureDocument` · key: Random_
 
 _No additional fields._
 
+### `CourseObjective`
+_category: relationship · extends `DesignRecord` · key: Hash(course, target)_
+
+> Junction document: a Course declares a LearningObjective, a course outcome (ADR-0096, § The spike). The stand-in for ADR-0077's Declaration on a unit, on the branch spike/adr-0096-unit-prerequisite only, which is never merged. It carries no computed value and counts toward no coverage: coverage reads a module's placements (ADR-0029, ADR-0056).
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `course` | `Course` | required |
+| `target` | `LearningObjective` | required |
+| `sequence` | `integer?` | optional |
+| `rationale` | `string?` | optional |
+
 ## Design Rationale
 
 _Rationale and review records that attach to any design record, or one part of it: why something was done, what someone judged to be a problem, and who affirmed or declined it as of a commit._
@@ -934,7 +982,7 @@ _category: relationship · extends `DesignRecord` · key: Hash(subject, fragment
 
 ### `PrerequisiteType`
 
-> The nature and strength of a prerequisite relationship recorded on PrerequisiteRecord. Hard: the learner cannot reasonably succeed without this prerequisite. Soft: recommended but not strictly required. Corequisite: should be learned alongside rather than before. This distinction has direct implications for curriculum sequencing.
+> The nature and strength of a prerequisite relationship recorded on PrerequisiteRecord (between objectives) or CoursePrerequisite (between courses; ADR-0096). Hard: the learner cannot reasonably succeed without this prerequisite. Soft: recommended but not strictly required. Corequisite: should be learned alongside rather than before. This distinction has direct implications for curriculum sequencing.
 
 - `Hard`
 - `Soft`

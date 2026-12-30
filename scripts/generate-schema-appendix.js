@@ -103,7 +103,7 @@ const DOMAINS = [
   {
     label: 'Objectives',
     description: 'The central node of the Armature graph. All upstream artifacts trace forward to objectives; all downstream artifacts trace back to them.',
-    ids: ['LearningObjective', 'PrerequisiteRecord'],
+    ids: ['LearningObjective', 'PrerequisiteRecord', 'CoursePrerequisite'],
   },
   {
     label: 'Assessment',
@@ -113,7 +113,7 @@ const DOMAINS = [
   {
     label: 'Learning Activities & Course Structure',
     description: 'Instructional activities and the hierarchical containers that organize them into deliverable courses.',
-    ids: ['LearningActivity', 'Lesson', 'LessonActivityLink', 'ActivityItemLink', 'ModuleObjective', 'Module', 'ModuleActivityLink', 'ModuleLessonLink', 'Course'],
+    ids: ['LearningActivity', 'Lesson', 'LessonActivityLink', 'ActivityItemLink', 'ModuleObjective', 'Module', 'ModuleActivityLink', 'ModuleLessonLink', 'Course', 'CourseObjective'],
   },
   {
     label: 'Design Rationale',

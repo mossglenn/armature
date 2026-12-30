@@ -247,9 +247,35 @@ export const PrerequisiteRecordSchema = z.strictObject({
   externalRefs: z.array(ExternalRefSchema).optional(),
   attachments: z.array(AttachmentSchema).optional(),
   rationale: z.string().min(1).max(10_000),
-  prerequisiteType: z.enum(VALID_PrerequisiteType),
+  prerequisiteType: z.enum(VALID_PrerequisiteType).optional(),
   objective: ReferenceSchema,
   prerequisite: ReferenceSchema,
+});
+
+export const CoursePrerequisiteSchema = z.strictObject({
+  '@id': z.string().min(1).optional(),
+  '@type': z.literal('CoursePrerequisite').optional(),
+  '@capture': z.string().min(1).optional(),
+  label: z.string().min(1).max(10_000),
+  description: z.string().min(1).max(10_000).optional(),
+  createdBy: ReferenceSchema.optional(),
+  externalRefs: z.array(ExternalRefSchema).optional(),
+  attachments: z.array(AttachmentSchema).optional(),
+  course: ReferenceSchema,
+  prerequisite: ReferenceSchema,
+  prerequisiteType: z.enum(VALID_PrerequisiteType).optional(),
+  statedRule: z.string().min(1).max(10_000).optional(),
+  rationale: z.string().min(1).max(10_000).optional(),
+});
+
+export const CourseObjectiveSchema = z.strictObject({
+  '@id': z.string().min(1).optional(),
+  '@type': z.literal('CourseObjective').optional(),
+  '@capture': z.string().min(1).optional(),
+  course: ReferenceSchema,
+  target: ReferenceSchema,
+  sequence: z.number().int().optional(),
+  rationale: z.string().min(1).max(10_000).optional(),
 });
 
 export const AssessmentItemSchema = z.strictObject({
@@ -458,6 +484,8 @@ export const DOCUMENT_SCHEMAS = {
   NeedEvidenceLink: NeedEvidenceLinkSchema,
   LearningObjective: LearningObjectiveSchema,
   PrerequisiteRecord: PrerequisiteRecordSchema,
+  CoursePrerequisite: CoursePrerequisiteSchema,
+  CourseObjective: CourseObjectiveSchema,
   AssessmentItem: AssessmentItemSchema,
   ItemInstance: ItemInstanceSchema,
   Assessment: AssessmentSchema,

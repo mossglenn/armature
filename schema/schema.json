@@ -200,7 +200,7 @@
       {
         "@language": "en",
         "@label": "PrerequisiteType",
-        "@comment": "The nature and strength of a prerequisite relationship recorded on PrerequisiteRecord. Hard: the learner cannot reasonably succeed without this prerequisite. Soft: recommended but not strictly required. Corequisite: should be learned alongside rather than before. This distinction has direct implications for curriculum sequencing.",
+        "@comment": "The nature and strength of a prerequisite relationship recorded on PrerequisiteRecord (between objectives) or CoursePrerequisite (between courses; ADR-0096). Hard: the learner cannot reasonably succeed without this prerequisite. Soft: recommended but not strictly required. Corequisite: should be learned alongside rather than before. This distinction has direct implications for curriculum sequencing.",
         "@values": {
           "Hard": "",
           "Soft": "",
@@ -1018,13 +1018,97 @@
       {
         "@language": "en",
         "@label": "PrerequisiteRecord",
-        "@comment": "Junction document that reifies the prerequisite relationship between two LearningObjectives. Inherits label, description from ArmatureDocument. A first-class graph node — the relationship carries rationale and type, making it a design decision preserved in the graph. 'objective' has the requirement; 'prerequisite' must be met first (or alongside, for Corequisite). prerequisiteType is required — a prerequisite relationship without a type is underspecified. rationale is required — this is the core Armature value proposition: design decisions are explicit, not implicit. prerequisite is required — a PrerequisiteRecord must connect two real objectives. If the specific prerequisite objective hasn't been written yet, create it as a Draft LearningObjective first, then create this record (the 'create prerequisite objective' button workflow). If the prerequisite relationship is suspected but the specific objective is unknown, use a DesignNote with category: PrerequisiteIntent instead. See ADR-0003, ADR-0009, ADR-0011."
+        "@comment": "Junction document that reifies the prerequisite relationship between two LearningObjectives. Inherits label, description from ArmatureDocument. A first-class graph node — the relationship carries rationale and type, making it a design decision preserved in the graph. 'objective' has the requirement; 'prerequisite' must be met first (or alongside, for Corequisite). prerequisiteType is optional on this branch only (spike/adr-0096-unit-prerequisite, never merged; ADR-0096 open question 1): a link suggested by a model carries a confidence, not a strength, so it leaves the type out; on main it is required. rationale is required — this is the core Armature value proposition: design decisions are explicit, not implicit. prerequisite is required — a PrerequisiteRecord must connect two real objectives. If the specific prerequisite objective hasn't been written yet, create it as a Draft LearningObjective first, then create this record (the 'create prerequisite objective' button workflow). If the prerequisite relationship is suspected but the specific objective is unknown, use a DesignNote with category: PrerequisiteIntent instead. See ADR-0003, ADR-0009, ADR-0011."
       }
     ],
     "rationale": "xsd:string",
-    "prerequisiteType": "PrerequisiteType",
+    "prerequisiteType": {
+      "@type": "Optional",
+      "@class": "PrerequisiteType"
+    },
     "objective": "LearningObjective",
     "prerequisite": "LearningObjective",
+    "@metadata": {
+      "armature": {
+        "category": "relationship"
+      }
+    }
+  },
+  {
+    "@type": "Class",
+    "@id": "CoursePrerequisite",
+    "@inherits": "ArmatureDocument",
+    "@key": {
+      "@type": "Hash",
+      "@fields": [
+        "course",
+        "prerequisite"
+      ]
+    },
+    "@documentation": [
+      {
+        "@language": "en",
+        "@label": "CoursePrerequisite",
+        "@comment": "Junction document: one Course requires another (ADR-0096). The spike's stand-in for UnitPrerequisite, on the branch spike/adr-0096-unit-prerequisite only, which is never merged; after the breaking release it is UnitPrerequisite over two Units. 'course' has the requirement; 'prerequisite' comes first, or alongside for Corequisite, as on PrerequisiteRecord. A separate claim from PrerequisiteRecord: neither creates nor implies the other, and coverage never counts it. Inherits label, description and externalRefs from ArmatureDocument, so a link can cite the catalog page it came from. A course does not require itself (constraint 36 on this branch); a longer cycle is the linter's (ADR-0080).",
+        "@properties": {
+          "prerequisiteType": "Optional: left out for one of several alternatives, which is neither Hard nor Soft, and for 'prerequisite or concurrent', which the stated rule says (ADR-0096 decisions 5 and 6).",
+          "statedRule": "The source's own words for the rule, such as 'Prereq: Course A (C- or better), or Courses B and C'. Either-or rules, grades, placement, standing and courses outside the design stay here as text; no read claims a learner is eligible (ADR-0096 decisions 4 and 7).",
+          "rationale": "Why the design requires the prerequisite, where the source gives a reason. Optional, unlike PrerequisiteRecord's: a catalog states a rule and rarely a reason (ADR-0096 decision 2)."
+        }
+      }
+    ],
+    "course": "Course",
+    "prerequisite": "Course",
+    "prerequisiteType": {
+      "@type": "Optional",
+      "@class": "PrerequisiteType"
+    },
+    "statedRule": {
+      "@type": "Optional",
+      "@class": "xsd:string"
+    },
+    "rationale": {
+      "@type": "Optional",
+      "@class": "xsd:string"
+    },
+    "@metadata": {
+      "armature": {
+        "category": "relationship"
+      }
+    }
+  },
+  {
+    "@type": "Class",
+    "@id": "CourseObjective",
+    "@inherits": "DesignRecord",
+    "@key": {
+      "@type": "Hash",
+      "@fields": [
+        "course",
+        "target"
+      ]
+    },
+    "@documentation": [
+      {
+        "@language": "en",
+        "@label": "CourseObjective",
+        "@comment": "Junction document: a Course declares a LearningObjective, a course outcome (ADR-0096, § The spike). The stand-in for ADR-0077's Declaration on a unit, on the branch spike/adr-0096-unit-prerequisite only, which is never merged. It carries no computed value and counts toward no coverage: coverage reads a module's placements (ADR-0029, ADR-0056).",
+        "@properties": {
+          "sequence": "The outcome's order in the course's list. Optional.",
+          "rationale": "Why the course declares the outcome. Optional."
+        }
+      }
+    ],
+    "course": "Course",
+    "target": "LearningObjective",
+    "sequence": {
+      "@type": "Optional",
+      "@class": "xsd:integer"
+    },
+    "rationale": {
+      "@type": "Optional",
+      "@class": "xsd:string"
+    },
     "@metadata": {
       "armature": {
         "category": "relationship"

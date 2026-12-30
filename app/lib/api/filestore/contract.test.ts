@@ -25,8 +25,9 @@ const stamp = Date.now().toString(36);
 const BRANCH = `test-contract-${stamp}`;
 const REQUIREMENTS = `test-contract-requirements-${stamp}`;
 const ENDS = `test-contract-ends-${stamp}`;
+const COURSES = `test-contract-courses-${stamp}`;
 /** Hash-keyed classes the seed holds no record of; each has its own test below. */
-const NOT_SEEDED = ['CheckRequirement', 'RegistrationEnd'];
+const NOT_SEEDED = ['CheckRequirement', 'RegistrationEnd', 'CoursePrerequisite', 'CourseObjective'];
 /** A document's route path: the type, then the id's local part. */
 const local = (id: string) => id.slice(id.indexOf('/') + 1);
 
@@ -165,6 +166,31 @@ describe('the ids the seed holds are the ids the file store mints (check AI)', (
       expect(await hashId(index, documents[0])).toBe(documents[0]['@id']);
     } finally {
       await deleteScratchBranch(ENDS, { as: DESIGNER });
+    }
+  });
+
+  it("reproduces a CoursePrerequisite's and a CourseObjective's ids, as the store mints them (ADR-0096, the spike)", async () => {
+    // The seed holds neither: the spike's case is written by its own tests, and a seed document would
+    // move every count of the seed. Minted as the requirements above are, between two courses made here.
+    const server = createOperatorStore({ branch: 'main' });
+    await server.createBranch(COURSES, { branch: 'main' });
+    try {
+      await server.at({ branch: COURSES }).insertDocuments(
+        [
+          { '@id': 'Course/contract-a', '@type': 'Course', label: 'A' },
+          { '@id': 'Course/contract-b', '@type': 'Course', label: 'B' },
+          { '@type': 'CoursePrerequisite', label: 'B requires A', course: 'Course/contract-b', prerequisite: 'Course/contract-a', statedRule: 'Prereq: A' },
+          { '@type': 'CourseObjective', course: 'Course/contract-a', target: 'LearningObjective/identify-ai-limitations' },
+        ] as unknown as TerminusDocument[],
+        { author: 'User/demo-designer', message: 'Contract: a course prerequisite and a course outcome' }
+      );
+      for (const type of ['CoursePrerequisite', 'CourseObjective']) {
+        const { documents } = await server.at({ branch: COURSES }).queryDocuments(type, {});
+        expect(documents, type).toHaveLength(1);
+        expect(await hashId(index, documents[0]), type).toBe(documents[0]['@id']);
+      }
+    } finally {
+      await deleteScratchBranch(COURSES, { as: DESIGNER });
     }
   });
 

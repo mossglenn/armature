@@ -445,9 +445,24 @@ export interface NeedEvidenceLink extends DesignRecord {
 
 export interface PrerequisiteRecord extends ArmatureDocument {
   rationale: string;
-  prerequisiteType: PrerequisiteType;
+  prerequisiteType?: PrerequisiteType;
   objective: string;  // LearningObjective @id
   prerequisite: string;  // LearningObjective @id
+}
+
+export interface CoursePrerequisite extends ArmatureDocument {
+  course: string;  // Course @id
+  prerequisite: string;  // Course @id
+  prerequisiteType?: PrerequisiteType;
+  statedRule?: string;
+  rationale?: string;
+}
+
+export interface CourseObjective extends DesignRecord {
+  course: string;  // Course @id
+  target: string;  // LearningObjective @id
+  sequence?: number;
+  rationale?: string;
 }
 
 export interface ItemInstance extends DesignRecord {
@@ -525,6 +540,8 @@ export const CLASS_CATEGORY = {
   NeedEvidenceLink: "relationship",
   LearningObjective: "artifact",
   PrerequisiteRecord: "relationship",
+  CoursePrerequisite: "relationship",
+  CourseObjective: "relationship",
   ExternalRef: "infrastructure",
   Attachment: "infrastructure",
   Fragment: "fragment",
@@ -569,6 +586,8 @@ export interface ClassMap {
   NeedEvidenceLink: NeedEvidenceLink;
   LearningObjective: LearningObjective;
   PrerequisiteRecord: PrerequisiteRecord;
+  CoursePrerequisite: CoursePrerequisite;
+  CourseObjective: CourseObjective;
   ExternalRef: ExternalRef;
   Attachment: Attachment;
   Fragment: Fragment;
@@ -619,6 +638,8 @@ export const CLASS_ANCESTORS = {
   NeedEvidenceLink: ["DesignRecord"],
   LearningObjective: ["ArmatureDocument", "DesignRecord"],
   PrerequisiteRecord: ["ArmatureDocument", "DesignRecord"],
+  CoursePrerequisite: ["ArmatureDocument", "DesignRecord"],
+  CourseObjective: ["DesignRecord"],
   ExternalRef: [],
   Attachment: [],
   Fragment: [],
@@ -657,6 +678,8 @@ export const CLASS_KEY = {
   NeedEvidenceLink: {"type":"Hash","fields":["need","evidence"]},
   LearningObjective: {"type":"Random"},
   PrerequisiteRecord: {"type":"Hash","fields":["objective","prerequisite"]},
+  CoursePrerequisite: {"type":"Hash","fields":["course","prerequisite"]},
+  CourseObjective: {"type":"Hash","fields":["course","target"]},
   ExternalRef: {"type":"Random"},
   Attachment: {"type":"Random"},
   Fragment: {"type":"Random"},
@@ -830,9 +853,27 @@ export const CLASS_FIELDS: Record<ClassName, Record<string, FieldShape>> = {
     externalRefs: {"type":"ExternalRef","kind":"subdocument","optional":true,"many":true},
     attachments: {"type":"Attachment","kind":"subdocument","optional":true,"many":true},
     rationale: {"type":"xsd:string","kind":"primitive","optional":false,"many":false},
-    prerequisiteType: {"type":"PrerequisiteType","kind":"enum","optional":false,"many":false},
+    prerequisiteType: {"type":"PrerequisiteType","kind":"enum","optional":true,"many":false},
     objective: {"type":"LearningObjective","kind":"reference","optional":false,"many":false},
     prerequisite: {"type":"LearningObjective","kind":"reference","optional":false,"many":false},
+  },
+  CoursePrerequisite: {
+    label: {"type":"xsd:string","kind":"primitive","optional":false,"many":false},
+    description: {"type":"xsd:string","kind":"primitive","optional":true,"many":false},
+    createdBy: {"type":"User","kind":"reference","optional":true,"many":false},
+    externalRefs: {"type":"ExternalRef","kind":"subdocument","optional":true,"many":true},
+    attachments: {"type":"Attachment","kind":"subdocument","optional":true,"many":true},
+    course: {"type":"Course","kind":"reference","optional":false,"many":false},
+    prerequisite: {"type":"Course","kind":"reference","optional":false,"many":false},
+    prerequisiteType: {"type":"PrerequisiteType","kind":"enum","optional":true,"many":false},
+    statedRule: {"type":"xsd:string","kind":"primitive","optional":true,"many":false},
+    rationale: {"type":"xsd:string","kind":"primitive","optional":true,"many":false},
+  },
+  CourseObjective: {
+    course: {"type":"Course","kind":"reference","optional":false,"many":false},
+    target: {"type":"LearningObjective","kind":"reference","optional":false,"many":false},
+    sequence: {"type":"xsd:integer","kind":"primitive","optional":true,"many":false},
+    rationale: {"type":"xsd:string","kind":"primitive","optional":true,"many":false},
   },
   ExternalRef: {
     system: {"type":"ExternalSystem","kind":"enum","optional":false,"many":false},
