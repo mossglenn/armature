@@ -25,6 +25,10 @@
  *   on the child). An edge between two records of one stage (a prerequisite
  *   between objectives) is marked `sameStage` so the layout can leave it out
  *   of the ranking.
+ * - A prerequisite within one stage (`PrerequisiteRecord`, `CoursePrerequisite`)
+ *   points from its `prerequisite` end to the end that requires it, the order a
+ *   learner meets them (ADR-0096 decision 13); without that rule the arrow would
+ *   follow the schema's field order, from a record to what it requires.
  */
 import { CLASS_ANCESTORS, CLASS_CATEGORY, CLASS_FIELDS, type ClassName, type TerminusDocument } from '@armature/types';
 import { JUNCTION_STAGE_OFFSET, isAnnotationClass, stageOf, toneOf, type Tone } from './stages';
@@ -268,7 +272,9 @@ export function derive(docs: Doc[], options: DeriveOptions = {}): DerivedGraph {
       if (hidden.has(cls) || refs.length !== 2) continue;
       const [a, b] = refs.map((r) => drawn.get(r.target));
       if (!a || !b) continue;
-      const [source, target, sameStage] = oriented(a, b);
+      const first = refs.findIndex((r) => r.field === 'prerequisite');
+      const [source, target, sameStage] =
+        first >= 0 && a.stage === b.stage ? (first === 0 ? [a, b, true] : [b, a, true]) : oriented(a, b);
       edges.push({
         id: doc['@id'], source: source.id, target: target.id, kind: 'junction', label: junctionLabel(doc),
         via: { from: doc['@id'], field: refs.map((r) => r.field).join('+') }, junction: doc, sameStage,

@@ -61,6 +61,19 @@ describe('deriving the drawing', () => {
     expect(g.edges.find((e) => e.id === 'PrerequisiteRecord/pr')).toMatchObject({ kind: 'junction', sameStage: true, label: 'Required' });
   });
 
+  it('points a prerequisite from what comes first to what requires it (ADR-0096 decision 13)', () => {
+    // o2 requires o1: the schema lists `objective` before `prerequisite`, so field order alone would point o2 → o1.
+    expect(g.edges.find((e) => e.id === 'PrerequisiteRecord/pr')).toMatchObject({ source: 'LearningObjective/o1', target: 'LearningObjective/o2' });
+    const courses: Doc[] = [
+      { '@id': 'Course/a', '@type': 'Course', label: 'A' },
+      { '@id': 'Course/b', '@type': 'Course', label: 'B' },
+      { '@id': 'CoursePrerequisite/ba', '@type': 'CoursePrerequisite', label: 'B requires A', course: 'Course/b', prerequisite: 'Course/a' },
+    ];
+    expect(derive(courses).edges).toEqual([
+      expect.objectContaining({ id: 'CoursePrerequisite/ba', source: 'Course/a', target: 'Course/b', kind: 'junction', sameStage: true }),
+    ]);
+  });
+
   it('draws an attestation as a chip on its subject, never as a node or an edge', () => {
     expect(g.nodes.some((n) => n.id === 'Attestation/at')).toBe(false);
     expect(g.edges.some((e) => e.id === 'Attestation/at')).toBe(false);

@@ -22,8 +22,10 @@ describe('relations', () => {
   });
 
   it('downstream follows the lifecycle; upstream walks against it', () => {
+    // o2 requires o1, so o2 is downstream of o1: a prerequisite points to what requires it (ADR-0096 decision 13).
     const down = reach(g, 'LearningObjective/o1', 'downstream', 1);
-    expect(sorted(down.nodes)).toEqual(['AssessmentItem/i1', 'LearningObjective/o1', 'Module/m']);
+    expect(sorted(down.nodes)).toEqual(['AssessmentItem/i1', 'LearningObjective/o1', 'LearningObjective/o2', 'Module/m']);
+    expect(reach(g, 'LearningObjective/o2', 'downstream', 1).nodes.has('LearningObjective/o1')).toBe(false);
     const up = reach(g, 'Module/m', 'upstream', Infinity);
     expect(sorted(up.nodes)).toEqual([
       'Assessment/a', 'AssessmentItem/i1', 'DescriptiveEvidence/e', 'LearningNeed/n', 'LearningObjective/o1', 'LearningObjective/o2', 'Module/m',
