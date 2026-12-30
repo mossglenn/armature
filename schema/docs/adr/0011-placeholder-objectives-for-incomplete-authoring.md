@@ -16,6 +16,10 @@ Accepted
 is not an objective is a generic target in `Draft` (ADR-0082 decision 2; ADR-0085 decision 9); for an
 objective the rule here stands.
 
+> **Note (2026-12-29):** ADR-0096, proposed, records a prerequisite between two units of design as
+> a record of its own, `UnitPrerequisite`, with an optional rationale. It does not change
+> `PrerequisiteRecord` or the rule here.
+
 ## Context
 `PrerequisiteRecord` reifies the prerequisite relationship between two LearningObjectives. The record carries required fields — `rationale`, `prerequisiteType`, `objective`, and `prerequisite` — because a prerequisite relationship without a type or rationale is underspecified (ADR-0009).
 

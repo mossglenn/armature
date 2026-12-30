@@ -195,6 +195,10 @@ linter, because it is a mistake in a design that still reads. A unit inside itse
 content that ends and no coverage, so every read that goes down through units depends on there being
 none. The rule looks at the placements there are, and takes a constraint number when it is built.
 
+> **Note (2026-12-29):** ADR-0096, proposed, adds a prerequisite between units, `UnitPrerequisite`,
+> separate from placement. It keeps the line drawn here: a unit that requires itself is refused, and
+> a longer cycle of unit prerequisites is the linter's.
+
 The link is a record and not a field on the child, because placement carries order and a local
 name, and because one child has several parents (ADR-0003's rule for when a set becomes a
 relationship record).
