@@ -1,13 +1,14 @@
 /**
  * The layout (docs/graph-view-plan.md §9.2): dagre left to right with every
- * node pinned to its stage's column, same-stage edges drawn but not ranked,
- * and column headers from the stage table.
+ * node pinned to its stage's column, a stage's own records ranked within it by
+ * their same-stage edges (ADR-0096 decision 13), and column headers from the
+ * stage table.
  */
 import { describe, expect, it } from 'vitest';
 import { app } from '../api/app';
 import { derive, type Doc, type GraphEdge, type GraphNode } from './derive';
 import { FIXTURE } from './fixture';
-import { NODE_WIDTH, layout, type Layout } from './layout';
+import { NODE_WIDTH, depthsWithin, layout, type Layout } from './layout';
 import { columnOf } from './stages';
 
 /** Pairs of edges between the same two columns that cross, by their ends' heights (edges sharing an end excluded). */
@@ -47,7 +48,9 @@ describe('layout', () => {
     const x = (id: string) => positions.get(id)!.x;
     expect(x('a')).toBe(x('lonely'));
     expect(x('a')).toBe(x('pulled'));
-    expect(x('b')).toBe(x('c'));
+    // c requires b: one stage, ranked after it under the same header.
+    expect(x('b')).toBeLessThan(x('c'));
+    expect(x('c')).toBeLessThan(x('d'));
     expect(x('d')).toBe(x('e'));
     expect(x('a')).toBeLessThan(x('b'));
     expect(x('b')).toBeLessThan(x('d'));
@@ -62,8 +65,14 @@ describe('layout', () => {
     const headers = l.columns.map((c) => c.header);
     expect(new Set(headers).size).toBe(headers.length);
     const x = (id: string) => l.positions.get(id)!.x;
-    // Every node of one stage shares a column, and the stages read left to right.
-    for (const n of g.nodes) for (const m of g.nodes) if (n.stage === m.stage) expect(x(n.id), `${n.id} and ${m.id}`).toBe(x(m.id));
+    // Every node of one stage and one depth shares a column, and the stages read left to right.
+    const { depth } = depthsWithin(g.nodes, g.edges);
+    for (const n of g.nodes) for (const m of g.nodes) {
+      if (n.stage === m.stage && depth.get(n.id) === depth.get(m.id)) expect(x(n.id), `${n.id} and ${m.id}`).toBe(x(m.id));
+    }
+    // The fixture's one prerequisite: o2 requires o1, so o2 is ranked after it.
+    expect(depth.get('LearningObjective/o2')).toBe(1);
+    expect(x('LearningObjective/o1')).toBeLessThan(x('LearningObjective/o2'));
     expect(x('DescriptiveEvidence/e')).toBeLessThan(x('LearningNeed/n'));
     expect(x('LearningNeed/n')).toBeLessThan(x('LearningObjective/o1'));
     expect(x('LearningObjective/o1')).toBeLessThan(x('AssessmentItem/i1'));
@@ -75,6 +84,49 @@ describe('layout', () => {
     expect(x('LearningMetric/mt')).toBeLessThan(x('DesignNote/note'));
     expect(l.width).toBeGreaterThan(0);
     expect(l.height).toBeGreaterThan(0);
+  });
+});
+
+describe('ranking within a stage (ADR-0096 decision 13)', () => {
+  const chain = (pairs: Array<[string, string]>) => pairs.map(([source, target]) => ({ source, target, sameStage: true }));
+
+  it('gives each record the length of the longest chain of requirements ending at it', () => {
+    const nodes = ['a', 'b', 'c', 'd', 'lone'].map((id) => ({ id, stage: 7 }));
+    // d requires b and c; c requires b; b requires a: the long way to d is three steps.
+    const { depth, ranked } = depthsWithin(nodes, chain([['a', 'b'], ['b', 'c'], ['c', 'd'], ['b', 'd']]));
+    expect(Object.fromEntries(depth)).toEqual({ a: 0, b: 1, c: 2, d: 3, lone: 0 });
+    expect(ranked.size).toBe(4);
+  });
+
+  it('draws an edge that closes a cycle without ranking it, and ranks the rest', () => {
+    const nodes = ['a', 'b', 'c'].map((id) => ({ id, stage: 2 }));
+    const edges = chain([['a', 'b'], ['b', 'c'], ['c', 'a']]);
+    const { depth, ranked } = depthsWithin(nodes, edges);
+    // Whichever edge the walk meets as closing the cycle, the other two rank and agree with the depths.
+    expect(ranked.size).toBe(2);
+    for (const e of ranked) expect(depth.get(e.target)!).toBeGreaterThan(depth.get(e.source)!);
+    const { positions } = layout(nodes, edges);
+    expect(positions.size).toBe(3);
+  });
+
+  it('ignores edges between stages, and a stage with no same-stage edge keeps one column', () => {
+    const nodes = [{ id: 'o', stage: 2 }, { id: 'p', stage: 2 }, { id: 'c', stage: 7 }];
+    const edges = [{ source: 'o', target: 'c', sameStage: false }, { source: 'p', target: 'c', sameStage: false }];
+    expect([...depthsWithin(nodes, edges).depth.values()]).toEqual([0, 0, 0]);
+    const { positions } = layout(nodes, edges);
+    expect(positions.get('o')!.x).toBe(positions.get('p')!.x);
+  });
+
+  it('lays a chain of courses left to right under the one Course header', () => {
+    const nodes = ['c1', 'c2', 'c3', 'side'].map((id) => ({ id, stage: 7 }));
+    const { positions, columns } = layout(nodes, chain([['c1', 'c2'], ['c2', 'c3'], ['c1', 'side']]));
+    const x = (id: string) => positions.get(id)!.x;
+    expect(x('c1')).toBeLessThan(x('c2'));
+    expect(x('c2')).toBeLessThan(x('c3'));
+    expect(x('side')).toBe(x('c2'));
+    expect(columns).toHaveLength(1);
+    expect(columns[0]).toMatchObject({ stage: 7, header: columnOf(7), x: x('c1') });
+    expect(columns[0].width).toBe(x('c3') + NODE_WIDTH - x('c1'));
   });
 });
 
