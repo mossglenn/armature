@@ -116,7 +116,7 @@ Writes up to 500 documents in **one commit** that succeeds or fails as a whole.
 - Headers: `Armature-User` (required), `If-Match` (optional).
 - Body: `{ "message": "...", "documents": [ ... ] }`. Each document must carry its `@type`. A document can mark itself `"@capture": "<name>"` and another document in the same request can refer to it as `{ "@ref": "<name>" }`; this is how a request creates a junction document and a note about it together, since the junction's identifier is not known until it is written.
 - Response: `{ "commit": "<commit-id>", "ids": [ ... ] }`, the written identifiers in input order.
-- A large batch on a slow machine can pass the hub's 30-second deadline for the store, **504** `store_timeout`: re-read before sending it again, and send smaller batches. On a Droplet with two shared CPUs, 500 junction documents did and 100 did not (`docs/deployment.md`, § "The DigitalOcean run", 2026-12-29).
+- A large batch on a slow machine can pass the hub's 30-second deadline for the store, **504** `store_timeout`: re-read before sending it again, and send smaller batches. On a Droplet with two shared CPUs, a write of 500 junction documents timed out and writes of 100 went through (`docs/deployment.md`, § "The DigitalOcean run", 2026-12-29).
 - Errors specific to batches: 400 `duplicate_id` (one identifier twice), 400 `duplicate_capture`.
 
 ### `GET /documents/:type/:id/history`
