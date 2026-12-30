@@ -7,6 +7,7 @@ import { checkAttachments } from './attachments';
 import { validateAttestation } from './attestation';
 import { validateDesignFinding } from './designFinding';
 import { validateCheckRequirement } from './checkRequirement';
+import { validateCoursePrerequisite } from './coursePrerequisite';
 import { validateGrant } from './grant';
 import { checkFragmentRef } from './fragmentRef';
 import { validateItemInstance } from './itemInstance';
@@ -76,6 +77,8 @@ import { checkReferences } from './references';
  *                                (InstanceRule; ADR-0090 decision 2)
  *  35  registrations end on main the write pipeline, 400 registration_ends_live_on_main before anything is
  *                                read (RegistrationEnd, which no document route takes; ADR-0092 decision 3)
+ *  36  a course does not require itself  coursePrerequisite.ts (CoursePrerequisite's two ends are not one course;
+ *                                ADR-0096 decision 8; on the spike branch only, never merged)
  *
  * A validator sees the whole batch and the branch being written, never main
  * by default. Every violation is collected and reported at once as a 422.
@@ -143,6 +146,7 @@ const VALIDATORS: Record<string, Validator> = {
   Attestation: validateAttestation,
   Grant: validateGrant,
   CheckRequirement: validateCheckRequirement,
+  CoursePrerequisite: validateCoursePrerequisite,
   Workspace: validateWorkspace,
   MergeRequest: validateMergeRequest,
   LearningDataset: validateLearningDataset,
