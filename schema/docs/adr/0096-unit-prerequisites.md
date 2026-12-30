@@ -130,8 +130,10 @@ issue #275), and a course's outcomes become `Declaration`s on its unit (ADR-0077
 13. **The Design Graph draws a prerequisite from what comes first to what requires it,** for this
     record and for `PrerequisiteRecord` alike: the order a learner meets them. Today a link between
     two records of one column is drawn in the order of the schema's fields, which would point from a
-    course to its prerequisite. A view that ranks units by prerequisite is not part of this record
-    (open question 2).
+    course to its prerequisite. Within its column a record is ranked by such links: it sits in the
+    sub-column of its depth, the longest chain of them ending at it, under the column's one header,
+    so a chain reads left to right (open question 2). A link that closes a cycle has no depth and
+    is drawn unranked, as every such link was before.
 
 ## The spike
 
@@ -175,12 +177,15 @@ outside this repository.
 This record is accepted when:
 
 1. the trial set's 41 links are written to a hub on the spike branch, and each reads back with its
-   direction and its stated rule;
+   direction and its stated rule; *done 2026-12-29* on a local hub, all 41 with their rule;
 2. one path read from the last course of the longest chain returns all five courses before it;
+   *done 2026-12-29*;
 3. a test shows that writing a unit link changes no objective link and no coverage result;
-4. the engine refuses a unit that requires itself, with a failing and a passing test;
+   *done 2026-12-29* (`coursePrerequisite.test.ts`, with its control);
+4. the engine refuses a unit that requires itself, with a failing and a passing test; *done
+   2026-12-29*;
 5. the Design Graph draws a unit link with its direction readable, and either a ranked view is
-   built or it has an issue of its own;
+   built or it has an issue of its own; *done 2026-12-29:* ranked within its column (decision 13);
 6. the figures in Context are checked against the source data; any that differ are corrected here
    before the Status changes. *Done 2026-12-29:* two corrected (Context, last paragraph).
 
@@ -201,9 +206,14 @@ This record is accepted when:
    out for them. *Recommendation:* decide from what the spike's suggested links show.
 2. **A view that ranks units by prerequisite.** The Design Graph's columns are lifecycle stages, so
    every course is one column and the links run inside it, outside the layout's ranking. A
-   curriculum map needs units in columns by prerequisite depth. *Recommendation:* try the Focus
-   page and the full graph on the trial set first; build the view, or give it an issue, from what
-   that shows.
+   curriculum map needs units in columns by prerequisite depth. *Answered 2026-12-29 by trying it
+   on the trial set:* the full graph drew 37 courses in one column with the links as loops beside
+   it, and the Focus page drew a course's one step only. The layout now ranks a column's own
+   records (decision 13): the courses spread over six sub-columns, the longest chain reads left to
+   right, and an upstream selection from the last course lights it whole. Two limits remain. With
+   every record shown, 244 objectives still fit the window too small to read, so at that size the
+   view is for following a selection; and an objective's Focus page is the lifecycle walk, which
+   follows neither kind of prerequisite, so it draws the objective alone.
 3. **"Prerequisite or concurrent" as a value,** when a tool has to tell it from either alone
    (decision 6).
 
