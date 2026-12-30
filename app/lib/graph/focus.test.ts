@@ -6,7 +6,7 @@
 import { CLASS_CATEGORY, CLASS_KEY } from '@armature/types';
 import { describe, expect, it } from 'vitest';
 import { app } from '../api/app';
-import { derive } from './derive';
+import { derive, type Doc } from './derive';
 import { FIXTURE } from './fixture';
 import { TRACEABLE, attestationStates, focusOfNeighbors, focusOfTrace, focusPath, restrict } from './focus';
 
@@ -53,6 +53,34 @@ describe('focus', () => {
     const f = focusOfNeighbors(g, 'DesignNote/note');
     expect(sorted(f.ids)).toEqual(['AssessmentItem/i1', 'DesignNote/note']);
     expect(f.lit.edges.size).toBe(1);
+  });
+
+  it("adds what the trace does not follow: an objective's prerequisites, the courses declaring it (ADR-0096)", () => {
+    // A trace from o2 that reaches nothing; the fixture's PrerequisiteRecord says o2 requires o1.
+    const f = focusOfTrace(g, { root: { id: 'LearningObjective/o2' }, nodes: [{ id: 'LearningObjective/o2' }], edges: [], annotations: [] });
+    expect(f.ids.has('LearningObjective/o1')).toBe(true);
+    expect(f.lit.edges.has('PrerequisiteRecord/pr')).toBe(true);
+
+    const docs: Doc[] = [
+      { '@id': 'Course/c', '@type': 'Course', label: 'C' },
+      { '@id': 'LearningObjective/x', '@type': 'LearningObjective', label: 'x' },
+      { '@id': 'CourseObjective/cx', '@type': 'CourseObjective', course: 'Course/c', target: 'LearningObjective/x' },
+    ];
+    const h = derive(docs);
+    const fx = focusOfTrace(h, { root: { id: 'LearningObjective/x' }, nodes: [{ id: 'LearningObjective/x' }], edges: [], annotations: [] });
+    expect(sorted(fx.ids)).toEqual(['Course/c', 'LearningObjective/x']);
+  });
+
+  it("draws a course's whole chain of prerequisites both ways, and not its siblings (ADR-0096)", () => {
+    const course = (id: string): Doc => ({ '@id': `Course/${id}`, '@type': 'Course', label: id });
+    const requires = (c: string, p: string): Doc => ({ '@id': `CoursePrerequisite/${c}-${p}`, '@type': 'CoursePrerequisite', course: `Course/${c}`, prerequisite: `Course/${p}` });
+    // a ← b ← c ← d, and s also requires a: s is c's sibling's sibling, not its lineage.
+    const h = derive([course('a'), course('b'), course('c'), course('d'), course('s'), requires('b', 'a'), requires('c', 'b'), requires('d', 'c'), requires('s', 'a')]);
+    const f = focusOfNeighbors(h, 'Course/c');
+    expect(sorted(f.ids)).toEqual(['Course/a', 'Course/b', 'Course/c', 'Course/d']);
+    expect(f.lit.edges.size).toBe(3);
+    // The control: from a, the walk does reach s, so leaving it out above is the walk's choice.
+    expect(focusOfNeighbors(h, 'Course/a').ids.has('Course/s')).toBe(true);
   });
 
   it('names the Focus page of a record', () => {

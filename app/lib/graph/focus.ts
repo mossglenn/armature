@@ -5,7 +5,7 @@
  * the Graph rather than a second renderer. Pure, like the rest of lib/graph.
  */
 import type { DerivedGraph, GraphNode } from './derive';
-import { neighbors, traceSelection, type Selection } from './relations';
+import { neighbors, reach, traceSelection, type Selection } from './relations';
 
 /**
  * The types the trace read walks from (docs/api.md, `untraceable_type` for
@@ -47,17 +47,53 @@ export interface Focus {
   states: Map<string, string>;
 }
 
-/** The focus of a traceable record: the trace's nodes, its edges lit, its attestation states. */
+/**
+ * The focus of a traceable record: the trace's nodes, its edges lit, its
+ * attestation states; with what the trace does not follow (ADR-0096, the
+ * spike): the records a relationship joins the root to directly (an
+ * objective's prerequisites and the courses declaring it), and its lineage.
+ */
 export function focusOfTrace(graph: DerivedGraph, trace: TraceLike): Focus {
-  const lit = traceSelection(graph, trace);
+  const lit = union(traceSelection(graph, trace), joined(graph, trace.root.id), lineage(graph, trace.root.id));
   const ids = new Set([trace.root.id, ...lit.nodes]);
   return { root: trace.root.id, ids, lit, states: attestationStates(trace.annotations) };
 }
 
-/** The focus of any other record: what it references and what references it (plan §3.2). */
+/** The focus of any other record: what it references and what references it (plan §3.2), and its lineage. */
 export function focusOfNeighbors(graph: DerivedGraph, id: string): Focus {
-  const lit = neighbors(graph, id);
+  const lit = union(neighbors(graph, id), lineage(graph, id));
   return { root: id, ids: new Set(lit.nodes), lit, states: new Map() };
+}
+
+/**
+ * A record's lineage: every record a chain of same-stage edges leads to it
+ * from (what it builds on) or from it to (what builds on it), so a course's
+ * page shows the whole chain of its prerequisites rather than one step.
+ * Upstream and downstream are walked apart: a record that shares a
+ * prerequisite with the root is a sibling, not its lineage.
+ */
+export function lineage(graph: DerivedGraph, id: string): Selection {
+  const within: DerivedGraph = { ...graph, edges: graph.edges.filter((e) => e.sameStage) };
+  return union(reach(within, id, 'upstream', Infinity), reach(within, id, 'downstream', Infinity));
+}
+
+/** The root and the records its relationship edges join it to, whatever the trace follows. */
+function joined(graph: DerivedGraph, id: string): Selection {
+  const nodes = new Set([id]);
+  const edges = new Set<string>();
+  for (const e of graph.edges) {
+    if (e.kind !== 'junction' || (e.source !== id && e.target !== id)) continue;
+    edges.add(e.id);
+    nodes.add(e.source === id ? e.target : e.source);
+  }
+  return { nodes, edges };
+}
+
+function union(...selections: Selection[]): Selection {
+  return {
+    nodes: new Set(selections.flatMap((s) => [...s.nodes])),
+    edges: new Set(selections.flatMap((s) => [...s.edges])),
+  };
 }
 
 /**
