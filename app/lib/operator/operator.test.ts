@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app } from '../api/app';
 import { InvariantError } from '../api/invariants';
-import { createOperatorStore, createStore, StoreError } from '../api/store';
+import { createOperatorStore, createStore, storeConfigFromEnv, StoreError } from '../api/store';
 import { checkBranch, WRITE_ONLY_RULES } from '../api/violations';
 import { deleteDocument, deleteScratchBranch, OperatorError, operatorMetadata, putDocuments, UNCHECKED_NOTE } from './repair';
 
@@ -454,5 +454,60 @@ describe('a CheckRequirement (ADR-0070 decision 5)', () => {
     }
     const message = (await main.log({ count: 5 })).find((c) => c.message.includes(byRoute))?.message;
     expect(message).toContain('1 grant(s) and 1 requirement(s) on it revoked');
+  });
+});
+
+describe('the first person of an instance with no seed (found 2026-12-29)', () => {
+  // A database with the schema and nobody registered, as a new instance is
+  // without the seed. The operator tools read TERMINUS_DB at each call, so the
+  // file points them at it for these tests and back afterwards.
+  const db = `${process.env.TERMINUS_DB}_seedless_${stamp}`;
+  const seeded = process.env.TERMINUS_DB;
+  const PERSON = `first-${stamp}@example.edu`;
+  const id = `User/first-${stamp}`;
+  const first = [
+    { '@type': 'User', '@id': id, displayName: 'The first administrator', externalId: PERSON },
+    { '@type': 'Grant', user: id, role: 'Administrator', status: 'Active', rationale: 'The instance administrator' },
+    { '@type': 'Grant', user: id, role: 'Maintainer', branch: 'main', status: 'Active', rationale: 'Writes main' },
+  ];
+
+  beforeAll(async () => {
+    const { schema } = (await (await app.request('/api/v1/export')).json()) as { schema: Record<string, unknown>[] };
+    const main = createOperatorStore({ branch: 'main' }, { ...storeConfigFromEnv(), db });
+    await main.ensureDatabase();
+    await main.replaceSchema(schema, { author: 'User/operator-test', message: 'The schema alone, for a seedless instance' });
+    process.env.TERMINUS_DB = db;
+  });
+
+  afterAll(async () => {
+    process.env.TERMINUS_DB = seeded;
+    await createOperatorStore({ branch: 'main' }, { ...storeConfigFromEnv(), db }).deleteDatabase().catch(() => undefined);
+  });
+
+  it('refuses a first person the input does not register, saying what to include', async () => {
+    await expect(putDocuments({ branch: 'main', documents: first.slice(1), as: PERSON, reason: 'x' })).rejects.toThrow(/include their User, with its @id/);
+    await expect(putDocuments({ branch: 'main', documents: [{ ...first[0], '@id': undefined }, ...first.slice(1)], as: PERSON, reason: 'x' })).rejects.toThrow(/with its @id/);
+    // Nothing was written: the registry is still empty.
+    expect((await createStore({ branch: 'main' }).queryDocuments('User', {})).documents).toEqual([]);
+  });
+
+  it('writes the first person and their grants, authored by that person', async () => {
+    const { commit, ids } = await putDocuments({ branch: 'main', documents: first, as: PERSON, reason: 'The first administrator' });
+    expect(ids[0]).toBe(id);
+    const main = createStore({ branch: 'main' });
+    expect((await main.getDocument(id)).document.externalId).toBe(PERSON);
+    for (const grant of ids.slice(1)) expect((await main.getDocument(grant)).document).toMatchObject({ user: id, status: 'Active' });
+    const head = await main.head();
+    expect(head).toMatchObject({ id: commit, author: id });
+  });
+
+  it('holds only while nobody is registered: a second stranger is refused as before', async () => {
+    // The control for the case above: the same shape, once the registry holds anyone, is refused.
+    const other = `second-${stamp}@example.edu`;
+    const second = [{ '@type': 'User', '@id': `User/second-${stamp}`, displayName: 'Another', externalId: other }];
+    await expect(putDocuments({ branch: 'main', documents: second, as: other, reason: 'x' })).rejects.toThrow(/No User with externalId/);
+    // The first person, registered now, is an operator like any other.
+    const { ids } = await putDocuments({ branch: 'main', documents: second, as: PERSON, reason: 'A second person' });
+    expect(ids).toEqual([`User/second-${stamp}`]);
   });
 });
