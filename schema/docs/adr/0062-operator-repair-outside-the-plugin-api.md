@@ -299,6 +299,15 @@ registry correct meanwhile.
 > branch (ADR-0032 decision 6, note of this date; the code review of 2026-11-09's Q4). `check` on
 > `main` reports two `User` documents under one identity as `duplicate_user`.
 
+> **Note (2026-12-29):** `put` could not write an instance's first person. `--as` had to name a
+> `User` already on `main`, and an instance loaded without the seed has none, so the first
+> administrator this record promises (with ADR-0068 decision 6) could be written only where the
+> seed's designer stood in for the author. Loading a store with the schema alone found it. On a
+> `main` that holds no `User`, `--as` now names the person the same input registers, whose `User`
+> carries its `@id`; the commit is theirs. Once anyone is registered, and on every other branch,
+> `--as` is a registered person as before (`firstPerson` in `repair.ts`; `operator.test.ts`, with
+> the second stranger refused as its control).
+
 ## Alternatives considered
 
 - **A superuser mode on `/api/v1`** (a header or a role that skips the rules). Rejected: every

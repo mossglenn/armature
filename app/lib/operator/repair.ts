@@ -255,8 +255,8 @@ export async function putDocuments(opts: {
 }): Promise<WriteResult & { restored: RestoredRegistration[] }> {
   const reason = needReason(opts.reason);
   if (!opts.documents.length) throw new OperatorError('Nothing to write: the input holds no documents');
-  const who = await operatorIdentity(opts.as);
   const documents = parseDocuments(opts.documents, { operator: true });
+  const who = (await firstPerson(opts.branch, opts.as, documents)) ?? (await operatorIdentity(opts.as));
   if (opts.branch === REGISTRY_BRANCH) await requireUsersWritable(documents);
   const restored = opts.branch === REGISTRY_BRANCH ? await restoredBy(documents) : [];
   const message = opts.unchecked ? `${reason} ${UNCHECKED_NOTE}` : reason;
@@ -270,6 +270,29 @@ export async function putDocuments(opts: {
   );
   // The ids as the transient write minted them; the commit is the target's.
   return { commit, ids: result.ids, restored };
+}
+
+/**
+ * The first person of an instance with no seed: on a `main` that holds no
+ * `User` at all, `--as` names the `User` this very `put` registers, with its
+ * `@id` (the class's key is Random, and the commit's author and every
+ * `createdBy` name it in the same write). Nobody could be named otherwise:
+ * `POST /users` needs an administrator, and `--as` a registered person, so
+ * docs/deployment.md's first administrator "when the seed is not used" could
+ * not be written (found loading a seedless store, 2026-12-29). Once anyone is
+ * registered, or on any other branch, `--as` goes through `operatorIdentity`.
+ */
+async function firstPerson(branch: string, externalId: string, documents: readonly TerminusDocument[]): Promise<ResolvedUser | undefined> {
+  if (branch !== REGISTRY_BRANCH) return undefined;
+  const { documents: registered } = await createStore({ branch: REGISTRY_BRANCH }).queryDocuments('User', {}, { count: 1 });
+  if (registered.length) return undefined;
+  const user = documents.find((doc) => doc['@type'] === 'User' && doc.externalId === externalId);
+  if (!user || typeof user['@id'] !== 'string') {
+    throw new OperatorError(
+      `No User is registered on ${REGISTRY_BRANCH} yet, so --as names the first person this put registers: include their User, with its @id and externalId ${externalId}`
+    );
+  }
+  return { id: user['@id'], user: user as ResolvedUser['user'] };
 }
 
 /** A registration a `put` takes the end of back, with the grants in force that come back with it. */
