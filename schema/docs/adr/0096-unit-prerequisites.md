@@ -210,10 +210,13 @@ This record is accepted when:
    on the trial set:* the full graph drew 37 courses in one column with the links as loops beside
    it, and the Focus page drew a course's one step only. The layout now ranks a column's own
    records (decision 13): the courses spread over six sub-columns, the longest chain reads left to
-   right, and an upstream selection from the last course lights it whole. Two limits remain. With
-   every record shown, 244 objectives still fit the window too small to read, so at that size the
-   view is for following a selection; and an objective's Focus page is the lifecycle walk, which
-   follows neither kind of prerequisite, so it draws the objective alone.
+   right, and an upstream selection from the last course lights it whole. An objective's Focus
+   page was the lifecycle walk alone, which follows neither kind of prerequisite, so it drew the
+   objective by itself; a Focus page now adds what a relationship joins its record to directly and
+   its lineage, every record a chain of prerequisites leads to it from or from it to, so a
+   course's page draws its whole chain and an objective's its course and its chain. One limit
+   remains: with every record shown, 244 objectives fit the window too small to read, so at that
+   size the view is for following a selection.
 3. **"Prerequisite or concurrent" as a value,** when a tool has to tell it from either alone
    (decision 6).
 
