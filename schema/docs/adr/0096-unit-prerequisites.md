@@ -154,6 +154,15 @@ release has nothing of them to rename. The data loaded through the branch is rep
 source by a script that can be rerun after a schema change; the script and the data are kept
 outside this repository.
 
+> **Note (2026-12-30): the full set.** The source's whole worksheet was loaded the same way on
+> 2026-12-29, first on a local hub, then in place of the trial set on the server:
+>
+> - **What it holds:** 83 courses, 510 objectives, and 170 course links on `main`. 45 of the links join a course with no objectives recorded: the catalog states them, but nothing could be suggested under them. 968 suggested links between objectives are on their own branch. `check` found no violations. The longest chain is seven links, both for courses and for objectives, and neither has a cycle.
+> - **Decision 6:** the worksheet adds one listing, "one of several options, taken before or at the same time", which took no type, as decision 6 says, with the rule's text carrying it. No tool has yet had to tell it apart (open question 3).
+> - **Open question 1:** all 968 suggested links carry a confidence (345 High, 497 Medium, 126 Low) and no type. Leaving it out is what kept them honest, but the question stays open.
+> - **The trace read:** for each of the 510 objectives, on both branches, the lifecycle walk returned the objective alone, since it follows neither prerequisite record nor a course's declaration. The Focus page's additions of 2026-12-29 are what draw anything for them.
+> - **The view:** on the server's two shared CPUs, the whole branch of about 2,200 records took 44 to 49 seconds a request. The viewer lays the graph out while rendering on the server, then again in the browser, on every request (recorded on `main` by PR #419, `docs/deployment.md`, § "The DigitalOcean run"). A Focus page took about 3.5 seconds. A static copy of the viewer, outside this repository, now serves the curriculum with its layouts computed once, ahead of time. At 510 objectives the full view is still too small to read when fitted to the window.
+
 ## Alternatives considered
 
 - **Widen `PrerequisiteRecord` to units.** After ADR-0076 its ends are alignment targets, and a unit
