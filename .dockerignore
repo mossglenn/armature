@@ -12,3 +12,7 @@
 docs
 schema/docs
 scripts
+# Tests: neither image runs them, and one imports from scripts/, left out above. Next's build
+# type-checks every file it finds, tests included (since 16.4.5 at the latest; 16.1.6 passed over
+# their errors), so the viewer's build fails on that import. CI's `app` job type-checks them.
+**/*.test.ts
