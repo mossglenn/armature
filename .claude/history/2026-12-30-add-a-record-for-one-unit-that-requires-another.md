@@ -32,3 +32,5 @@
 - **The spike:** GitHub issue #415 built as a never-merged spike, with the suggested links off `main`, `prerequisiteType` optional, the data local and "amos" as the public author (Amos, 2026-12-29). In ADR-0096's Status and "The spike".
 - **The data:** the full worksheet, with the pairs whose courses have no outcomes recorded, replaces the trial set on the server (Amos, 2026-12-29). In ADR-0096's note of 2026-12-30.
 - **The rehearsal:** the Droplet run counts as PR #418's rehearsal (Amos). In `docs/deployment.md`.
+
+> **Note (2026-12-30, after the close):** PR #419 and `armature-practice` PR #60 merged, so neither is open as Done says. On Amos's word the Droplet was destroyed with its firewall, both confirmed gone, so it is no longer kept as Done says: the static copy is the only server, and a rollback is an earlier deployment of it (the private repository's `MANAGING.md`). `docs/deployment.md`'s rehearsal paragraph, which said the Droplet was kept afterward, is corrected in its own pull request.
