@@ -125,6 +125,16 @@ export default async function StartPage() {
           </section>
         )}
 
+        {/* A plain link: the page it opens is rendered for each request, for its Content Security Policy (app/proxy.ts). */}
+        {profile?.identity.resolver === 'oidc' && (
+          <section className="mt-10" aria-labelledby="you">
+            <h2 id="you" className="text-lg font-semibold">You on this instance</h2>
+            <p className={`mt-2 text-sm ${MUTED}`}>
+              <a className={LINK} href="/me">Sign in</a> to see who this instance says you are and the roles you hold.
+            </p>
+          </section>
+        )}
+
         {problems.length > 0 && (
           <p className={`mt-10 text-sm ${MUTED}`}>Some of this project&apos;s tools could not be listed. Tell whoever runs this instance.</p>
         )}
