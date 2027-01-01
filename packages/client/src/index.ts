@@ -28,7 +28,7 @@
 import type { CheckRequirement, ClassMap, ClassName, Grant, MergeRequest, TerminusDocument, User, Workspace } from '@armatureproject/types';
 
 /** The contract revision this client was written against (a dated entry of docs/client-changes.md). */
-export const CLIENT_REVISION = '2026-12-23';
+export const CLIENT_REVISION = '2027-01-01';
 
 // ── Options and results ──────────────────────────────────────────────────────
 
@@ -370,6 +370,16 @@ export interface RegisterUser {
   externalId: string;
   email?: string;
   institution?: string;
+}
+
+/** A user's record as a correction gives it: the whole of it, `externalId` and `issuer` only as they are. */
+export interface CorrectUser {
+  '@id'?: string;
+  displayName: string;
+  email?: string;
+  institution?: string;
+  externalId?: string;
+  issuer?: string;
 }
 
 /** A service that may write as a person, by a `Relay` grant naming them or naming no one in particular. */
@@ -1108,6 +1118,16 @@ export function createClient(options: ClientOptions) {
       /** `POST /users`: register a user on `main`; the caller must be registered. */
       register(opts: { message: string; user: RegisterUser }) {
         return call<WriteResult>('/users', { method: 'POST', body: opts });
+      },
+      /**
+       * `PUT /users/:id`: correct a user's `displayName`, `email` and `institution` on `main`; an
+       * administrator's (since 2027-01-01). `user` is the whole record as it should be, so an optional
+       * field left out is cleared; `externalId` and `issuer` may be repeated but not changed (400
+       * `identity_fields`). 409 `user_carried` names, in `branches`, the branches to merge or delete
+       * first. Nothing to correct writes nothing and answers without `commit`.
+       */
+      correct(id: string, opts: { message: string; user: CorrectUser }) {
+        return call<{ id: string; commit?: string }>(`/users/${encodeURIComponent(localPart('User', id))}`, { method: 'PUT', body: opts });
       },
       /**
        * `GET /users/:id/registration`: whether the registration of this user is ended and, when it
