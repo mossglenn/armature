@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { app } from '../api/app';
 import { derive, type Doc, type GraphEdge, type GraphNode } from './derive';
 import { FIXTURE } from './fixture';
-import { NODE_WIDTH, layout, type Layout } from './layout';
+import { NODE_WIDTH, keptLayouts, layout, type Layout } from './layout';
 import { columnOf } from './stages';
 
 /** Pairs of edges between the same two columns that cross, by their ends' heights (edges sharing an end excluded). */
@@ -121,6 +121,39 @@ function shuffled<T>(items: readonly T[], seed: number): T[] {
   }
   return out;
 }
+
+describe('keptLayouts', () => {
+  const laidOut = (n: number): Layout => ({ positions: new Map(), columns: [], width: n, height: n });
+
+  it('lays out once per key, and every time with no key', () => {
+    const kept = keptLayouts();
+    let calls = 0;
+    const compute = () => laidOut(++calls);
+    const first = kept('c1|view', compute);
+    expect(kept('c1|view', compute)).toBe(first);
+    expect(calls).toBe(1);
+    expect(kept('c1|other', compute)).not.toBe(first);
+    expect(calls).toBe(2);
+    kept(undefined, compute);
+    kept(undefined, compute);
+    expect(calls).toBe(4);
+  });
+
+  it('keeps the most recently used, dropping the oldest past its limit', () => {
+    const kept = keptLayouts(2);
+    let calls = 0;
+    const compute = () => laidOut(++calls);
+    kept('a', compute);
+    kept('b', compute);
+    kept('a', compute); // a is now the most recent
+    kept('c', compute); // b goes
+    expect(calls).toBe(3);
+    kept('a', compute);
+    expect(calls).toBe(3);
+    kept('b', compute);
+    expect(calls).toBe(4);
+  });
+});
 
 describe('the seed', () => {
   it('orders each column by its real edges: few crossings between neighboring columns, a compact drawing', async () => {

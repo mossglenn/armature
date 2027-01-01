@@ -19,7 +19,7 @@ import { classesIn, derive, localPart, type Chip, type Doc } from '@/lib/graph/d
 import { focusPath, isTraceable, restrict } from '@/lib/graph/focus';
 import { gridLayers } from '@/lib/graph/grid';
 import { headerFor } from '@/lib/graph/headers';
-import { NODE_HEIGHT, NODE_WIDTH, layout, type Column } from '@/lib/graph/layout';
+import { NODE_HEIGHT, NODE_WIDTH, keptLayouts, layout, type Column } from '@/lib/graph/layout';
 import { applyLens, namedCommits, type LensReads, type LensView } from '@/lib/graph/lenses';
 import { assignPorts } from '@/lib/graph/ports';
 import { neighbors, reach, traceSelection, type Selection } from '@/lib/graph/relations';
@@ -108,6 +108,9 @@ const noSubscription = () => () => {};
 function useInBrowser(): boolean {
   return useSyncExternalStore(noSubscription, () => true, () => false);
 }
+
+/** The browser's recent layouts, kept across a routed selection (lib/graph/layout.ts, keptLayouts). */
+const kept = keptLayouts();
 
 /**
  * The viewer's theme follows the system (Tailwind's `dark:` variants); React
@@ -231,8 +234,16 @@ function GraphBody({ docs, ghostIds, initial, reads: readsProp, lensReads, lensE
     return focusIds ? restrict(whole, focusIds) : whole;
   }, [docs, hidden, junctionsAsEdges, focusIds]);
   // Laid out in the browser only (useInBrowser); the server draws the placeholder.
+  // The key names everything the drawing's records come from, so a kept layout is this one.
   const inBrowser = useInBrowser();
-  const laid = useMemo(() => (inBrowser ? layout(graph.nodes, graph.edges) : undefined), [inBrowser, graph]);
+  const at = commit ?? atRef;
+  const keptKey = at === undefined ? undefined : [
+    at, [...hidden].sort().join(','), junctionsAsEdges, [...(focusIds ?? [])].sort().join(','), [...ghosts].sort().join(','),
+  ].join('|');
+  const laid = useMemo(
+    () => (inBrowser ? kept(keptKey, () => layout(graph.nodes, graph.edges)) : undefined),
+    [inBrowser, graph, keptKey],
+  );
   const ports = useMemo(() => (laid ? assignPorts(graph.edges, laid.positions) : undefined), [graph, laid]);
   const classes = useMemo(() => classesIn(graph.counts), [graph]);
   const sinceChoices = useMemo(() => namedCommits(docs), [docs]);

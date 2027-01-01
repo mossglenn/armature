@@ -132,3 +132,30 @@ export function layout(
   const graph = g.graph();
   return { positions, columns, width: graph.width ?? 0, height: graph.height ?? 0 };
 }
+
+/**
+ * The last few layouts, each under a key that fixes its input: the export's
+ * commit and everything that chooses the drawing's records (the classes
+ * hidden, junctions as edges or nodes, the focus, the ghosts). A selection is
+ * routed, and the server sends the documents again as a new array, so without
+ * this the browser laid a large branch out again on every click: 4.8 s on
+ * 2,222 records (GitHub issue #420). An export at a commit never changes, so a
+ * kept layout is exact. With no key (no commit known) every call lays out.
+ */
+export function keptLayouts(limit = 4): (key: string | undefined, compute: () => Layout) => Layout {
+  const kept = new Map<string, Layout>();
+  return (key, compute) => {
+    if (key === undefined) return compute();
+    const hit = kept.get(key);
+    if (hit) {
+      // Most recently used last, so the oldest is the first to go.
+      kept.delete(key);
+      kept.set(key, hit);
+      return hit;
+    }
+    const laid = compute();
+    kept.set(key, laid);
+    if (kept.size > limit) kept.delete(kept.keys().next().value!);
+    return laid;
+  };
+}
