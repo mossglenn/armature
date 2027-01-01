@@ -1,4 +1,4 @@
-import { CLASS_FIELDS } from '@armature/types';
+import { CLASS_FIELDS } from '@armatureproject/types';
 import { ApiError } from '../errors';
 import { StoreError, type Commit, type DocumentReader, type TerminusDocument } from '../store';
 import type { Violation, WriteContext } from './index';

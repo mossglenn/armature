@@ -3,7 +3,7 @@
  * (app/lib/desktop/core.ts) and of the workspace routes it answers through (app/lib/api/routes/
  * workspace.ts, docs/api.md's Workspace section). Kept to the fields a page uses.
  */
-import type { CheckVerdict, InstanceProfile, PersonalRequirement, WorkspaceStatus } from '@armature/client';
+import type { CheckVerdict, InstanceProfile, PersonalRequirement, WorkspaceStatus } from '@armatureproject/client';
 
 export type { InstanceProfile };
 
@@ -66,7 +66,7 @@ export interface Person {
 }
 
 /**
- * The workspace routes' answers, the hub's own types from `@armature/client`, not copies: the pages
+ * The workspace routes' answers, the hub's own types from `@armatureproject/client`, not copies: the pages
  * read what the core relays from those routes, and a field the route gains or renames is then a
  * compile error here, not a page quietly reading `undefined` (the 2026-11-09 review's P15 and D8).
  */
@@ -84,12 +84,12 @@ export type {
   Violation,
   WorkspaceRecord,
   WorkspaceStatus,
-} from '@armature/client';
+} from '@armatureproject/client';
 
 /** `elsewhere`'s answer: the person's workspaces on the instance that are not on this computer (ADR-0072 decision 7). */
 export interface Elsewhere {
-  unlinked: import('@armature/client').RemoteWorkspace[];
-  linkedElsewhere: import('@armature/client').RemoteWorkspace[];
+  unlinked: import('@armatureproject/client').RemoteWorkspace[];
+  linkedElsewhere: import('@armatureproject/client').RemoteWorkspace[];
 }
 
 /** `awaitRemoteChange`'s answer: where to ask from next, and whether a merge request's health may have changed. */
@@ -100,7 +100,7 @@ export interface RemoteChange {
 }
 
 /** A commit as the branch log gives it, newest first. */
-export type { Commit as CommitEntry } from '@armature/client';
+export type { Commit as CommitEntry } from '@armatureproject/client';
 
 export const isVerdicts = (value: unknown): value is CheckVerdict[] =>
   Array.isArray(value) && value.every((v) => typeof v === 'object' && v !== null && typeof (v as CheckVerdict).check === 'string' && typeof (v as CheckVerdict).conclusion === 'string');

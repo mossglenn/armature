@@ -22,7 +22,7 @@
 #             the app and the packages type-check (`tsc`; lint alone missed
 #             an argument-count error once, 2026-10-20), the vocabulary and the
 #             document that argues it agree (check:vocabulary and
-#             @armature/vocabulary's own tests, ADR-0073; they read
+#             @armatureproject/vocabulary's own tests, ADR-0073; they read
 #             docs/naming-vocabulary.md, and need no entry in the `changes` step
 #             because this job always runs), and the standalone hub,
 #             the operator tools and the desktop program's core bundle
@@ -79,13 +79,13 @@
 #             and the Design Graph driven in Chromium: the seed drawn, a record
 #             selected, a view reproduced from its URL, no console error.
 #
-#   client    Installs @armature/client, @armature/types and @armature/vocabulary
+#   client    Installs @armatureproject/client, @armatureproject/types and @armatureproject/vocabulary
 #             the way another repository does (packages/client/install-check/run.sh, 2026-10-25):
 #             packed from this checkout, installed with pnpm outside the npm
 #             workspace, then type-checked with a Next app's options and run under
 #             Vitest, tsx and a Next build, the tools CoQui uses. Added after the
 #             README's install failed for an outside consumer: the client depended
-#             on @armature/types@0.1.0, which resolves only inside the workspace.
+#             on @armatureproject/types@0.1.0, which resolves only inside the workspace.
 #
 #   files     The suites that need no store (app/vitest.files.config.mts: the
 #             file-backed store's modules, the workspace folder on disk, and the

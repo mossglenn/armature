@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { ConflictList, type Conflict } from '@/components/ConflictList';
-import { terms } from '@armature/vocabulary';
+import { terms } from '@armatureproject/vocabulary';
 import { GENERAL, sentence, useInstance } from '@/lib/instance';
 import type { Refusal } from '@/lib/types';
 
@@ -24,7 +24,7 @@ const SAID: Record<string, string> = {
 };
 
 /**
- * The refusal codes whose words the vocabulary holds (`@armature/vocabulary`, ADR-0073): the term
+ * The refusal codes whose words the vocabulary holds (`@armatureproject/vocabulary`, ADR-0073): the term
  * whose identifiers name the code. Taken from the package, so the page is not a second copy of the
  * words, and so they name the instance by its own name, which a hub's message cannot. Every other
  * refusal keeps the hub's or the core's own message, which use the same names since 2026-11-19.

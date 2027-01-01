@@ -14,8 +14,8 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@armature/client": "file:../packages/client",
-    "@armature/vocabulary": "file:../packages/vocabulary",
+    "@armatureproject/client": "file:../packages/client",
+    "@armatureproject/vocabulary": "file:../packages/vocabulary",
     "@tauri-apps/api": "2.12.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

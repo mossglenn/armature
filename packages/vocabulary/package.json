@@ -1,5 +1,5 @@
 {
-  "name": "@armature/vocabulary",
+  "name": "@armatureproject/vocabulary",
   "version": "0.1.0",
   "description": "The names Armature's tools share: one JSON file of terms, reserved words and avoided words, its JSON Schema, and two functions a tool checks its own strings with (ADR-0073)",
   "license": "MIT",

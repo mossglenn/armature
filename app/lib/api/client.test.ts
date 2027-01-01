@@ -1,5 +1,5 @@
 /**
- * The contract test for @armature/client (Phase 7): the typed client over the
+ * The contract test for @armatureproject/client (Phase 7): the typed client over the
  * Hono app in-process, through the client's `fetch` option, so every call
  * crosses the same boundary a plugin's would without a server. What is checked
  * is the client's side of the contract (docs/api.md): refs, the commit from
@@ -7,7 +7,7 @@
  * error body as a HubError. The routes' own behavior is app.test.ts,
  * write.test.ts, intelligence.test.ts and export.test.ts.
  */
-import { CLIENT_REVISION, createClient, HubError } from '@armature/client';
+import { CLIENT_REVISION, createClient, HubError } from '@armatureproject/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app } from './app';
 
@@ -23,7 +23,7 @@ const hub = createClient({
   fetch: (input, init) => app.request(input, init),
 });
 
-describe('@armature/client over the app in-process', () => {
+describe('@armatureproject/client over the app in-process', () => {
   beforeAll(async () => {
     await hub.branches.create(BRANCH);
   });

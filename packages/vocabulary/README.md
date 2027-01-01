@@ -1,4 +1,4 @@
-# @armature/vocabulary
+# @armatureproject/vocabulary
 
 The names Armature's tools share, so that a workspace, a commit, a merge request and a refusal go by the same word in every tool a person opens. It is a suggestion from the toolkit: no hub serves it or enforces it, and it covers only the names for what Armature defines. A tool's own concepts keep their own words, under one rule: never use a shared word for something else.
 
@@ -24,7 +24,7 @@ There are three audiences: `people` (designers, reviewers, researchers), `admini
 ## Using it
 
 ```ts
-import { findAvoided, isReserved, terms } from '@armature/vocabulary';
+import { findAvoided, isReserved, terms } from '@armatureproject/vocabulary';
 
 // A label, keyed on the id, so a renamed word changes nothing in your code.
 const label = terms['action.push'].name;                        // "Push"
@@ -64,7 +64,7 @@ The marker exempts that word for the whole text passed, so pass one string with 
 There is no command line yet (ADR-0073, open question 3). A tool calls the function from its own suite:
 
 ```ts
-import { findAvoided } from '@armature/vocabulary';
+import { findAvoided } from '@armatureproject/vocabulary';
 
 test('the buttons use the shared words', () => {
   for (const label of Object.values(LABELS)) expect(findAvoided(label, 'people')).toEqual([]);
@@ -73,7 +73,7 @@ test('the buttons use the shared words', () => {
 
 ### From another language
 
-Read `vocabulary.json` and validate it against `vocabulary.schema.json`. Both are exported (`@armature/vocabulary/vocabulary.json`), and they are plain files in the repository at `packages/vocabulary/`.
+Read `vocabulary.json` and validate it against `vocabulary.schema.json`. Both are exported (`@armatureproject/vocabulary/vocabulary.json`), and they are plain files in the repository at `packages/vocabulary/`.
 
 ## Installing it
 
@@ -83,7 +83,7 @@ The package ships TypeScript source and no build, and has no dependencies. Insid
 pnpm add github:mossglenn/armature#path:packages/vocabulary
 ```
 
-A Next.js app adds `'@armature/vocabulary'` to `transpilePackages`; Vitest and `tsx` need nothing. The consumer's `tsconfig.json` needs `resolveJsonModule`, which a Next.js app has. CI's install check (`packages/client/install-check/`) proves all of this from outside the workspace.
+A Next.js app adds `'@armatureproject/vocabulary'` to `transpilePackages`; Vitest and `tsx` need nothing. The consumer's `tsconfig.json` needs `resolveJsonModule`, which a Next.js app has. CI's install check (`packages/client/install-check/`) proves all of this from outside the workspace.
 
 ## Versions
 

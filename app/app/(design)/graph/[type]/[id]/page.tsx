@@ -1,4 +1,4 @@
-import { HubError } from '@armature/client';
+import { HubError } from '@armatureproject/client';
 import { notFound } from 'next/navigation';
 import { GraphView } from '../../GraphView';
 import { lensReadsFor } from '../../lensReads';

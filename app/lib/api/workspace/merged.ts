@@ -1,5 +1,5 @@
-import type { ArmatureClient } from '@armature/client';
-import type { ClassName } from '@armature/types';
+import type { ArmatureClient } from '@armatureproject/client';
+import type { ClassName } from '@armatureproject/types';
 import type { HubConfig } from '../config';
 import { ApiError } from '../errors';
 import { referencedIds } from '../export/exporter';

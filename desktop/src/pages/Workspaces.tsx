@@ -8,7 +8,7 @@ import { verbatim } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import type { Backend } from '@/lib/backend';
 import { useInstance } from '@/lib/instance';
-import { terms } from '@armature/vocabulary';
+import { terms } from '@armatureproject/vocabulary';
 import type { Elsewhere, Refusal, RemoteWorkspace, Untold, WorkspaceRecord, WorkspaceStatus } from '@/lib/types';
 import { useRequest } from '@/lib/useShell';
 

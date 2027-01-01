@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
  * generate-types.js
- * Generates the @armature/types package (packages/types/src/types.ts and
+ * Generates the @armatureproject/types package (packages/types/src/types.ts and
  * schemas.ts) from Armature's schema.json.
  *
  * schema.json is the single source of truth for all type information.
  * This generator derives TypeScript interfaces and union types from it
  * so that the types package never needs to be hand-maintained. The app
- * imports them as `@armature/types` and `@armature/types/schemas` (a
+ * imports them as `@armatureproject/types` and `@armatureproject/types/schemas` (a
  * workspace package since Phase 7, 2026-10-21; before that, app/lib/).
  *
  * Usage (from repo root):
@@ -433,7 +433,7 @@ line();
 line(`export type ClassName = keyof typeof CLASS_CATEGORY;`);
 line(`export type ClassCategory = typeof CLASS_CATEGORY[ClassName];`);
 line();
-line(`/** Every class name mapped to its interface, so a client can type a read by the class it names (Phase 7, @armature/client). */`);
+line(`/** Every class name mapped to its interface, so a client can type a read by the class it names (Phase 7, @armatureproject/client). */`);
 line(`export interface ClassMap {`);
 for (const entry of Object.values(classes)) {
   line(`  ${entry['@id']}: ${entry['@id']};`);

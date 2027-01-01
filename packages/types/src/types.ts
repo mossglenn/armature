@@ -550,7 +550,7 @@ export const CLASS_CATEGORY = {
 export type ClassName = keyof typeof CLASS_CATEGORY;
 export type ClassCategory = typeof CLASS_CATEGORY[ClassName];
 
-/** Every class name mapped to its interface, so a client can type a read by the class it names (Phase 7, @armature/client). */
+/** Every class name mapped to its interface, so a client can type a read by the class it names (Phase 7, @armatureproject/client). */
 export interface ClassMap {
   User: User;
   Grant: Grant;

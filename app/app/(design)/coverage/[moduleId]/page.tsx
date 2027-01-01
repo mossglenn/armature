@@ -5,7 +5,7 @@ import {
   type ItemStatistic,
   type ModuleContentReport,
   type PlacedActivity,
-} from '@armature/client';
+} from '@armatureproject/client';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { focusPath } from '@/lib/graph/focus';
@@ -18,7 +18,7 @@ const FOCUS_LINK = 'hover:underline';
 /**
  * The Coverage View (plan §4 Phase 4; PROJECT_CONTEXT's demo payoff): a
  * read-only page over GET /api/v1/intelligence/coverage/:moduleId, read from
- * the hub over HTTP through @armature/client, so the page is a client of the
+ * the hub over HTTP through @armatureproject/client, so the page is a client of the
  * API like any plugin and never reads the store (lib/viewer.ts).
  * `?branch=` reads another branch; `?fullyAssessedAt=&overAssessedAbove=`
  * change the cut (architecture decision record ADR-0029, decision 3); the

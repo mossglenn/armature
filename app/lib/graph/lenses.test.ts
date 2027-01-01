@@ -3,7 +3,7 @@
  * marks the right records and its legend reproduces its read's numbers, on
  * the fixture with hand-written reads and on the seed through the hub.
  */
-import type { AlignmentReport, AttestationsReport, CourseCoverageReport, CoverageReport } from '@armature/client';
+import type { AlignmentReport, AttestationsReport, CourseCoverageReport, CoverageReport } from '@armatureproject/client';
 import { describe, expect, it } from 'vitest';
 import { app } from '../api/app';
 import { derive, type Doc } from './derive';

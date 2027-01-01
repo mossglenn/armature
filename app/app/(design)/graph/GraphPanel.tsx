@@ -1,6 +1,6 @@
 'use client';
 
-import type { HistoryResult } from '@armature/client';
+import type { HistoryResult } from '@armatureproject/client';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Glyph } from './ArmatureNode';

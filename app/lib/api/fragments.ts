@@ -1,4 +1,4 @@
-import { CLASS_CATEGORY, CLASS_FIELDS, type FieldShape } from '@armature/types';
+import { CLASS_CATEGORY, CLASS_FIELDS, type FieldShape } from '@armatureproject/types';
 import type { TerminusDocument } from './store';
 
 /**

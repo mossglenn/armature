@@ -4,7 +4,7 @@ import type { Settings } from '@/lib/types';
 
 /**
  * The instance's own name, which every sentence that names the shared installation uses
- * (`@armature/vocabulary`, the terms `instance.own-name` and `instance`; docs/naming-vocabulary.md
+ * (`@armatureproject/vocabulary`, the terms `instance.own-name` and `instance`; docs/naming-vocabulary.md
  * §4): "Changed on Westfield Armature", never "the remote". The name is the one the instance gave
  * for itself and the person confirmed when connecting, kept in the settings, which every reply of
  * the core's `start` carries. Before a connection, or for an instance that gave none, the general

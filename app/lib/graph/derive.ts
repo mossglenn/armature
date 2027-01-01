@@ -26,7 +26,7 @@
  *   between objectives) is marked `sameStage` so the layout can leave it out
  *   of the ranking.
  */
-import { CLASS_ANCESTORS, CLASS_CATEGORY, CLASS_FIELDS, type ClassName, type TerminusDocument } from '@armature/types';
+import { CLASS_ANCESTORS, CLASS_CATEGORY, CLASS_FIELDS, type ClassName, type TerminusDocument } from '@armatureproject/types';
 import { JUNCTION_STAGE_OFFSET, isAnnotationClass, stageOf, toneOf, type Tone } from './stages';
 
 /** A document as the export returns it: the store's shape, fields unknown here. */

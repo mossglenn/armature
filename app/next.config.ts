@@ -14,8 +14,8 @@ const nextConfig: NextConfig = {
   redirects: async () => [{ source: "/connect", destination: "/", permanent: false }],
   // The two packages ship TypeScript source, not a build; Next compiles them
   // with the app (see packages/types/README.md). The pages are a client of the
-  // hub through @armature/client, like any plugin.
-  transpilePackages: ["@armature/types", "@armature/client"],
+  // hub through @armatureproject/client, like any plugin.
+  transpilePackages: ["@armatureproject/types", "@armatureproject/client"],
 };
 
 export default nextConfig;

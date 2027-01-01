@@ -1,4 +1,4 @@
-// @armature/vocabulary: the names Armature's tools share (ADR-0073).
+// @armatureproject/vocabulary: the names Armature's tools share (ADR-0073).
 //
 // The source is ../vocabulary.json, edited by hand and readable from any language;
 // ../vocabulary.schema.json is its JSON Schema. This module is the same data typed

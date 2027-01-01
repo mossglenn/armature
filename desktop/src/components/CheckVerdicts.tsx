@@ -11,7 +11,7 @@ export interface Override {
   reason: string;
 }
 
-/** A check's result in the vocabulary's words (`@armature/vocabulary`, reserved for `check-result`): the API's `conclusion` is the identifier. */
+/** A check's result in the vocabulary's words (`@armatureproject/vocabulary`, reserved for `check-result`): the API's `conclusion` is the identifier. */
 const RESULT: Record<string, string> = { pass: 'Passed', neutral: 'Neutral', pending: 'Waiting for a report', fail: 'Failed', error: 'Could not run' };
 
 const resultBadge = (verdict: CheckVerdict): { variant: 'success' | 'warning' | 'outline' | 'muted'; text: string } => {

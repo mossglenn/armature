@@ -1,4 +1,4 @@
-import { CLASS_CATEGORY } from '@armature/types';
+import { CLASS_CATEGORY } from '@armatureproject/types';
 import type { TerminusDocument } from '../store';
 import type { Violation } from './index';
 

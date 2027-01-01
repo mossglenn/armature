@@ -155,7 +155,7 @@ pub fn connect_remote(link: &str) -> Option<String> {
 pub const MAX_LINK: usize = 2048;
 
 /// The actions a tool may hand over to the program by a link (GitHub issue #176, decided 2026-12-01), by the
-/// names of `@armature/vocabulary`'s terms (`action.push`, `action.update-from-parent`,
+/// names of `@armatureproject/vocabulary`'s terms (`action.push`, `action.update-from-parent`,
 /// `action.open-merge-request`): the three a tool sends the person to the program for.
 pub const LINK_ACTIONS: &[&str] = &["push", "update-from-parent", "open-merge-request"];
 

@@ -1,5 +1,5 @@
-import { CLASS_CATEGORY, type ClassName } from '@armature/types';
-import type { AttestationsReport, HistoryResult, TraceReport } from '@armature/client';
+import { CLASS_CATEGORY, type ClassName } from '@armatureproject/types';
+import type { AttestationsReport, HistoryResult, TraceReport } from '@armatureproject/client';
 import { isTraceable } from '@/lib/graph/focus';
 import type { viewerHub } from '@/lib/viewer';
 

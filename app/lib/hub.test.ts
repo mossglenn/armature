@@ -7,7 +7,7 @@
  * stable code, and a clean stop. The routes themselves are the other suites.
  */
 import { request } from 'node:http';
-import { createClient, HubError } from '@armature/client';
+import { createClient, HubError } from '@armatureproject/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app } from './api/app';
 import { configFromEnv } from './api/config';

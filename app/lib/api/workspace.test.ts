@@ -8,7 +8,7 @@
  */
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { createClient } from '@armature/client';
+import { createClient } from '@armatureproject/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startHub, type RunningHub } from '../hub';
 import { app, createApp } from './app';
@@ -169,7 +169,7 @@ describe('over the file-backed store in memory', () => {
       expect(status.body.remote).toEqual({ head: record.base, moved: false, link: 'here', parent: { branch: 'main', head: mainHead, base: record.base, behind: false } });
     });
 
-    it('@armature/client reads the same status through its workspace functions', async () => {
+    it('@armatureproject/client reads the same status through its workspace functions', async () => {
       const client = createClient({ baseUrl: 'http://localhost', user: USER, localToken: TOKEN, fetch: (input, init) => workspace.request(input, init) });
       const { data } = await client.workspace.status(BRANCH);
       expect(data.workspace.base).toBe(record.base);
@@ -479,7 +479,7 @@ describe('over the file-backed store in memory', () => {
       expect(status).toMatchObject({ localCommits: 1, pushed: 1, unpushed: 0, remote: { head: first.remote, moved: false } });
     });
 
-    it('a second push with nothing new is up to date, and @armature/client reads it', async () => {
+    it('a second push with nothing new is up to date, and @armatureproject/client reads it', async () => {
       const client = createClient({ baseUrl: 'http://localhost', user: USER, localToken: TOKEN, fetch: (input, init) => workspace.request(input, init) });
       const { data } = await client.workspace.push(BRANCH);
       expect(data).toMatchObject({ pushed: [], remoteHead: first.remote, upToDate: true });

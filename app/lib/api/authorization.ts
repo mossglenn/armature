@@ -1,5 +1,5 @@
 import type { Context } from 'hono';
-import type { GrantRole } from '@armature/types';
+import type { GrantRole } from '@armatureproject/types';
 import { hubOf, storeFor, type HubConfig } from './config';
 import { ApiError } from './errors';
 import { grantsAt, isActive, ruleInForce, type GrantDocument } from './grants';

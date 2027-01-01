@@ -1,4 +1,4 @@
-import { CLASS_ANCESTORS, CLASS_FIELDS, type FieldShape } from '@armature/types';
+import { CLASS_ANCESTORS, CLASS_FIELDS, type FieldShape } from '@armatureproject/types';
 import type { TerminusDocument } from '../store';
 import { handleFor, handleOf, isAgentExternalId } from '../identity';
 import slicesJson from './slices.json';

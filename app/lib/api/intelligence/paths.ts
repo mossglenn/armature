@@ -1,6 +1,6 @@
-import * as generated from '@armature/types';
-import { CLASS_FIELDS, type FieldShape } from '@armature/types';
-import { DOCUMENT_SCHEMAS } from '@armature/types/schemas';
+import * as generated from '@armatureproject/types';
+import { CLASS_FIELDS, type FieldShape } from '@armatureproject/types';
+import { DOCUMENT_SCHEMAS } from '@armatureproject/types/schemas';
 import { inheritsFrom, isKnownType } from '../classes';
 import { ApiError } from '../errors';
 import type { TerminusDocument } from '../store';

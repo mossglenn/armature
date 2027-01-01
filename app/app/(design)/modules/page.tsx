@@ -3,7 +3,7 @@ import { hubPublicUrl, viewerHub } from '@/lib/viewer';
 
 /**
  * The module index: the modules on a branch, each linking to its Coverage
- * View. Read from the hub over HTTP through @armature/client, like every
+ * View. Read from the hub over HTTP through @armatureproject/client, like every
  * page in this app and like any plugin (see lib/viewer.ts).
  */
 export const dynamic = 'force-dynamic';

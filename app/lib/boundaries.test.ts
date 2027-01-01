@@ -133,7 +133,7 @@ describe('what each part may import (ADR-0094 decision 2, note of 2026-12-22)', 
     // A planted hub: the loop this rule ended (ADR-0062, note of 2026-12-22), both frameworks, a test
     // using the operator's cleanup, which may, and the kinds of import a module of the hub may make.
     const hub = planted({
-      'lib/api/app.ts': "import { Hono } from 'hono';\nimport type { User } from '@armature/types';\nimport { branches } from './routes/branches';",
+      'lib/api/app.ts': "import { Hono } from 'hono';\nimport type { User } from '@armatureproject/types';\nimport { branches } from './routes/branches';",
       'lib/api/routes/branches.ts': "import { checkBranch } from '../../operator/check';\nimport { cookies } from 'next/headers';\nimport { useState } from 'react';",
       'lib/api/routes/branches.test.ts': "import { deleteScratchBranch } from '../../operator/repair';",
       'lib/operator/check.ts': '',

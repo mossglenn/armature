@@ -3,7 +3,7 @@
  * drawing rules on a fixture that has one of every case, and the seed through
  * the hub's export, derived to the drawing the page shows.
  */
-import { CLASS_CATEGORY, CLASS_KEY } from '@armature/types';
+import { CLASS_CATEGORY, CLASS_KEY } from '@armatureproject/types';
 import { describe, expect, it } from 'vitest';
 import { app } from '../api/app';
 import { chipsFor, classesIn, derive, junctionLabel, referenceFields, references, type Doc } from './derive';

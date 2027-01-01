@@ -2,7 +2,7 @@ import type { Readable, Writable } from 'node:stream';
 import { randomBytes } from 'node:crypto';
 import { chmod, mkdir, readdir } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
-import { createClient, HubError, type Discovery } from '@armature/client';
+import { createClient, HubError, type Discovery } from '@armatureproject/client';
 import { createApp } from '../api/app';
 import { RunStore } from '../api/checks';
 import { EventFeed } from '../api/events';
@@ -111,7 +111,7 @@ function text(request: ControlRequest, field: string): string {
 
 const optionalText = (request: ControlRequest, field: string): string | undefined => (request[field] === undefined ? undefined : text(request, field));
 
-/** The general word for the instance, where its own name is not known (`@armature/vocabulary`: `instance`, `instance.own-name`). */
+/** The general word for the instance, where its own name is not known (`@armatureproject/vocabulary`: `instance`, `instance.own-name`). */
 const YOUR_INSTANCE = 'your instance';
 
 /** The name where it begins a sentence: "Your instance cannot be reached". An instance's own name is written as it gave it, a host name too. */
