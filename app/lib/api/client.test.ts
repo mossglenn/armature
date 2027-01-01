@@ -178,6 +178,13 @@ describe('@armatureproject/client over the app in-process', () => {
       const refusal = await hub.users.correct(made.id, { message: 'Someone else', user: { displayName: 'x', externalId: `other-${stamp}` } }).catch((err: unknown) => err);
       expect(refusal).toBeInstanceOf(HubError);
       expect(refusal).toMatchObject({ status: 400, code: 'identity_fields', details: { field: 'externalId' } });
+      // Pinned to the list's read: written while main is where the list was read, refused once it has moved.
+      const listed = await hub.users.list();
+      const pinned = await hub.users.correct(made.id, { ifMatch: listed.commit, message: 'Pinned to the read', user: { displayName: 'Client P.' } });
+      expect(pinned.data.commit).toBeDefined();
+      const stale = await hub.users.correct(made.id, { ifMatch: listed.commit, message: 'From the same, older read', user: { displayName: 'Client Person' } }).catch((err: unknown) => err);
+      expect(stale).toMatchObject({ status: 412, code: 'precondition_failed' });
+      expect((await hub.documents.get('User', made.id)).data.displayName).toBe('Client P.');
     } finally {
       await deleteDocument({ id: made.id, branch: 'main', as: AS_OPERATOR.as, reason: 'The client test is over' }).catch(() => undefined);
     }
