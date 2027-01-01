@@ -26,6 +26,8 @@ const FIELD = 'mt-1 block w-full rounded-md border border-zinc-300 bg-white px-2
 interface Listed {
   users: Person[];
   ended: ReadonlySet<string>;
+  /** `main`'s head when the list was read: a correction is pinned to it, so one filled in from this list writes nothing if `main` moved since. */
+  commit?: string;
 }
 
 export function People({ client, me, issuer, onSignInEnded }: { client: Client; me: string; issuer?: string; onSignInEnded: (notice: string) => void }) {
@@ -47,7 +49,7 @@ export function People({ client, me, issuer, onSignInEnded }: { client: Client; 
   const load = useCallback(async () => {
     try {
       const [users, ends] = await Promise.all([client.users.list(), client.documents.list('RegistrationEnd')]);
-      setListed({ users: byKindAndName(users.data as Person[]), ended: endedUsers(ends.data as RegistrationEnd[]) });
+      setListed({ users: byKindAndName(users.data as Person[]), ended: endedUsers(ends.data as RegistrationEnd[]), commit: users.commit });
       setProblem(undefined);
     } catch (err) {
       setProblem(refused(err, 'list'));
@@ -83,7 +85,7 @@ export function People({ client, me, issuer, onSignInEnded }: { client: Client; 
       {listed && (
         <ul aria-label="Registered" className="mt-6 divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
           {listed.users.map((user) => (
-            <Row key={user['@id']} client={client} user={user} ended={listed.ended.has(user['@id'])} self={user['@id'] === me} refused={refused} done={done} reread={load} />
+            <Row key={user['@id']} client={client} user={user} read={listed.commit} ended={listed.ended.has(user['@id'])} self={user['@id'] === me} refused={refused} done={done} reread={load} />
           ))}
         </ul>
       )}
@@ -160,7 +162,7 @@ function Register({ client, issuer, refused, done }: { client: Client; issuer?: 
 
 type Mode = 'view' | 'correct' | 'end' | 'restore';
 
-function Row({ client, user, ended, self, refused, done, reread }: { client: Client; user: Person; ended: boolean; self: boolean; refused: Refused; done: (words: string) => void; reread: () => Promise<void> }) {
+function Row({ client, user, read, ended, self, refused, done, reread }: { client: Client; user: Person; read?: string; ended: boolean; self: boolean; refused: Refused; done: (words: string) => void; reread: () => Promise<void> }) {
   const [mode, setMode] = useState<Mode>('view');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | undefined>();
@@ -211,6 +213,7 @@ function Row({ client, user, ended, self, refused, done, reread }: { client: Cli
     const text = form(event);
     void act('correct', async () => {
       const { data } = await client.users.correct(user['@id'], {
+        ifMatch: read,
         message: text('message').trim(),
         user: { displayName: text('displayName').trim(), email: optional(text('email')), institution: optional(text('institution')) },
       });
@@ -276,7 +279,8 @@ function Row({ client, user, ended, self, refused, done, reread }: { client: Cli
       </div>
 
       {mode === 'correct' && (
-        <Panel label={`Correct ${user.displayName}`} onSubmit={correct} busy={busy} problem={problem} submit="Correct" working="Correcting…" cancel={() => setMode('view')}>
+        // Keyed by the record, so a read after a refusal fills the form again with the person as they are now.
+        <Panel key={JSON.stringify(user)} label={`Correct ${user.displayName}`} onSubmit={correct} busy={busy} problem={problem} submit="Correct" working="Correcting…" cancel={() => setMode('view')}>
           <Field name="displayName" label="Name" defaultValue={user.displayName} required />
           <Field name="email" label="Email" type="email" defaultValue={user.email} hint="Left empty, it is removed." />
           <Field name="institution" label="Institution" defaultValue={user.institution} hint="Left empty, it is removed." />

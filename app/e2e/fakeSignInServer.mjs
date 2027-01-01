@@ -10,7 +10,8 @@
  * none should be; `POST /test/next?answer=deny|reader|sign-in`, how the next
  * sign-in ends (`reader`: the same person, holding no role); and for the
  * People tab's tests, `GET /test/writes` (what the page sent the hub's
- * registry), `POST /test/reset` (the registry as it started) and
+ * registry), `POST /test/reset` (the registry as it started),
+ * `POST /test/change` (another administrator's change to a user) and
  * `POST /test/refuse` (the next write refused with the body sent).
  *
  *   SIGN_IN_PROVIDER_PORT   default 3102
@@ -36,6 +37,13 @@ function serve(origin) {
       response = Response.json(fake.writes);
     } else if (origin === providerOrigin && url.pathname === '/test/reset' && req.method === 'POST') {
       fake.reset();
+      response = new Response(null, { status: 204 });
+    } else if (origin === providerOrigin && url.pathname === '/test/change' && req.method === 'POST') {
+      // Another administrator's change to a user: { id, fields }.
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const { id, fields } = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      fake.change(id, fields);
       response = new Response(null, { status: 204 });
     } else if (origin === providerOrigin && url.pathname === '/test/refuse' && req.method === 'POST') {
       // The next write to the registry is refused with the body sent here, as the hub would refuse it.

@@ -23,7 +23,8 @@
  * adds is the page against their answers. Its person is the one administrator,
  * unless signed in as `reader` (the same person with no role, refused 403). `refuseNext` makes the next write refused
  * as the hub would refuse it, for what only the store's state could cause (a
- * branch holding a carried copy), and `writes` records what the page sent.
+ * branch holding a carried copy), `change` is another administrator's commit,
+ * and `writes` records what the page sent.
  */
 import { createHash, randomBytes } from 'node:crypto';
 
@@ -81,6 +82,8 @@ export interface FakeSignIn {
   refuseNext?: Refusal;
   /** Puts the registry back as it started, and forgets the writes. */
   reset(): void;
+  /** Another administrator's change to a user, a commit on `main` the page did not make. */
+  change(id: string, fields: Record<string, unknown>): void;
   /** Answers a request to either origin. */
   handle(request: Request): Promise<Response>;
   /** The tokens issued so far, for a test to see what the page holds. */
@@ -116,6 +119,10 @@ export function fakeSignIn({ providerOrigin, hubOrigin, pageOrigin }: { provider
       registry = startingRegistry();
       fake.writes = [];
       fake.refuseNext = undefined;
+    },
+    change: (id, fields) => {
+      registry.users.set(id, { ...registry.users.get(id), ...fields });
+      registry.commits += 1;
     },
   };
   const providerCors = { 'Access-Control-Allow-Origin': '*' };
@@ -223,7 +230,9 @@ export function fakeSignIn({ providerOrigin, hubOrigin, pageOrigin }: { provider
 
   /** The registry's routes, as docs/api.md's "Users" and "Ending a registration" give them. */
   async function people(request: Request, url: URL): Promise<Response> {
-    const answer = (body: unknown, status = 200) => json(body, { status, headers: { ...hubCors, 'Armature-Version': '2026-12-23' } });
+    // main's head, as ETag, on every answer, as the hub gives it on a read and a write of main.
+    const head = () => `commit${registry.commits}`;
+    const answer = (body: unknown, status = 200) => json(body, { status, headers: { ...hubCors, 'Armature-Version': '2026-12-23', ETag: `"${head()}"` } });
     const refuse = ({ status, ...body }: Refusal) => answer(body, status);
     const commit = () => {
       registry.commits += 1;
@@ -268,6 +277,8 @@ export function fakeSignIn({ providerOrigin, hubOrigin, pageOrigin }: { provider
     const before = users.get(id)!;
 
     if (request.method === 'PUT' && !action) {
+      const pinned = request.headers.get('If-Match')?.replace(/"/g, '');
+      if (pinned && pinned !== head()) return refuse({ status: 412, error: 'precondition_failed', message: `main has moved since commit ${pinned}`, expected: pinned, current: head() });
       const user = body.user ?? {};
       for (const field of ['externalId', 'issuer'] as const) {
         if (user[field] !== undefined && user[field] !== before[field]) return refuse({ status: 400, error: 'identity_fields', message: `user.${field} is kept as it is`, field });
