@@ -21,8 +21,8 @@ import { contentSecurityPolicy, encodeSetup, SETUP_HEADER, signInSetup } from '@
  * - `Cache-Control: no-store`, so no copy of the signed-in page is kept.
  *
  * Only this page: the design's pages hold no person's token, and their policy
- * is a decision of its own. A page added for administrators (GitHub issue
- * #374) is added to the matcher.
+ * is a decision of its own. The administrator's tabs (GitHub issue #374) are
+ * on this page, so they have this policy and no address of their own to add.
  */
 export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('base64');

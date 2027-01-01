@@ -13,6 +13,17 @@
  * as a hub under `oidc` and `GET /users/me` for the tokens the provider issued,
  * with the CORS (cross-origin resource sharing) answers the real hub gives a
  * listed origin (lib/api/boundary.ts). Neither is ever anything but a test's.
+ *
+ * For the administrator's People tab on /me (e2e/signIn.spec.ts), the hub also
+ * keeps a registry in memory and answers the routes of docs/api.md's "Users"
+ * with the codes it lists there: GET /users, POST /users, PUT /users/:id,
+ * GET /users/:id/registration, POST /users/:id/end and /restore, and the
+ * RegistrationEnd documents. The routes themselves are the contract suite's
+ * (lib/api/userCorrect.test.ts, registrations.test.ts); what this stand-in
+ * adds is the page against their answers. Its person is the one administrator,
+ * unless signed in as `reader` (the same person with no role, refused 403). `refuseNext` makes the next write refused
+ * as the hub would refuse it, for what only the store's state could cause (a
+ * branch holding a carried copy), and `writes` records what the page sent.
  */
 import { createHash, randomBytes } from 'node:crypto';
 
@@ -37,15 +48,45 @@ interface Code {
   challenge: string;
 }
 
+/** The registry the hub starts with: its administrator, a person with no role, an agent, and someone whose registration is ended and who held a role. */
+function startingRegistry() {
+  const users = new Map<string, Record<string, unknown>>([
+    [PERSON['@id'], { ...PERSON }],
+    ['User/reviewer', { '@id': 'User/reviewer', '@type': 'User', displayName: 'Demo Reviewer', externalId: 'sub-reviewer', email: 'reviewer@example.edu' }],
+    ['User/drafter', { '@id': 'User/drafter', '@type': 'User', displayName: 'Quiver drafter', externalId: 'agent:quiver/drafter' }],
+    ['User/former', { '@id': 'User/former', '@type': 'User', displayName: 'Former Colleague', externalId: 'sub-former', institution: 'Example University' }],
+  ]);
+  const ended = new Set(['User/former']);
+  const grants = new Map<string, Record<string, unknown>[]>([
+    [PERSON['@id'], GRANTS],
+    ['User/former', [{ '@id': 'Grant/former-unit-3', '@type': 'Grant', user: 'User/former', role: 'Maintainer', branch: 'unit-3', status: 'Active', relayedUsers: [] }]],
+  ]);
+  return { users, ended, grants, commits: 0 };
+}
+
+/** A refusal the hub would give, as its body and status. */
+export interface Refusal {
+  status: number;
+  error: string;
+  message: string;
+  [detail: string]: unknown;
+}
+
 export interface FakeSignIn {
   /** The provider's issuer, `<providerOrigin>/realms/test`. */
   issuer: string;
+  /** The writes the page sent the hub's registry, in order, with their bodies. */
+  writes: { method: string; path: string; body: unknown }[];
+  /** The refusal the next write to the registry meets, once. */
+  refuseNext?: Refusal;
+  /** Puts the registry back as it started, and forgets the writes. */
+  reset(): void;
   /** Answers a request to either origin. */
   handle(request: Request): Promise<Response>;
   /** The tokens issued so far, for a test to see what the page holds. */
   issued: string[];
-  /** The answer the authorization endpoint gives next: a sign-in, or the person cancelling. */
-  next: 'sign-in' | 'deny';
+  /** The answer the authorization endpoint gives next: a sign-in, the same person holding no role, or the person cancelling. */
+  next: 'sign-in' | 'reader' | 'deny';
 }
 
 const json = (body: unknown, init: ResponseInit & { headers?: Record<string, string> } = {}) =>
@@ -61,7 +102,22 @@ export function fakeSignIn({ providerOrigin, hubOrigin, pageOrigin }: { provider
   const issuer = `${providerOrigin}/realms/test`;
   const codes = new Map<string, Code>();
   const tokens = new Set<string>();
-  const fake: FakeSignIn = { issuer, handle, issued: [], next: 'sign-in' };
+  /** The tokens of a sign-in as `reader`: the same person, holding no role, whom the registry's routes refuse. */
+  const readers = new Set<string>();
+  const readerCodes = new Set<string>();
+  let registry = startingRegistry();
+  const fake: FakeSignIn = {
+    issuer,
+    handle,
+    issued: [],
+    next: 'sign-in',
+    writes: [],
+    reset: () => {
+      registry = startingRegistry();
+      fake.writes = [];
+      fake.refuseNext = undefined;
+    },
+  };
   const providerCors = { 'Access-Control-Allow-Origin': '*' };
   const hubCors = { 'Access-Control-Allow-Origin': pageOrigin, 'Access-Control-Expose-Headers': 'ETag, Armature-Version', Vary: 'Origin' };
 
@@ -103,6 +159,7 @@ export function fakeSignIn({ providerOrigin, hubOrigin, pageOrigin }: { provider
           if (q.get('code_challenge_method') !== 'S256' || !q.get('code_challenge')) return new Response('PKCE required', { status: 400 });
           const code = randomBytes(16).toString('base64url');
           codes.set(code, { clientId: CLIENT_ID, redirectUri, challenge: q.get('code_challenge') as string });
+          if (fake.next === 'reader') readerCodes.add(code);
           back.searchParams.set('code', code);
         }
         return new Response(null, { status: 302, headers: { Location: back.href } });
@@ -121,6 +178,7 @@ export function fakeSignIn({ providerOrigin, hubOrigin, pageOrigin }: { provider
         if (!ok) return json({ error: 'invalid_grant', error_description: 'Code not valid' }, { status: 400, headers: providerCors });
         const token = `token-${randomBytes(12).toString('hex')}`;
         tokens.add(token);
+        if (readerCodes.delete(form.get('code') ?? '')) readers.add(token);
         fake.issued.push(token);
         return json({ access_token: token, token_type: 'Bearer', expires_in: 300 }, { headers: { ...providerCors, 'Cache-Control': 'no-store' } });
       }
@@ -152,9 +210,91 @@ export function fakeSignIn({ providerOrigin, hubOrigin, pageOrigin }: { provider
       const token = request.headers.get('Authorization')?.replace(/^Bearer /, '');
       if (!token) return json({ error: 'identity_required', message: 'A bearer token is required' }, { status: 401, headers: hubCors });
       if (!tokens.has(token)) return json({ error: 'invalid_token', message: 'The token is not valid' }, { status: 401, headers: hubCors });
-      return json({ ...PERSON, issuer, grants: GRANTS }, { headers: { ...hubCors, ETag: '"c1"', 'Armature-Version': '2026-12-23' } });
+      return json({ ...registry.users.get(PERSON['@id']), issuer, grants: readers.has(token) ? [] : GRANTS }, { headers: { ...hubCors, ETag: '"c1"', 'Armature-Version': '2026-12-23' } });
+    }
+    if (url.pathname === '/api/v1/users' || url.pathname.startsWith('/api/v1/users/') || url.pathname === '/api/v1/documents/RegistrationEnd') {
+      const token = request.headers.get('Authorization')?.replace(/^Bearer /, '');
+      if (!token || !tokens.has(token)) return json({ error: 'invalid_token', message: 'The token is not valid' }, { status: 401, headers: hubCors });
+      if (readers.has(token)) return json({ error: 'forbidden', message: 'Only an administrator may', permission: 'register' }, { status: 403, headers: hubCors });
+      return people(request, url);
     }
     return json({ error: 'not_found' }, { status: 404, headers: hubCors });
+  }
+
+  /** The registry's routes, as docs/api.md's "Users" and "Ending a registration" give them. */
+  async function people(request: Request, url: URL): Promise<Response> {
+    const answer = (body: unknown, status = 200) => json(body, { status, headers: { ...hubCors, 'Armature-Version': '2026-12-23' } });
+    const refuse = ({ status, ...body }: Refusal) => answer(body, status);
+    const commit = () => {
+      registry.commits += 1;
+      return `commit${registry.commits}`;
+    };
+    const { users, ended, grants } = registry;
+    if (request.method === 'GET' && url.pathname === '/api/v1/users') return answer([...users.values()]);
+    if (request.method === 'GET' && url.pathname === '/api/v1/documents/RegistrationEnd') {
+      return answer([...users.keys()].filter((id) => ended.has(id)).map((id) => ({ '@id': `RegistrationEnd/${id.slice(5)}`, '@type': 'RegistrationEnd', user: id, status: 'Active' })));
+    }
+    const [, idPart, action] = /^\/api\/v1\/users\/([^/]+)(?:\/(registration|end|restore))?$/.exec(url.pathname) ?? [];
+    const id = idPart ? `User/${decodeURIComponent(idPart)}` : undefined;
+    const registration = (who: string) => {
+      const user = users.get(who)!;
+      if (!ended.has(who)) return { user: who, externalId: user.externalId, ended: false };
+      const held = grants.get(who) ?? [];
+      return { user: who, externalId: user.externalId, ended: true, grants: held, shown: held.map((g) => g['@id']).join(',') || 'none', services: [] };
+    };
+    if (request.method === 'GET' && id && action === 'registration') {
+      return users.has(id) ? answer(registration(id)) : refuse({ status: 404, error: 'not_found', message: `No User ${id}` });
+    }
+    if (request.method !== 'POST' && request.method !== 'PUT') return refuse({ status: 404, error: 'not_found', message: 'not found' });
+
+    const body = (await request.json()) as { message?: string; user?: Record<string, unknown>; grants?: string; shown?: string };
+    fake.writes.push({ method: request.method, path: url.pathname, body });
+    const refusal = fake.refuseNext;
+    fake.refuseNext = undefined;
+    if (refusal) return refuse(refusal);
+    if (!body.message?.trim()) return refuse({ status: 400, error: 'message_required', message: 'A write carries a message' });
+
+    if (request.method === 'POST' && url.pathname === '/api/v1/users') {
+      const user = body.user ?? {};
+      const externalId = String(user.externalId ?? '');
+      const taken = [...users.values()].find((u) => u.externalId === externalId);
+      if (taken) return refuse({ status: 409, error: 'user_exists', message: `${externalId} is registered already`, id: taken['@id'] });
+      if (externalId.startsWith('agent:') && user.issuer !== undefined) return refuse({ status: 400, error: 'bad_request', message: 'An agent carries no issuer' });
+      const newId = `User/${randomBytes(6).toString('hex')}`;
+      users.set(newId, { '@id': newId, '@type': 'User', ...user });
+      return answer({ id: newId, commit: commit() }, 201);
+    }
+    if (!id || !users.has(id)) return refuse({ status: 404, error: 'not_found', message: `No User ${id}` });
+    const before = users.get(id)!;
+
+    if (request.method === 'PUT' && !action) {
+      const user = body.user ?? {};
+      for (const field of ['externalId', 'issuer'] as const) {
+        if (user[field] !== undefined && user[field] !== before[field]) return refuse({ status: 400, error: 'identity_fields', message: `user.${field} is kept as it is`, field });
+      }
+      const after: Record<string, unknown> = { '@id': id, '@type': 'User', externalId: before.externalId, ...(before.issuer ? { issuer: before.issuer } : {}) };
+      for (const field of ['displayName', 'email', 'institution'] as const) if (user[field] !== undefined) after[field] = user[field];
+      if (JSON.stringify(Object.entries(after).sort()) === JSON.stringify(Object.entries(before).sort())) return answer({ id });
+      users.set(id, after);
+      return answer({ id, commit: commit() });
+    }
+    if (request.method === 'POST' && action === 'end') {
+      if (id === PERSON['@id']) return refuse({ status: 409, error: 'own_registration', message: 'No one ends their own registration' });
+      if (ended.has(id)) return answer(registration(id));
+      ended.add(id);
+      return answer({ ...registration(id), commit: commit() });
+    }
+    if (request.method === 'POST' && action === 'restore') {
+      if (!ended.has(id)) return refuse({ status: 409, error: 'registration_not_ended', message: `${id}'s registration is in force` });
+      const now = registration(id) as { shown: string; grants: unknown[] };
+      if (body.grants === 'affirm' && body.shown !== now.shown) return refuse({ status: 409, error: 'grants_changed', message: 'The grants changed', ...now });
+      if (body.grants === undefined && now.grants.length) return refuse({ status: 409, error: 'grants_unconfirmed', message: 'Say what becomes of the grants', ...now });
+      const removed = body.grants === 'remove' ? (grants.get(id) ?? []).map((g) => g['@id']) : [];
+      if (body.grants === 'remove') grants.delete(id);
+      ended.delete(id);
+      return answer({ user: id, externalId: before.externalId, ended: false, grants: grants.get(id) ?? [], removed, commit: commit() });
+    }
+    return refuse({ status: 404, error: 'not_found', message: 'not found' });
   }
 
   return fake;

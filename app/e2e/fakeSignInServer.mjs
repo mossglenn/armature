@@ -5,10 +5,13 @@
  * naming two origins as it does on an instance. Node runs the TypeScript it
  * imports as it is (Node 22.18 or later, as CI's).
  *
- * Two addresses of the provider's are the test's own, never a real provider's:
+ * Addresses of the provider's that are the test's own, never a real provider's:
  * `GET /test/issued`, the tokens issued, so the test can look for them where
- * none should be; and `POST /test/next?answer=deny|sign-in`, how the next
- * sign-in ends.
+ * none should be; `POST /test/next?answer=deny|reader|sign-in`, how the next
+ * sign-in ends (`reader`: the same person, holding no role); and for the
+ * People tab's tests, `GET /test/writes` (what the page sent the hub's
+ * registry), `POST /test/reset` (the registry as it started) and
+ * `POST /test/refuse` (the next write refused with the body sent).
  *
  *   SIGN_IN_PROVIDER_PORT   default 3102
  *   SIGN_IN_HUB_PORT        default 3103
@@ -29,8 +32,20 @@ function serve(origin) {
     let response;
     if (origin === providerOrigin && url.pathname === '/test/issued') {
       response = Response.json(fake.issued);
+    } else if (origin === providerOrigin && url.pathname === '/test/writes') {
+      response = Response.json(fake.writes);
+    } else if (origin === providerOrigin && url.pathname === '/test/reset' && req.method === 'POST') {
+      fake.reset();
+      response = new Response(null, { status: 204 });
+    } else if (origin === providerOrigin && url.pathname === '/test/refuse' && req.method === 'POST') {
+      // The next write to the registry is refused with the body sent here, as the hub would refuse it.
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      fake.refuseNext = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      response = new Response(null, { status: 204 });
     } else if (origin === providerOrigin && url.pathname === '/test/next' && req.method === 'POST') {
-      fake.next = url.searchParams.get('answer') === 'deny' ? 'deny' : 'sign-in';
+      const answer = url.searchParams.get('answer');
+      fake.next = answer === 'deny' || answer === 'reader' ? answer : 'sign-in';
       response = new Response(null, { status: 204 });
     } else {
       const chunks = [];
