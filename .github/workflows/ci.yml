@@ -120,6 +120,10 @@
 #
 # A pull request's run is cancelled when a newer commit is pushed to it, since its
 # result no longer describes the branch; a push to main is never cancelled.
+#
+# GitHub's own actions are used on their major tags; a third-party action is pinned
+# to a commit, its version in a comment beside it. Every workflow follows this, and
+# .github/dependabot.yml proposes their updates once a month (GitHub issue #281).
 name: CI
 
 on:
