@@ -137,3 +137,155 @@ test('takes its setup from the viewer alone, never from a header the browser sen
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Demo Designer');
   await context.close();
 });
+
+/**
+ * The administrator's People tab on /me (GitHub issue #442), against the
+ * stand-in hub's registry (e2e/fakeSignIn.ts), which answers with the codes
+ * docs/api.md gives. In this file so that it runs after the tests above, one
+ * at a time: the stand-in's next answer is shared, and a cancelled sign-in
+ * there would land on a test here.
+ */
+test.describe('the administrator’s People tab', () => {
+  test.beforeEach(async ({ request }) => {
+    await request.post(`${PROVIDER}/test/reset`);
+  });
+
+  const signIn = async (page: Page) => {
+    await page.goto(`${PAGE}/me`);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Demo Designer');
+    return page.getByRole('list', { name: 'Registered' });
+  };
+  const row = (page: Page, name: string) => page.getByRole('list', { name: 'Registered' }).getByRole('listitem').filter({ hasText: name });
+  const writes = async (request: import('@playwright/test').APIRequestContext) =>
+    (await (await request.get(`${PROVIDER}/test/writes`)).json()) as { method: string; path: string; body: { message: string; user?: Record<string, unknown>; grants?: string; shown?: string } }[];
+
+  test('is shown to an administrator alone', async ({ page, request }) => {
+    const errors = watch(page);
+    await request.post(`${PROVIDER}/test/next?answer=reader`);
+    await page.goto(`${PAGE}/me`);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByText('You hold no role here.', { exact: false })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'People' })).toHaveCount(0);
+    await expect(page.getByRole('list', { name: 'Registered' })).toHaveCount(0);
+
+    // The control: the same page, signed in as the administrator, shows them.
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await request.post(`${PROVIDER}/test/next?answer=sign-in`);
+    const list = await signIn(page);
+    await expect(page.getByRole('tab', { name: 'People' })).toHaveAttribute('aria-selected', 'true');
+    // People first, then agents, each by name; an ended registration says so; one's own row ends nothing.
+    await expect(list.getByRole('listitem')).toHaveCount(4);
+    await expect(list.getByRole('listitem').first()).toContainText('Demo Designer');
+    await expect(list.getByRole('listitem').last()).toContainText('Quiver drafter');
+    await expect(row(page, 'Former Colleague')).toContainText('Registration ended');
+    await expect(row(page, 'Demo Designer').getByRole('button', { name: 'End registration' })).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('registers a person with the instance’s sign-in provider, and an agent without it', async ({ page, request }) => {
+    await signIn(page);
+    await page.getByRole('button', { name: 'Register a person' }).click();
+    const form = page.getByRole('form', { name: 'Register a person' });
+    await form.getByLabel('Name', { exact: true }).fill('New Colleague');
+    await form.getByLabel('ID').fill('sub-new');
+    await form.getByLabel('Email').fill('new@example.edu');
+    await form.getByLabel('Reason').fill('Joins the unit 3 team');
+    await form.getByRole('button', { name: 'Register' }).click();
+    await expect(page.getByRole('status')).toHaveText('New Colleague is registered.');
+    await expect(row(page, 'New Colleague')).toContainText('new@example.edu');
+
+    await page.getByRole('button', { name: 'Register a person' }).click();
+    await form.getByLabel('Name', { exact: true }).fill('Lint bot');
+    await form.getByLabel('ID').fill('agent:lint/bot');
+    await form.getByLabel('Reason').fill('Checks each push');
+    await form.getByRole('button', { name: 'Register' }).click();
+    await expect(page.getByRole('status')).toHaveText('Lint bot is registered.');
+
+    const sent = (await writes(request)).map((w) => w.body);
+    expect(sent[0]).toEqual({ message: 'Joins the unit 3 team', user: { displayName: 'New Colleague', externalId: 'sub-new', email: 'new@example.edu', issuer: 'http://localhost:3102/realms/test' } });
+    expect(sent[1].user).toEqual({ displayName: 'Lint bot', externalId: 'agent:lint/bot' });
+
+    // An ID registered already is refused, in words.
+    await page.getByRole('button', { name: 'Register a person' }).click();
+    await form.getByLabel('Name', { exact: true }).fill('Someone');
+    await form.getByLabel('ID').fill('sub-reviewer');
+    await form.getByLabel('Reason').fill('Again');
+    await form.getByRole('button', { name: 'Register' }).click();
+    await expect(form.getByRole('alert')).toHaveText('Someone is already registered with that ID.');
+  });
+
+  test('corrects a person’s record, and says which branches must go first when one holds a copy', async ({ page, request }) => {
+    await signIn(page);
+    await row(page, 'Demo Reviewer').getByRole('button', { name: 'Correct' }).click();
+    const form = page.getByRole('form', { name: 'Correct Demo Reviewer' });
+    await expect(form.getByLabel('Email')).toHaveValue('reviewer@example.edu');
+    // Nothing changed writes nothing.
+    await form.getByLabel('Reason').fill('Looking');
+    await form.getByRole('button', { name: 'Correct' }).click();
+    await expect(page.getByRole('status')).toHaveText('Nothing changed, so nothing was written.');
+
+    await row(page, 'Demo Reviewer').getByRole('button', { name: 'Correct' }).click();
+    await form.getByLabel('Name', { exact: true }).fill('Dana Reviewer');
+    await form.getByLabel('Email').fill('');
+    await form.getByLabel('Institution').fill('Example University');
+    await form.getByLabel('Reason').fill('Her name and institution as she gave them');
+    await form.getByRole('button', { name: 'Correct' }).click();
+    await expect(page.getByRole('status')).toHaveText('Dana Reviewer’s record is corrected.');
+    await expect(row(page, 'Dana Reviewer')).toContainText('Example University');
+    await expect(row(page, 'Dana Reviewer')).not.toContainText('reviewer@example.edu');
+    // The whole record as it should be, the ID and the provider left out so the hub keeps them.
+    const corrected = (await writes(request)).at(-1)!;
+    expect(corrected).toMatchObject({ method: 'PUT', path: '/api/v1/users/reviewer' });
+    expect(corrected.body.user).toEqual({ displayName: 'Dana Reviewer', institution: 'Example University' });
+
+    await request.post(`${PROVIDER}/test/refuse`, { data: { status: 409, error: 'user_carried', message: 'carried', id: 'User/reviewer', branches: ['unit-3', 'unit-4'] } });
+    await row(page, 'Dana Reviewer').getByRole('button', { name: 'Correct' }).click();
+    const again = page.getByRole('form', { name: 'Correct Dana Reviewer' });
+    await again.getByLabel('Name', { exact: true }).fill('Dana R.');
+    await again.getByLabel('Reason').fill('Shorter');
+    await again.getByRole('button', { name: 'Correct' }).click();
+    await expect(again.getByRole('alert')).toContainText('Branches unit-3, unit-4 hold a copy of this person');
+  });
+
+  test('ends a registration with a reason, refuses one’s own, and restores one with its roles', async ({ page, request }) => {
+    await signIn(page);
+    await row(page, 'Demo Reviewer').getByRole('button', { name: 'End registration' }).click();
+    const end = page.getByRole('form', { name: 'End Demo Reviewer’s registration' });
+    await end.getByLabel('Reason').fill('The registration ended');
+    await end.getByRole('button', { name: 'End registration' }).click();
+    await expect(page.getByRole('status')).toHaveText('Demo Reviewer’s registration has ended.');
+    await expect(row(page, 'Demo Reviewer')).toContainText('Registration ended');
+
+    // The roles the person held are shown, and the choice sent with what was shown.
+    await row(page, 'Former Colleague').getByRole('button', { name: 'Restore registration' }).click();
+    const restore = page.getByRole('form', { name: 'Restore Former Colleague’s registration' });
+    await expect(restore.getByText('Maintainer of unit-3')).toBeVisible();
+    await expect(restore.getByLabel('Bring these roles back')).toBeChecked();
+    await restore.getByLabel('Reason').fill('Back for the spring term');
+    await restore.getByRole('button', { name: 'Restore registration' }).click();
+    await expect(page.getByRole('status')).toHaveText('Former Colleague’s registration is restored.');
+    await expect(row(page, 'Former Colleague')).not.toContainText('Registration ended');
+    expect((await writes(request)).at(-1)).toMatchObject({ path: '/api/v1/users/former/restore', body: { grants: 'affirm', shown: 'Grant/former-unit-3' } });
+
+    // A reviewer ended without a role comes back without the choice.
+    await row(page, 'Demo Reviewer').getByRole('button', { name: 'Restore registration' }).click();
+    const back = page.getByRole('form', { name: 'Restore Demo Reviewer’s registration' });
+    await expect(back.getByText('They hold no role')).toBeVisible();
+    await back.getByLabel('Reason').fill('Ended by mistake');
+    await back.getByRole('button', { name: 'Restore registration' }).click();
+    await expect(page.getByRole('status')).toHaveText('Demo Reviewer’s registration is restored.');
+    expect((await writes(request)).at(-1)?.body).toEqual({ message: 'Ended by mistake' });
+  });
+
+  test('goes back to signing in when the sign-in has ended', async ({ page, request }) => {
+    await signIn(page);
+    await request.post(`${PROVIDER}/test/refuse`, { data: { status: 401, error: 'invalid_token', message: 'The token has expired' } });
+    await row(page, 'Demo Reviewer').getByRole('button', { name: 'End registration' }).click();
+    const end = page.getByRole('form', { name: 'End Demo Reviewer’s registration' });
+    await end.getByLabel('Reason').fill('The registration ended');
+    await end.getByRole('button', { name: 'End registration' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in');
+    await expect(page.getByRole('status')).toHaveText('Your sign-in has ended. Sign in again.');
+  });
+});

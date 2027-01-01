@@ -1,16 +1,19 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { HubError, createClient } from '@armatureproject/client';
 import type { Grant, User } from '@armatureproject/types';
 import { SignInError, beginSignIn, finishSignIn, isSignInAnswer, signOutAddress, type Session } from '@/lib/browserSignIn';
 import type { SignInSetup } from '@/lib/signInSettings';
+import { Administration } from './Administration';
 
 /**
  * The sign-in and what the hub says of the person (./page.tsx). The token is
  * in this component's state and nowhere else: not in storage, not in the
  * address, not sent to the viewer's server (lib/browserSignIn.ts). A reload or
- * closing the tab forgets it.
+ * closing the tab forgets it. To whoever holds the Administrator role it also
+ * shows the administrator's tabs (./Administration.tsx), which use the same
+ * token; a refusal there that ends the sign-in comes back here.
  */
 
 type Me = User & { grants: Grant[] };
@@ -44,6 +47,8 @@ export function SignIn({ setup, answering }: { setup: SignInSetup; answering: bo
   const [view, setView] = useState<View>(answering ? { at: 'working', doing: 'Signing in…' } : { at: 'signed-out' });
   // False in the server's rendering and until the page's scripts run, so the button is not pressed before it does anything.
   const live = useSyncExternalStore(noSubscription, () => true, () => false);
+  // One function for the page's life, so the administrator's tabs do not read the hub again each time this renders.
+  const signInEnded = useCallback((notice: string) => setView({ at: 'signed-out', notice }), []);
 
   // The way back from the provider: the address carries its answer, taken once and cleared at once,
   // so the code is in no history entry, no bookmark and no later request.
@@ -139,6 +144,8 @@ export function SignIn({ setup, answering }: { setup: SignInSetup; answering: bo
   }
 
   const { me, session } = view;
+  // A role that ends, or a registration, is found out by the hub's refusal (ADR-0068); the tabs only follow what /users/me said.
+  const administrator = me.grants.some((grant) => grant.role === 'Administrator');
   return (
     <>
       <h1 className="mt-6 text-2xl font-semibold tracking-tight">{me.displayName}</h1>
@@ -166,6 +173,9 @@ export function SignIn({ setup, answering }: { setup: SignInSetup; answering: bo
           </ul>
         )}
       </section>
+      {administrator && setup.state === 'ready' && (
+        <Administration hub={setup.hub} token={session.accessToken} me={me['@id'] ?? ''} issuer={me.issuer} onSignInEnded={signInEnded} />
+      )}
       <p className="mt-10">
         <button type="button" className={BUTTON} onClick={() => signOut(session)}>
           Sign out
