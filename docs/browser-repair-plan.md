@@ -1,6 +1,6 @@
 # Repair and administration in the browser: plan
 
-*Status: drafted and accepted 2026-12-12 (Amos), its five questions decided as recommended (§7). Step 2 of §6, ending a registration, is built (2026-12-13); the rest is not. Amos chose that day to plan this now rather than wait for an instance with real sign-in to ask for it. It says what an administrator still needs a server shell for, what has to be built to change that, and in what order (§6). The decisions are noted on ADR-0062; ending a registration (§3.3) has a record of its own, ADR-0092.*
+*Status: drafted and accepted 2026-12-12 (Amos), its five questions decided as recommended (§7). Of §6, steps 1 and 2 are built (2026-12-14 and 13) and step 4, the sign-in, on 2026-12-31 (GitHub issue #373); steps 3 and 5 are in Armature 0.3.2 (GitHub issues #279 and #374), step 6 waits for the breaking release. Amos chose that day to plan this now rather than wait for an instance with real sign-in to ask for it. It says what an administrator still needs a server shell for, what has to be built to change that, and in what order (§6). The decisions are noted on ADR-0062; ending a registration (§3.3) has a record of its own, ADR-0092.*
 
 Abbreviations: ADR (Architecture Decision Record, `schema/docs/adr/`), API (application programming interface), OIDC (OpenID Connect), PKCE (Proof Key for Code Exchange, the sign-in flow for an app that can keep no secret).
 
@@ -71,7 +71,7 @@ Both need an instance under `oidc`: under `header` the hub believes whatever nam
 
 **Decided: the browser**, as pages the viewer serves and the administrator's own browser runs. An administrator may never write a design and should not need the app to add a person. One thing must be checked before relying on it: that the provider gives a browser client a token with the hub's audience (Keycloak can be tried in the rehearsal; no other has been).
 
-> **Note (2026-12-12):** by ADR-0092 decision 8 the design's pages are off the public address unless an instance sets `ARMATURE_VIEWER_PUBLIC=1`. The start page is there either way (`docs/deployment.md`), so step 4 has a page to put the sign-in on. It still has to publish the administrator's pages apart from the design's, each path named in `docker/caddy/viewer-0.caddy`, or have the viewer sign in all its readers, and that decision is looked at again then. Keeping the start page's list of tools in a record an administrator edits, in place of a file on the server, waits for those pages and an ADR (Amos, the same day).
+> **Note (2026-12-12):** by ADR-0092 decision 8 the design's pages are off the public address unless an instance sets `ARMATURE_VIEWER_PUBLIC=1`. The start page is there either way (`docs/deployment.md`), so step 4 has a page to put the sign-in on. It still has to publish the administrator's pages apart from the design's, each path named in `docker/caddy/viewer-0.caddy`, or have the viewer sign in all its readers, and that decision is looked at again then. *Step 4 took the first way (2026-12-31): `/me` is named there.* Keeping the start page's list of tools in a record an administrator edits, in place of a file on the server, waits for those pages and an ADR (Amos, the same day).
 
 ## 6. Order of work
 
@@ -80,11 +80,13 @@ Each step is useful if the next is never taken.
 1. **The check as a read** (§3.1), in `@armatureproject/client` too. *Done 2026-12-14, with the test of closing a merge request whose branch is gone, which works, and the deployment guide corrected.*
 2. **Ending a registration** (§3.3): the decision record (ADR-0092, done 2026-12-12), then the build (done 2026-12-13; the desktop app's words for the refusal 2026-12-14, in its next release). First if an instance is about to hold a project's work.
 3. **Correcting a person** (§3.2).
-4. **Sign-in in the browser,** on one page that only shows who the hub says you are and which grants you hold. Rehearsed on a fresh virtual machine with the Keycloak profile, since authentication changes.
+4. **Sign-in in the browser,** on one page that only shows who the hub says you are and which grants you hold. Rehearsed on a fresh virtual machine with the Keycloak profile, since authentication changes. *Done 2026-12-31 (GitHub issue #373): `/me`, a public client with PKCE through `oauth4webapi`, the token in the page's memory only, the page's own Content Security Policy, the hub serving the site's origin under `oidc`; [`deployment.md`](deployment.md), "Signing in on the web". Decided in building it (Amos, 2026-12-31): the browser client's id is the viewer's setting, `ARMATURE_OIDC_WEB_CLIENT_ID`, not published by `GET /discover`, since no other page needs it yet; §5's check of the audience holds for Keycloak.*
 5. **The pages:** People (register, correct, end), Access (grants, required checks, the ownerless window), Health (what `check` finds, each with its repair or the shell command for it).
 6. **Removals,** once the breaking release has built them.
 
 Steps 1 to 3 wait for nothing. Steps 4 and 5 come after the breaking release by decision (§7, question 5), though it renames no class these pages use; only step 6 needs it.
+
+> **Note (2026-12-31):** steps 4 and 5 are in Armature 0.3.2, before the breaking release (GitHub issues #373 and #374), since Armature's development resumed before TerminusDB 12.1.0 that day (Amos) and these pages use no class the breaking release renames. Step 4 is built.
 
 ## 7. The five questions, decided
 
@@ -94,7 +96,7 @@ Amos decided all five on 2026-12-12, each as recommended.
 2. **Browser or desktop app first?** *Decided:* the browser (§5).
 3. **How far does this go?** Only repair (Health), or the everyday administration as well (People, Access)? *Decided:* both. The sign-in is most of the work either way, and the everyday pages are the ones that will be used.
 4. **May an administrator change who signs in as a person** (`externalId`, `issuer`) from a page? *Decided:* no. It hands one person's authorship and grants to another account, so it stays in the shell.
-5. **When?** *Decided:* step 2 before any instance holds a project's work; step 1 whenever convenient; steps 4 and 5 after the breaking release, unless an instance has an administrator without shell access sooner.
+5. **When?** *Decided:* step 2 before any instance holds a project's work; step 1 whenever convenient; steps 4 and 5 after the breaking release, unless an instance has an administrator without shell access sooner. *Changed 2026-12-31 (Amos): steps 4 and 5 in Armature 0.3.2 (§6's note).*
 
 ## 8. What stays as it is
 
