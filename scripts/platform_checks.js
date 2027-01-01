@@ -106,7 +106,7 @@
 //      the transient commits stay readable by id once their branches are deleted; an apply of
 //      an empty diff makes no commit
 //
-// Connections (the adapter's read retry), added 2026-10-25:
+// Connections (the adapter's read retry, removed 2027-01-01 with BH), added 2026-10-25:
 //   AG. The store answers a keep-alive request with `Connection: Keep-Alive` and no `Keep-Alive`
 //      header naming a timeout, then closes the idle connection after about two seconds; Node's
 //      fetch, given no timeout, keeps an idle connection for four, so a request can go out on a
@@ -280,6 +280,14 @@
 //      loader reaching every branch would, keep its data (BG3) and let it take in `main` (BG5); what the
 //      schema commit is in the branch's log (BG4) and in the data diff across it (BG6); and does the
 //      branch then merge back into `main` (BG7)
+//
+// A reused connection (GitHub issue #439; the adapter's fresh connections), added 2027-01-01:
+//   BH. On one kept connection the store gives every chunked answer after the first about 40 ms late,
+//      against a fresh connection: a listing (BH1a) and a read by id (BH1b), since every answer carrying
+//      documents is chunked; a refusal, framed by a Content-Length, is not late (BH2); through fetch,
+//      some pooled listings are late and none with `Connection: close` (BH3); the store closes the
+//      connection after answering a request that says `Connection: close` (BH4). An answer longer
+//      than one segment may not be late (the seed's 2.5 KB listing of objectives was not, 2027-01-01)
 //
 // Usage: node scripts/platform_checks.js [--keep]
 // Env:   TERMINUS_URL, TERMINUS_USER, TERMINUS_PASS (defaults for local dev)
@@ -2220,6 +2228,76 @@ async function main() {
   const bg7 = await sgApply("main", sgMain, (await sgHead("old")).identifier);
   const back = (await api("GET", sgDoc("branch/main", "id=Thing/on-old"))).json?.label;
   record("BG7", bg7.status === 200 && back === "old" ? "PASS" : "FAIL", `the branch merged back into main: ${bg7.status} ${bg7.status === 200 ? "" : short(bg7.json)}; its record ${back === "old" ? "on main" : "absent"}`);
+
+  // BH: a reused connection (GitHub issue #439). The store writes a chunked answer's last chunk, five
+  // bytes, on its own with Nagle on its socket, so it waits for the client's ACK of the body, which the
+  // client's kernel delays about 40 ms once the connection is past its first exchanges; a fresh
+  // connection acknowledges at once (the packet capture of 2027-01-01, docs/development-plan.md §9,
+  // "Connections"). Raw sockets, each request one write with Nagle off on the client's side, so the
+  // delay measured is the store's; fetch is measured too, as the adapter sends.
+  const bhUrl = new globalThis.URL(URL);
+  await api("PUT", at("branch/main", `${commit("BH")}&create=true`), { "@type": "Artifact", "@id": "Artifact/bh", label: "BH" });
+  const bhListBody = JSON.stringify({ type: "Artifact", as_list: true });
+  const bhRequest = {
+    list: (conn) => `POST /api/document/admin/${DB}/local/branch/main HTTP/1.1\r\nHost: ${bhUrl.host}\r\nAuthorization: ${AUTH}\r\nContent-Type: application/json\r\nX-HTTP-Method-Override: GET\r\nContent-Length: ${Buffer.byteLength(bhListBody)}\r\nConnection: ${conn}\r\n\r\n${bhListBody}`,
+    byId: (conn, id = "Artifact/bh") => `GET /api/document/admin/${DB}/local/branch/main?id=${id} HTTP/1.1\r\nHost: ${bhUrl.host}\r\nAuthorization: ${AUTH}\r\nConnection: ${conn}\r\n\r\n`,
+    absent: (conn) => bhRequest.byId(conn, "Artifact/bh-absent"),
+  };
+  // `count` requests in sequence on one connection: each one's time to its whole answer, the answer's
+  // framing, and whether the store closed the connection after it.
+  const bhSocket = (request, count, conn = "keep-alive") => new Promise((resolve) => {
+    const times = []; let framing; let buffer = Buffer.alloc(0); let started; let sent = 0; let closed = false;
+    const socket = net.connect(Number(bhUrl.port || 80), bhUrl.hostname);
+    socket.setNoDelay(true);
+    const finish = () => { clearTimeout(guard); socket.destroy(); resolve({ times, framing, closed }); };
+    const next = () => { if (sent++ === count) return finish(); buffer = Buffer.alloc(0); started = performance.now(); socket.write(request(conn)); };
+    const guard = setTimeout(finish, 10000);
+    socket.on("connect", next);
+    socket.on("data", (chunk) => {
+      buffer = Buffer.concat([buffer, chunk]);
+      const end = buffer.indexOf("\r\n\r\n");
+      if (end < 0) return;
+      const length = /\r\ncontent-length: *(\d+)/i.exec(buffer.subarray(0, end).toString())?.[1];
+      framing = length === undefined ? "chunked" : "Content-Length";
+      const whole = length === undefined ? buffer.subarray(end).includes("\r\n0\r\n\r\n") : buffer.length - end - 4 >= Number(length);
+      if (!whole) return;
+      times.push(performance.now() - started);
+      if (conn === "close") socket.once("end", () => { closed = true; finish(); }); else next();
+    });
+    socket.on("error", finish);
+  });
+  const bhMedian = (values) => values.length ? [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] : NaN;
+  const bhMs = (value) => `${value.toFixed(1)} ms`;
+  const bhFresh = async (request) => { const times = []; for (let i = 0; i < 5; i++) times.push(...(await bhSocket(request, 1)).times); return bhMedian(times); };
+  const bhKept = async (request) => { const run = await bhSocket(request, 8); return { ...run, later: bhMedian(run.times.slice(1)) }; };
+  const BH_LATE_MS = 25;
+  let bh1Fresh;
+  for (const [id, what, request] of [["BH1a", "a listing", bhRequest.list], ["BH1b", "a read by id", bhRequest.byId]]) {
+    const kept = await bhKept(request); const fresh = await bhFresh(request);
+    bh1Fresh ??= fresh;
+    record(id, kept.framing === "chunked" && kept.later - fresh >= BH_LATE_MS ? "PASS" : "INFO",
+      `${what}, framed ${kept.framing}, on one kept connection: the first ${bhMs(kept.times[0] ?? NaN)}, the later ones ${bhMs(kept.later)} (median of ${kept.times.length - 1}), on a fresh connection ${bhMs(fresh)}; PASS records the stall, INFO once the store sends its last chunk with the rest`);
+  }
+  const bh2 = await bhKept(bhRequest.absent); const bh2Fresh = await bhFresh(bhRequest.absent);
+  record("BH2", bh2.framing === "Content-Length" && bh2.later - bh2Fresh < BH_LATE_MS ? "PASS" : "INFO",
+    `the control, a refusal (a read of an id that does not exist), framed by ${bh2.framing}, on one kept connection: the later ones ${bhMs(bh2.later)}, fresh ${bhMs(bh2Fresh)}; PASS when it is not late`);
+  const bhFetch = async (headers) => {
+    const times = [];
+    for (let i = 0; i < 8; i++) {
+      const started = performance.now();
+      const res = await fetch(`${URL}/api/document/admin/${DB}/local/branch/main`, { method: "POST", headers: { Authorization: AUTH, "Content-Type": "application/json", "X-HTTP-Method-Override": "GET", ...headers }, body: bhListBody });
+      await res.text();
+      times.push(performance.now() - started);
+    }
+    return times.slice(1);
+  };
+  const bh3Pooled = await bhFetch({}); const bh3Close = await bhFetch({ Connection: "close" });
+  const bh3Late = (times) => times.filter((t) => t - bh1Fresh >= BH_LATE_MS).length;
+  record("BH3", bh3Late(bh3Close) === 0 ? "PASS" : "FAIL",
+    `the listing through fetch: pooled ${bhMs(bhMedian(bh3Pooled))}, ${bh3Late(bh3Pooled)} of ${bh3Pooled.length} late; with Connection: close ${bhMs(bhMedian(bh3Close))}, ${bh3Late(bh3Close)} late (late: ${BH_LATE_MS} ms past the fresh connection's ${bhMs(bh1Fresh)})`);
+  const bh4 = await bhSocket(bhRequest.list, 1, "close");
+  record("BH4", bh4.times.length === 1 && bh4.closed ? "PASS" : "FAIL",
+    `a request saying Connection: close: ${bh4.times.length ? "answered" : "not answered"}, the connection ${bh4.closed ? "closed by the store after it" : "left open for 10 s"}`);
 
   console.log("\nSummary:");
   for (const x of results) console.log(`  ${x.verdict.padEnd(4)} ${x.id}`);

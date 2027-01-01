@@ -1549,6 +1549,23 @@ pinned docs commit and release), so future checks can diff rather than re-read.
   since the store may have committed it, and the caller's `If-Match` is what tells. Giving the
   hub's fetch a keep-alive timeout under two seconds would close the window for writes too, at
   the cost of `undici` as a dependency; not done while a dropped write has not been seen.
+  *Changed (2027-01-01):* the hub keeps no connection (the next entry), so the window never opens,
+  and the resend is gone (ADR-0087 decision 8, later change).
+- *Verified (2027-01-01, check BH; GitHub issue #439):* on one kept connection the store gives every
+  chunked answer after the first about 40 ms late, about 50 ms against about 8 on a fresh
+  connection, a listing (BH1a) and a read by id (BH1b) alike: every answer carrying documents is
+  chunked. A refusal, framed by a `Content-Length`, is not late (BH2). A packet capture from the
+  hub's container shows why: the store sends the answer's body, then holds its last chunk, five
+  bytes (`0\r\n\r\n`), until the hub acknowledges the body, which the hub's kernel delays 40.4 ms;
+  on a fresh connection the acknowledgment goes at once and the two segments follow each other.
+  Nagle's algorithm on the store's socket meets a delayed acknowledgment on the hub's, so nothing
+  the hub sets on its own socket helps (Node cannot set `TCP_QUICKACK`). Through fetch some pooled
+  calls are late and some are not (3 of 7 in BH3; five of the seed's twelve listings), which is why
+  the cost looked like alternation; with `Connection: close` none is, and the store closes the
+  connection after its answer (BH4). Seen inside the compose network and from the Mac alike. Since
+  then the adapter sends every call on a fresh connection (`app/lib/api/store.ts`): the seed's trace
+  read through a hub on the Mac went from 495 to 242 ms, medians of 15 one at a time. A store that
+  wrote its last chunk with the body, or set `TCP_NODELAY`, would let the hub keep connections again.
 
 **Commit messages** (2026-10-30)
 - *Verified (2026-10-30, check AJ):* a message ending in git-style trailers, sent as the write's
