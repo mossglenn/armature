@@ -190,6 +190,45 @@ describe('@armatureproject/client over the app in-process', () => {
     }
   });
 
+  it('grants and revokes as the Access tab on /me does: no @id, the same record found by its key, each change pinned to the lists’ read', async () => {
+    const { data: made } = await hub.users.register({ message: 'A person for the grants test', user: { displayName: 'Grant person', externalId: `grant-${stamp}@example.edu` } });
+    let grantId: string | undefined;
+    try {
+      const record = { '@type': 'Grant', user: made.id, role: 'Maintainer', branch: BRANCH, status: 'Active', rationale: 'Leads the test' };
+      const granted = await hub.documents.batch({ message: 'Leads the test', documents: [record as never] });
+      grantId = granted.data.ids[0];
+
+      // The tab's read: the grants for main's head, the rest at that commit.
+      const listed = await hub.documents.list('Grant');
+      const at = { ref: listed.commit };
+      const [requirements, rules, users, ends] = await Promise.all([
+        hub.documents.list('CheckRequirement', at),
+        hub.documents.list('InstanceRule', at),
+        hub.users.list(at),
+        hub.documents.list('RegistrationEnd', at),
+      ]);
+      for (const read of [requirements, rules, users, ends]) expect(read.commit).toBe(listed.commit);
+      expect(users.data.map((u) => u['@id'])).toContain(made.id);
+      const held = listed.data.find((grant) => grant['@id'] === grantId)!;
+      expect(held).toMatchObject({ user: made.id, role: 'Maintainer', branch: BRANCH, status: 'Active' });
+
+      // Revoked as read, pinned to it; a second change from the same read is refused and writes nothing.
+      const revoked = await hub.documents.batch({ message: 'The test is over', ifMatch: listed.commit, documents: [{ ...held, status: 'Revoked', rationale: 'The test is over' } as never] });
+      expect(revoked.data.ids).toEqual([grantId]);
+      const stale = await hub.documents.batch({ message: 'From the same read', ifMatch: listed.commit, documents: [record as never] }).catch((err: unknown) => err);
+      expect(stale).toMatchObject({ status: 412, code: 'precondition_failed' });
+      expect((await hub.documents.get('Grant', grantId)).data.status).toBe('Revoked');
+
+      // Granted again with no @id: the hub finds the revoked record by its key and writes over it.
+      const again = await hub.documents.batch({ message: 'Back on the test', documents: [record as never] });
+      expect(again.data.ids).toEqual([grantId]);
+      expect((await hub.documents.get('Grant', grantId)).data).toMatchObject({ status: 'Active', rationale: 'Leads the test' });
+    } finally {
+      if (grantId) await deleteDocument({ id: grantId, branch: 'main', as: AS_OPERATOR.as, reason: 'The grants test is over' }).catch(() => undefined);
+      await deleteDocument({ id: made.id, branch: 'main', as: AS_OPERATOR.as, reason: 'The grants test is over' }).catch(() => undefined);
+    }
+  });
+
   it('posts a check run about a commit, reads it back, and reads the requirements a merge into a branch must meet', async () => {
     const head = (await hub.branches.list()).data.find((b) => b.name === BRANCH)!.head.commit;
     const run = await hub.checks.report({ check: `test/client-${stamp}`, commit: head, branch: BRANCH, conclusion: 'pass', summary: 'all clear' });

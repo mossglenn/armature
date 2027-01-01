@@ -307,3 +307,152 @@ test.describe('the administrator’s People tab', () => {
     await expect(page.getByRole('status')).toHaveText('Your sign-in has ended. Sign in again.');
   });
 });
+
+/**
+ * The administrator's Access tab on /me (GitHub issue #443), against the
+ * stand-in hub's grants, check requirements and rule on `main`
+ * (e2e/fakeSignIn.ts). After the People tab's tests, for the same reason.
+ */
+test.describe('the administrator’s Access tab', () => {
+  test.beforeEach(async ({ request }) => {
+    await request.post(`${PROVIDER}/test/reset`);
+  });
+
+  const openAccess = async (page: Page) => {
+    await page.goto(`${PAGE}/me`);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Demo Designer');
+    await page.getByRole('tab', { name: 'Access' }).click();
+    await expect(page.getByRole('tab', { name: 'Access' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('list', { name: 'Roles by person' })).toBeVisible();
+  };
+  const holder = (page: Page, name: string) => page.getByRole('list', { name: 'Roles by person' }).getByRole('listitem').filter({ hasText: name }).first();
+  type Sent = { method: string; path: string; headers?: Record<string, string>; body: { message: string; documents?: Record<string, unknown>[] } };
+  const lastWrite = async (request: import('@playwright/test').APIRequestContext) => ((await (await request.get(`${PROVIDER}/test/writes`)).json()) as Sent[]).at(-1);
+
+  test('shows the roles in force by person and by branch, with a branch that has no owner', async ({ page }) => {
+    const errors = watch(page);
+    await openAccess(page);
+    await expect(holder(page, 'Demo Designer')).toContainText('Administrator');
+    await expect(holder(page, 'Demo Designer')).toContainText('Maintainer of main');
+    await expect(holder(page, 'Demo Designer')).toContainText('Owner of unit-3');
+    await expect(holder(page, 'Former Colleague')).toContainText('Registration ended');
+    await expect(holder(page, 'Quiver drafter')).toContainText('Relay of every branch until 2099-01-01T00:00:00Z');
+    // A revoked grant is not in force, so its holder, who has no other, is not listed.
+    await expect(page.getByRole('list', { name: 'Roles by person' })).not.toContainText('Demo Reviewer');
+
+    await page.getByRole('button', { name: 'By branch' }).click();
+    const branches = page.getByRole('list', { name: 'Roles by branch' });
+    await expect(branches.getByRole('listitem').filter({ hasText: 'unit-4' }).first()).toContainText('No owner');
+    await expect(branches.getByRole('listitem').filter({ hasText: 'unit-3' }).first()).toContainText('Demo Designer: Owner');
+    await expect(page.getByRole('list', { name: 'Branches with no owner' })).toHaveText(/unit-4/);
+    await expect(page.getByRole('list', { name: 'Required checks' })).toContainText('lint/team');
+    expect(errors).toEqual([]);
+  });
+
+  test('grants a role, bringing back the same record once revoked, and revokes one pinned to its read', async ({ page, request }) => {
+    await openAccess(page);
+    await page.getByRole('button', { name: 'Give a role' }).click();
+    const grant = page.getByRole('form', { name: 'Give a role' });
+    await grant.getByLabel('Person').selectOption({ label: 'Demo Reviewer (sub-reviewer)' });
+    await grant.getByLabel('Branch').selectOption('main');
+    await grant.getByLabel('Reason').fill('Reviews the spring round');
+    await grant.getByRole('button', { name: 'Give', exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText('Demo Reviewer holds Maintainer of main.');
+    await expect(holder(page, 'Demo Reviewer')).toContainText('“Reviews the spring round”');
+    // No @id sent: the hub found the revoked grant by its key, and wrote over it.
+    const granted = await lastWrite(request);
+    expect(granted?.body).toEqual({
+      message: 'Reviews the spring round',
+      documents: [{ '@type': 'Grant', user: 'User/reviewer', role: 'Maintainer', branch: 'main', status: 'Active', rationale: 'Reviews the spring round' }],
+    });
+    expect(granted?.headers?.['if-match']).toBe('"commit0"');
+
+    // Another administrator's commit lands while the revoke is open: it writes nothing, and the lists are read again.
+    await holder(page, 'Former Colleague').getByRole('button', { name: 'Remove' }).click();
+    const revoke = page.getByRole('form', { name: 'Remove Former Colleague’s role: Maintainer of unit-3' });
+    await request.post(`${PROVIDER}/test/change`, { data: { id: 'User/reviewer', fields: { email: 'dana@example.edu' } } });
+    await revoke.getByLabel('Reason').fill('Left the project');
+    await revoke.getByRole('button', { name: 'Remove' }).click();
+    await expect(revoke.getByRole('alert')).toHaveText('Someone changed who may do what in the meantime. The lists are shown as they are now; make the change again.');
+    await revoke.getByLabel('Reason').fill('Left the project');
+    await revoke.getByRole('button', { name: 'Remove' }).click();
+    await expect(page.getByRole('status')).toHaveText('Former Colleague no longer holds Maintainer of unit-3.');
+    await expect(page.getByRole('list', { name: 'Roles by person' })).not.toContainText('Former Colleague');
+    expect((await lastWrite(request))?.body.documents).toEqual([
+      { '@id': 'Grant/former-unit-3', '@type': 'Grant', user: 'User/former', role: 'Maintainer', branch: 'unit-3', status: 'Revoked', relayedUsers: [], rationale: 'Left the project' },
+    ]);
+  });
+
+  test('gives Maintainer of every branch, the branch the form opens on, as a grant naming no branch', async ({ page, request }) => {
+    await openAccess(page);
+    await page.getByRole('button', { name: 'Give a role' }).click();
+    const grant = page.getByRole('form', { name: 'Give a role' });
+    await grant.getByLabel('Person').selectOption({ label: 'Demo Reviewer (sub-reviewer)' });
+    await expect(grant.getByRole('combobox', { name: 'Branch' })).toHaveValue('*');
+    await grant.getByLabel('Reason').fill('Reviews every unit');
+    await grant.getByRole('button', { name: 'Give', exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText('Demo Reviewer holds Maintainer of every branch.');
+    expect((await lastWrite(request))?.body.documents).toEqual([{ '@type': 'Grant', user: 'User/reviewer', role: 'Maintainer', status: 'Active', rationale: 'Reviews every unit' }]);
+  });
+
+  test('requires a check and withdraws one, and says an unlocked check is a maintainer’s', async ({ page, request }) => {
+    await openAccess(page);
+    await page.getByRole('button', { name: 'Require a check' }).click();
+    const form = page.getByRole('form', { name: 'Require a check' });
+    await form.getByLabel(/^Check/).fill('structure/spof');
+    await form.getByLabel('Settings').fill('{limit:');
+    await form.getByLabel('Reason').fill('No single point of failure');
+    await form.getByRole('button', { name: 'Require', exact: true }).click();
+    await expect(form.getByRole('alert')).toContainText('The settings are not JSON.');
+    await form.getByLabel('Settings').fill('{"limit": 2}');
+    await form.getByRole('button', { name: 'Require', exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText('structure/spof is required.');
+    await expect(page.getByRole('list', { name: 'Required checks' })).toContainText('structure/spof');
+    expect((await lastWrite(request))?.body.documents).toEqual([
+      { '@type': 'CheckRequirement', check: 'structure/spof', reporter: 'User/drafter', level: 'Required', locked: false, params: { limit: 2 }, status: 'Active', rationale: 'No single point of failure' },
+    ]);
+
+    // unit-4 has no owner and the administrator maintains only main: the hub refuses, and the page says what would do.
+    await page.getByRole('button', { name: 'Require a check' }).click();
+    await form.getByLabel(/^Check/).fill('lint/team');
+    await form.getByRole('combobox', { name: /^Merges into/ }).selectOption('unit-4');
+    await form.getByLabel('Reason').fill('Lint unit 4');
+    await form.getByRole('button', { name: 'Require', exact: true }).click();
+    await expect(form.getByRole('alert')).toHaveText(
+      'Requiring a check of merges into unit-4 needs Maintainer of unit-4 or of every branch, or its owner, even for an administrator. Give yourself that role first, or lock the requirement.'
+    );
+    await form.getByRole('button', { name: 'Cancel' }).click();
+
+    const lint = page.getByRole('list', { name: 'Required checks' }).getByRole('listitem').filter({ hasText: 'lint/team' });
+    await lint.getByRole('button', { name: 'Withdraw' }).click();
+    const withdraw = page.getByRole('form', { name: 'Withdraw lint/team' });
+    await withdraw.getByLabel('Reason').fill('Replaced by structure/spof');
+    await withdraw.getByRole('button', { name: 'Withdraw' }).click();
+    await expect(page.getByRole('status')).toHaveText('lint/team is no longer required.');
+    await expect(page.getByRole('list', { name: 'Required checks' })).not.toContainText('lint/team');
+  });
+
+  test('assigns an owner to a branch that has none, then closes branches with no owner', async ({ page, request }) => {
+    await openAccess(page);
+    await expect(page.getByText('Open. Anyone registered may write to', { exact: false })).toBeVisible();
+    const ownerless = page.getByRole('list', { name: 'Branches with no owner' });
+    await ownerless.getByRole('button', { name: 'Assign an owner' }).click();
+    const assign = page.getByRole('form', { name: 'Assign an owner to unit-4' });
+    await assign.getByLabel('Person').selectOption({ label: 'Demo Reviewer (sub-reviewer)' });
+    await assign.getByLabel('Reason').fill('Leads unit 4');
+    await assign.getByRole('button', { name: 'Assign' }).click();
+    await expect(page.getByRole('status')).toHaveText('Demo Reviewer holds Owner of unit-4.');
+    await expect(page.getByText('Every branch but main has an owner.')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Close branches with no owner' }).click();
+    const close = page.getByRole('form', { name: 'Close branches with no owner' });
+    await expect(close).toContainText('No page or route opens them again');
+    await close.getByLabel('Reason').fill('Every branch has an owner');
+    await close.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText('Branches with no owner are closed.');
+    await expect(page.getByText('Closed. A branch with no owner', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Close branches with no owner' })).toHaveCount(0);
+    expect((await lastWrite(request))?.body.documents).toEqual([{ '@type': 'InstanceRule', rule: 'BranchesNeedOwners', rationale: 'Every branch has an owner' }]);
+  });
+});
