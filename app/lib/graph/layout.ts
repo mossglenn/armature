@@ -83,8 +83,8 @@ export function layout(
   // and two stores export the same records in different orders. So both go
   // in sorted by id, and one design draws one way wherever it is read
   // (GitHub issue #421). The comparison is by code unit, never localeCompare:
-  // the page is laid out on the server and again in the browser, whose
-  // locales may differ.
+  // the page is laid out in each reader's browser (GitHub issue #420), and
+  // two readers' locales may differ.
   const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
   const sortedNodes = [...nodes].sort((a, b) => byId(a.id, b.id));
   const sortedEdges = [...edges].sort((a, b) => byId(a.source, b.source) || byId(a.target, b.target));

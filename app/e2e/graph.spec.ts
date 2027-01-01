@@ -317,3 +317,25 @@ test('moving around (§5.2): hover keeps a neighborhood and recedes the rest, a 
   await page.getByRole('button', { name: 'Frame' }).click();
   expect(errors).toEqual([]);
 });
+
+test('the server sends the page without laying it out (GitHub issue #420)', async ({ browser, page }) => {
+  // Without scripts, the page is what the server rendered: its header and
+  // rails, and the placeholder where the canvas goes. The canvas is what needs
+  // the layout, so its absence is the test; the cards are no evidence, since
+  // React Flow draws none on the server even when the layout ran there (its
+  // container was in the server's page before this change, with no card).
+  const noScript = await browser.newContext({ javaScriptEnabled: false });
+  const server = await noScript.newPage();
+  for (const path of ['/graph', '/graph/LearningMetric/mod3-bias-type-difficulty']) {
+    await server.goto(path);
+    await expect(server.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(server.locator('.react-flow')).toHaveCount(0);
+    await expect(server.getByRole('status')).toHaveText('Laying out the drawing…');
+  }
+  await noScript.close();
+  // The control: the same page in a browser lays it out and the placeholder goes.
+  await page.goto('/graph');
+  await expect(page.locator('.react-flow')).toHaveCount(1);
+  await expect(page.locator('.react-flow__node')).toHaveCount(39);
+  await expect(page.getByText('Laying out the drawing…')).toHaveCount(0);
+});
