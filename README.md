@@ -71,8 +71,8 @@ As of 20 November 2026, Phases 0 to 7 of the [development plan](docs/development
 - workspaces linked to one computer, and merge requests ([ADR-0072](schema/docs/adr/0072-linked-workspaces-and-merge-requests.md), built 2026-11-20): a `Workspace` record on `main` links each workspace to one installation of the desktop app, and the hub takes writes to its branch from nowhere else, so it is moved by unlinking and linking; a `MergeRequest` records who asked for a merge and who decided, every merge from a workspace or into `main` is made through one, and its health (conflicts, broken rules, required checks) is computed on each read and never stored. In the hub, the desktop hub and the desktop app's pages; in no released version of the app yet
 - the app's tests (Vitest), the contract suite among them, run by CI in three shards, each against its own TerminusDB service container, on every push and pull request; browser tests of the desktop shell, whose stand-in for the app's core is held to the core's own answers by a test
 
-- `@armature/types` and `@armature/client`, installable packages a plugin builds on: the schema as TypeScript and every route as a typed function (Phase 7, 2026-10-21)
-- `@armature/vocabulary`, a third package (ADR-0073, 2026-11-19): the names every tool uses for Armature's concepts, with the words reserved to one meaning and the words deliberately avoided, as one JSON file and two functions a tool checks its own strings with; a check in CI holds it to `docs/naming-vocabulary.md`, which keeps the reasoning
+- `@armatureproject/types` and `@armatureproject/client`, installable packages a plugin builds on: the schema as TypeScript and every route as a typed function (Phase 7, 2026-10-21)
+- `@armatureproject/vocabulary`, a third package (ADR-0073, 2026-11-19): the names every tool uses for Armature's concepts, with the words reserved to one meaning and the words deliberately avoided, as one JSON file and two functions a tool checks its own strings with; a check in CI holds it to `docs/naming-vocabulary.md`, which keeps the reasoning
 
 - the per-request version contract (ADR-0059): `Armature-Version` and `Armature-Capabilities` headers, `GET /discover` and `GET /schema`
 
@@ -196,7 +196,7 @@ on one person's machine:  tools  →  a workspace hub (the same API)  →  its o
 
 - **TerminusDB** stores the design graph as typed documents and keeps every change as a commit, with branches and merges built in.
 - **The Armature API** is a [Hono](https://hono.dev) application in `app/lib/api/` (ADR-0054). It reaches the database only through one small HTTP adapter (`app/lib/api/store.ts`, ADR-0055). `app/server.ts` serves it as a standalone Node process, bundled into the container image `docker/hub.Dockerfile` builds (ADR-0026; Phase 7). A running API in front of a store is a **hub**: one address, `/api/v1`, that every client talks to.
-- **The Armature viewer** is the Next.js app's read-only pages (`app/app/`: the Design Graph, the module index, the Coverage View, a branch's History, and the start page with the desktop app and the project's tools), a client of a hub like any plugin: it reads over HTTP through `@armature/client` and knows only the hub's address; the browser never calls the hub.
+- **The Armature viewer** is the Next.js app's read-only pages (`app/app/`: the Design Graph, the module index, the Coverage View, a branch's History, and the start page with the desktop app and the project's tools), a client of a hub like any plugin: it reads over HTTP through `@armatureproject/client` and knows only the hub's address; the browser never calls the hub.
 - **A hub has two roles** (ADR-0065): a **remote hub**, every hub on a server, and a **workspace hub**, the same code on one person's machine, which clones workspaces from a remote and leaves branch creation, merges and registration to it. Creating, cloning, pushing, updating from `main` and merging into `main` a workspace are built (2026-11-01), and the file-backed store (2026-11-02); the desktop app that hosts a workspace hub on a person's machine is built and released (`desktop/` and `app/desktop.ts`, ADR-0069: the core, the shell and its pages since 2026-11-07; `desktop-v0.1.0` to `desktop-v0.1.2` through its release channel, 2026-11-11 and 12; `docs/desktop-program-plan.md` §14).
 - **Plugins never talk to the database directly.** The API is where the rules, identity and history are enforced.
 - **The schema is the single source of truth.** Type definitions, request validation and the schema appendix are generated from `schema/schema.json`.
@@ -240,14 +240,14 @@ docs/
 app/                          The API with its hosts (server.ts; desktop.ts, the desktop app's core) and the viewer (the Next.js pages); see app/README.md
   app/                        The viewer's pages (no API route: the Next.js app is a client of the hub)
   lib/api/                    The Armature API (Hono): routes, write path, invariants, intelligence
-packages/types/               @armature/types: the schema as TypeScript, generated from schema.json; never edit by hand
-packages/client/              @armature/client: every /api/v1 route as a typed function (see packages/client/README.md)
-packages/vocabulary/          @armature/vocabulary: the shared names, reserved words and avoided words as vocabulary.json, with findAvoided and isReserved (see packages/vocabulary/README.md)
+packages/types/               @armatureproject/types: the schema as TypeScript, generated from schema.json; never edit by hand
+packages/client/              @armatureproject/client: every /api/v1 route as a typed function (see packages/client/README.md)
+packages/vocabulary/          @armatureproject/vocabulary: the shared names, reserved words and avoided words as vocabulary.json, with findAvoided and isReserved (see packages/vocabulary/README.md)
 desktop/                      The desktop app's shell (Tauri 2) over the core, installed on its own; see desktop/README.md
 package.json                  The npm workspace root (app and packages/*)
 scripts/                      Schema loader, seed, types and appendix generators, platform checks, the context and vocabulary checks, the release's notes and archive, Desktop's compatibility, docs sync (its own package)
 docker/                       Docker Compose for the store; --profile hub adds the hub and viewer, --profile public Caddy in front; their Dockerfiles, the Caddyfile, the operator entrypoint
-.github/workflows/ci.yml      CI, six jobs: lint, type-check, the generated-types drift check, the context files' budgets, the vocabulary against its document and the bundles (hub, operator tools, desktop core); the contract suite in three shards, each against its own TerminusDB service container; the viewer's browser smoke test (Playwright over the built viewer and the bundled hub); @armature/client installed as another repository installs it; the suites that need no store on Windows; both container images built and started. A change to documents alone runs only the first of these, from lint to the bundles
+.github/workflows/ci.yml      CI, six jobs: lint, type-check, the generated-types drift check, the context files' budgets, the vocabulary against its document and the bundles (hub, operator tools, desktop core); the contract suite in three shards, each against its own TerminusDB service container; the viewer's browser smoke test (Playwright over the built viewer and the bundled hub); @armatureproject/client installed as another repository installs it; the suites that need no store on Windows; both container images built and started. A change to documents alone runs only the first of these, from lint to the bundles
 .github/workflows/desktop.yml The desktop shell, when it or the core changes: clippy, its unit tests, the pages' type-check and a debug bundle on Ubuntu; run by hand, a Windows debug installer for a rehearsal
 .github/workflows/release.yml Armature's release, on a v* tag: both images for amd64 and arm64, tested, pushed to GitHub's registry once approved, and a draft release carrying the archive an instance runs from (docs/deployment.md, Releasing Armature)
 .claude/                      Context for AI-assisted development sessions: CLAUDE.md, PROJECT_CONTEXT.md, SESSION.md
@@ -263,7 +263,7 @@ Registered for the project by Amos Glenn, 2026-12-26:
 | GitHub organization | `armatureproject` | Not yet: the repositories are under `mossglenn` |
 | npm organization | `armatureproject`, which holds the scope `@armatureproject` | Not yet: no package is published |
 
-The product is still called Armature; `armatureproject` is only where to find it. The `@armature` scope on npm was not available, so the packages, named `@armature/…` in this repository, cannot be published under those names (GitHub issue [#404](https://github.com/mossglenn/armature/issues/404)).
+The product is still called Armature; `armatureproject` is only where to find it. The `@armature` scope on npm was not available, so the packages are named `@armatureproject/types`, `@armatureproject/client` and `@armatureproject/vocabulary` (GitHub issues [#404](https://github.com/mossglenn/armature/issues/404) and [#405](https://github.com/mossglenn/armature/issues/405)), still unpublished.
 
 ## Architecture decisions
 

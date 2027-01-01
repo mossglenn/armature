@@ -20,7 +20,7 @@ It is the tool that makes the alignment testable, which is what candidate ADR-00
 
 Constraints from the rest of the project, which hold throughout:
 
-- **The bridge is a client.** It reaches the hub through `@armature/client` and needs no change to the API or the schema. DataShop's formats stay in its repository (CLAUDE.md, Development Principles 1 and 5).
+- **The bridge is a client.** It reaches the hub through `@armatureproject/client` and needs no change to the API or the schema. DataShop's formats stay in its repository (CLAUDE.md, Development Principles 1 and 5).
 - **Learner data never enters the graph or stays with the bridge.** Where the bridge must read per-learner rows to compute an item statistic, it reads them in memory, counts and discards them; only aggregates cross (ADR-0058). DataShop's student identifiers are already anonymous; they are still never written anywhere.
 - **No per-person aggregate about designers or reviewers** (ADR-0021). Statistics are about items, objectives and assessments, never about who wrote them.
 - **Data proposes, people decide.** Nothing the bridge reads changes an objective, an item or an alignment. It writes metrics, which are measurements, and findings, which a person addresses or dismisses (ADR-0020, ADR-0028). A redesign is a person's commit on a branch.
@@ -197,7 +197,7 @@ What the bridge does read is DataShop's own aggregates, and student-step rows in
 - **A person runs it.** ADR-0067 decision 10 and ADR-0068 decision 4 leave a service's own credential reading only, so the batch "service `User` beside the hub" the demo coverage profile gives this tool cannot write. The bridge writes as the person who runs it: the CLI against any hub, and, like the Storyline bridge, a page the desktop program launches, writing into the person's workspace, which the program pushes (`docs/storyline-bridge-plan.md` §9.1). Most of the bridge's runs are a researcher's or designer's deliberate step, which suits this.
 - **Scheduled pulls**, for a course whose dataset grows each term, are a later form: a service beside a remote hub holding a `Relay` grant that names the person who set the schedule (ADR-0067 decision 5). Whether a pull a person configured is "a person's earlier work" in the relay's sense is §17 question 11.
 - **DataShop credentials** are the person's own access key and secret, created on their DataShop account: in the operating system's keychain on the desktop, the environment for the CLI, never in the graph, a stamp or an external analysis. DataShop's own permissions apply: view access to pull, edit access to push a model or attach an analysis.
-- **Where the code runs.** Node 20 or later, TypeScript, on `@armature/client`, with the HMAC signing written from the documented scheme. The same core-and-front-ends shape as the Storyline bridge, so the two can share the local page's server, its boundary and its packaging (§17 question 2).
+- **Where the code runs.** Node 20 or later, TypeScript, on `@armatureproject/client`, with the HMAC signing written from the documented scheme. The same core-and-front-ends shape as the Storyline bridge, so the two can share the local page's server, its boundary and its packaging (§17 question 2).
 
 ---
 

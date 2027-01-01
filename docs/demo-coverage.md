@@ -105,8 +105,8 @@ No single division of plugins holds: designer against administrator, or who inst
 | Outcome records at asOf<br>`datasets, metrics · ADR-0057, ADR-0063` | Over 7 |  | ● |  |  | ○ |  |  |  | ● | ● |  | ● | ○ | ● | ○ | ● |  |  | ● |  |  |
 | **Toolkit and guards** | | | | | | | | | | | | | | |  | | | | | | | |
 | Discovery and capabilities<br>`/discover · ADR-0059` | Fully 3 |  | ○ |  |  |  |  | ● | ● |  |  | ● |  |  | ○ |  |  |  |  |  |  | ○ |
-| Typed client<br>`@armature/client` | Over 12 | ○ | ● | ● | ○ |  | ● | ● |  | ● | ● | ● | ● | ● | ● | ● |  |  | ○ | ○ | ○ | ● |
-| Shared vocabulary<br>`@armature/vocabulary · ADR-0073, built 2026-11-19` | Uncovered 0 |  |  | ○ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| Typed client<br>`@armatureproject/client` | Over 12 | ○ | ● | ● | ○ |  | ● | ● |  | ● | ● | ● | ● | ● | ● | ● |  |  | ○ | ○ | ○ | ● |
+| Shared vocabulary<br>`@armatureproject/vocabulary · ADR-0073, built 2026-11-19` | Uncovered 0 |  |  | ○ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Agent provenance<br>`agent User · Armature-On-Behalf-Of · endorsements` | Fully 2 |  |  | ○ |  |  |  | ● | ● |  |  |  |  |  |  | ○ |  |  |  |  |  |  |
 | No per-person aggregates<br>`person_filter_refused · ADR-0021` | Fully 3 |  |  |  |  |  |  | ● | ● |  |  |  |  |  |  | ○ |  |  | ● |  |  | ○ |
 | Loopback boundary<br>`host_not_allowed · origin_not_allowed · ADR-0067 decision 7, built 2026-10-30` | Uncovered 0 | ○ | ○ | ○ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
@@ -202,7 +202,7 @@ CoQui ([`mossglenn/coqui`](https://github.com/mossglenn/coqui)) is a review work
 - ● **Export profiles and slices.** The Design Graph is derived from GET /export.
 - ● **Outcome records at asOf.** 'Adequate when?' reads coverage at the dataset's asOf.
 - ○ **Discovery and capabilities.** Derives the drawing from the schema as data.
-- ● **Typed client.** The Next.js app reaches the hub only through @armature/client.
+- ● **Typed client.** The Next.js app reaches the hub only through @armatureproject/client.
 - ○ **Loopback boundary.** In the compose file it reads the hub as `hub`, the name listed in `ARMATURE_ALLOWED_HOSTS`.
 
 ### Quiver
@@ -232,7 +232,7 @@ The MCP server ([`mossglenn/armature-mcp`](https://github.com/mossglenn/armature
 - ● **Attachments.** The .story source and the published package, each hashed, with roles source and rendered.
 - ○ **Export profiles and slices.** Reads items to emit Storyline's Excel question import, one way: fragmentId, assesses and identity are lost until the next publish maps them back.
 - ● **Outcome records at asOf.** Results join through the asOf stamped into the package (ADR-0057).
-- ● **Typed client.** Built on @armature/client.
+- ● **Typed client.** Built on @armatureproject/client.
 
 ### DataShop bridge (proposed)
 
@@ -251,7 +251,7 @@ The MCP server ([`mossglenn/armature-mcp`](https://github.com/mossglenn/armature
 - ● **Attachments.** The knowledge-component model file DataShop exports, referenced by hash. Learner data is never copied.
 - ● **Export profiles and slices.** The pseudonymous slice at the delivered commit, posted to the DataShop dataset as an external analysis.
 - ● **Outcome records at asOf.** A LearningDataset that names DataShop as its source, at the delivered asOf; metrics about items, objectives and the alignment's fit.
-- ● **Typed client.** Built on @armature/client.
+- ● **Typed client.** Built on @armatureproject/client.
 
 ### Q-matrix exporter (proposed)
 
@@ -263,7 +263,7 @@ The MCP server ([`mossglenn/armature-mcp`](https://github.com/mossglenn/armature
 - ○ **External references.** Column ids can carry each objective's ExternalRefs, so a model is fit against a standard's ids.
 - ● **Export profiles and slices.** A format plugin over GET /export at a ref; slices select the classes, the plugin shapes the matrix (P2).
 - ● **Discovery and capabilities.** Reads /schema for which fields assess what, so a schema change cannot silently change the matrix.
-- ● **Typed client.** Built on @armature/client; the DataShop bridge uses it.
+- ● **Typed client.** Built on @armatureproject/client; the DataShop bridge uses it.
 
 ### Experiment bridge (proposed)
 
@@ -283,7 +283,7 @@ The MCP server ([`mossglenn/armature-mcp`](https://github.com/mossglenn/armature
 - ● **External references.** UpGrade decision points or Terracotta treatments as ExternalRefs on the conditions' records.
 - ○ **Export profiles and slices.** A pseudonymous slice per condition for the analysis.
 - ● **Outcome records at asOf.** One dataset per condition, each at its own asOf.
-- ● **Typed client.** Built on @armature/client.
+- ● **Typed client.** Built on @armatureproject/client.
 
 ### Torus bridge (proposed)
 
@@ -306,7 +306,7 @@ The MCP server ([`mossglenn/armature-mcp`](https://github.com/mossglenn/armature
 - ○ **Attachments.** A Torus publication referenced as a revision.
 - ○ **Export profiles and slices.** Reads the design at a ref to compare with the course.
 - ○ **Outcome records at asOf.** Through the DataShop bridge.
-- ● **Typed client.** Built on @armature/client.
+- ● **Typed client.** Built on @armatureproject/client.
 
 ### A4L bridge
 
