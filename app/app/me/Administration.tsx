@@ -2,6 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from 'react';
 import { createClient } from '@armatureproject/client';
+import { Access } from './Access';
 import { People } from './People';
 
 /**
@@ -15,10 +16,13 @@ import { People } from './People';
  *
  * The hub decides every action by the grants in force on `main` (ADR-0068);
  * the page only leaves out what it would be refused. People is GitHub issue
- * #442; Access and Health, #443 and #444, join it as tabs.
+ * #442 and Access #443; Health, #444, joins them as a tab.
  */
 
-const TABS = [{ id: 'people', name: 'People' }] as const;
+const TABS = [
+  { id: 'people', name: 'People' },
+  { id: 'access', name: 'Access' },
+] as const;
 type Tab = (typeof TABS)[number]['id'];
 
 const subscribeToHash = (change: () => void) => {
@@ -53,6 +57,7 @@ export function Administration({ hub, token, me, issuer, onSignInEnded }: { hub:
       </div>
       <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="mt-6">
         {tab === 'people' && <People client={client} me={me} issuer={issuer} onSignInEnded={onSignInEnded} />}
+        {tab === 'access' && <Access client={client} me={me} onSignInEnded={onSignInEnded} />}
       </div>
     </section>
   );

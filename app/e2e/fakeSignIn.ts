@@ -18,9 +18,16 @@
  * keeps a registry in memory and answers the routes of docs/api.md's "Users"
  * with the codes it lists there: GET /users, POST /users, PUT /users/:id,
  * GET /users/:id/registration, POST /users/:id/end and /restore, and the
- * RegistrationEnd documents. The routes themselves are the contract suite's
- * (lib/api/userCorrect.test.ts, registrations.test.ts); what this stand-in
- * adds is the page against their answers. Its person is the one administrator,
+ * RegistrationEnd documents. For the Access tab (GitHub issue #443) it keeps
+ * the grants, check requirements and instance rule on `main` and answers
+ * GET /branches, GET /documents/Grant, CheckRequirement and InstanceRule, and
+ * POST /documents for those three, finding a record by its key as the hub
+ * does, with the refusals of docs/api.md's "Grants" and "Check requirements"
+ * that the page words (a role an agent cannot hold, an unlocked requirement
+ * on a branch the administrator does not maintain, a stale If-Match). The
+ * routes themselves are the contract suite's (lib/api/userCorrect.test.ts,
+ * registrations.test.ts, authorization.test.ts); what this stand-in adds is
+ * the page against their answers. Its person is the one administrator,
  * unless signed in as `reader` (the same person with no role, refused 403). `refuseNext` makes the next write refused
  * as the hub would refuse it, for what only the store's state could cause (a
  * branch holding a carried copy), `change` is another administrator's commit,
@@ -43,6 +50,9 @@ export const GRANTS = [
   { '@id': 'Grant/main', '@type': 'Grant', user: PERSON['@id'], role: 'Maintainer', branch: 'main', status: 'Active', relayedUsers: [] },
 ];
 
+/** The branches the hub has: unit-3 owned by the administrator, unit-4 by no one. */
+const BRANCHES = ['main', 'unit-3', 'unit-4'];
+
 interface Code {
   clientId: string;
   redirectUri: string;
@@ -58,11 +68,20 @@ function startingRegistry() {
     ['User/former', { '@id': 'User/former', '@type': 'User', displayName: 'Former Colleague', externalId: 'sub-former', institution: 'Example University' }],
   ]);
   const ended = new Set(['User/former']);
-  const grants = new Map<string, Record<string, unknown>[]>([
-    [PERSON['@id'], GRANTS],
-    ['User/former', [{ '@id': 'Grant/former-unit-3', '@type': 'Grant', user: 'User/former', role: 'Maintainer', branch: 'unit-3', status: 'Active', relayedUsers: [] }]],
-  ]);
-  return { users, ended, grants, commits: 0 };
+  // Every grant on main, in force or not, as GET /documents/Grant lists them.
+  const grants: Record<string, unknown>[] = [
+    ...GRANTS.map((grant) => ({ ...grant })),
+    { '@id': 'Grant/designer-unit-3', '@type': 'Grant', user: PERSON['@id'], role: 'Owner', branch: 'unit-3', status: 'Active', relayedUsers: [] },
+    { '@id': 'Grant/former-unit-3', '@type': 'Grant', user: 'User/former', role: 'Maintainer', branch: 'unit-3', status: 'Active', relayedUsers: [] },
+    { '@id': 'Grant/reviewer-main', '@type': 'Grant', user: 'User/reviewer', role: 'Maintainer', branch: 'main', status: 'Revoked', relayedUsers: [], rationale: 'The review is over' },
+    { '@id': 'Grant/drafter-relay', '@type': 'Grant', user: 'User/drafter', role: 'Relay', status: 'Active', relayedUsers: ['User/reviewer'], expires: '2099-01-01T00:00:00Z', rationale: 'Delivers the drafts' },
+  ];
+  const requirements: Record<string, unknown>[] = [
+    { '@id': 'CheckRequirement/lint-main', '@type': 'CheckRequirement', check: 'lint/team', reporter: 'User/drafter', level: 'Required', locked: false, params: { rules: ['objective-assessed'] }, status: 'Active', rationale: 'Lint before main' },
+    { '@id': 'CheckRequirement/old', '@type': 'CheckRequirement', check: 'lint/old', reporter: 'User/drafter', level: 'Advisory', locked: false, params: {}, status: 'Revoked' },
+  ];
+  const rules: Record<string, unknown>[] = [];
+  return { users, ended, grants, requirements, rules, commits: 0 };
 }
 
 /** A refusal the hub would give, as its body and status. */
@@ -76,8 +95,8 @@ export interface Refusal {
 export interface FakeSignIn {
   /** The provider's issuer, `<providerOrigin>/realms/test`. */
   issuer: string;
-  /** The writes the page sent the hub's registry, in order, with their bodies. */
-  writes: { method: string; path: string; body: unknown }[];
+  /** The writes the page sent the hub's registry, in order, with their bodies and any If-Match. */
+  writes: { method: string; path: string; body: unknown; headers?: Record<string, string> }[];
   /** The refusal the next write to the registry meets, once. */
   refuseNext?: Refusal;
   /** Puts the registry back as it started, and forgets the writes. */
@@ -217,9 +236,10 @@ export function fakeSignIn({ providerOrigin, hubOrigin, pageOrigin }: { provider
       const token = request.headers.get('Authorization')?.replace(/^Bearer /, '');
       if (!token) return json({ error: 'identity_required', message: 'A bearer token is required' }, { status: 401, headers: hubCors });
       if (!tokens.has(token)) return json({ error: 'invalid_token', message: 'The token is not valid' }, { status: 401, headers: hubCors });
-      return json({ ...registry.users.get(PERSON['@id']), issuer, grants: readers.has(token) ? [] : GRANTS }, { headers: { ...hubCors, ETag: '"c1"', 'Armature-Version': '2026-12-23' } });
+      const held = registry.grants.filter((grant) => grant.user === PERSON['@id'] && grant.status === 'Active');
+      return json({ ...registry.users.get(PERSON['@id']), issuer, grants: readers.has(token) ? [] : held }, { headers: { ...hubCors, ETag: '"c1"', 'Armature-Version': '2026-12-23' } });
     }
-    if (url.pathname === '/api/v1/users' || url.pathname.startsWith('/api/v1/users/') || url.pathname === '/api/v1/documents/RegistrationEnd') {
+    if (url.pathname === '/api/v1/users' || url.pathname.startsWith('/api/v1/users/') || url.pathname.startsWith('/api/v1/documents') || url.pathname === '/api/v1/branches') {
       const token = request.headers.get('Authorization')?.replace(/^Bearer /, '');
       if (!token || !tokens.has(token)) return json({ error: 'invalid_token', message: 'The token is not valid' }, { status: 401, headers: hubCors });
       if (readers.has(token)) return json({ error: 'forbidden', message: 'Only an administrator may', permission: 'register' }, { status: 403, headers: hubCors });
@@ -239,7 +259,12 @@ export function fakeSignIn({ providerOrigin, hubOrigin, pageOrigin }: { provider
       return `commit${registry.commits}`;
     };
     const { users, ended, grants } = registry;
+    const heldBy = (who: string) => grants.filter((grant) => grant.user === who && grant.status === 'Active');
     if (request.method === 'GET' && url.pathname === '/api/v1/users') return answer([...users.values()]);
+    if (request.method === 'GET' && url.pathname === '/api/v1/branches') return answer(BRANCHES.map((name) => ({ name, head: { id: `${name}-head` } })));
+    if (request.method === 'GET' && url.pathname === '/api/v1/documents/Grant') return answer(grants);
+    if (request.method === 'GET' && url.pathname === '/api/v1/documents/CheckRequirement') return answer(registry.requirements);
+    if (request.method === 'GET' && url.pathname === '/api/v1/documents/InstanceRule') return answer(registry.rules);
     if (request.method === 'GET' && url.pathname === '/api/v1/documents/RegistrationEnd') {
       return answer([...users.keys()].filter((id) => ended.has(id)).map((id) => ({ '@id': `RegistrationEnd/${id.slice(5)}`, '@type': 'RegistrationEnd', user: id, status: 'Active' })));
     }
@@ -248,7 +273,7 @@ export function fakeSignIn({ providerOrigin, hubOrigin, pageOrigin }: { provider
     const registration = (who: string) => {
       const user = users.get(who)!;
       if (!ended.has(who)) return { user: who, externalId: user.externalId, ended: false };
-      const held = grants.get(who) ?? [];
+      const held = heldBy(who);
       return { user: who, externalId: user.externalId, ended: true, grants: held, shown: held.map((g) => g['@id']).join(',') || 'none', services: [] };
     };
     if (request.method === 'GET' && id && action === 'registration') {
@@ -256,13 +281,15 @@ export function fakeSignIn({ providerOrigin, hubOrigin, pageOrigin }: { provider
     }
     if (request.method !== 'POST' && request.method !== 'PUT') return refuse({ status: 404, error: 'not_found', message: 'not found' });
 
-    const body = (await request.json()) as { message?: string; user?: Record<string, unknown>; grants?: string; shown?: string };
-    fake.writes.push({ method: request.method, path: url.pathname, body });
+    const body = (await request.json()) as { message?: string; user?: Record<string, unknown>; grants?: string; shown?: string; documents?: Record<string, unknown>[] };
+    const ifMatch = request.headers.get('If-Match');
+    fake.writes.push({ method: request.method, path: url.pathname, body, ...(ifMatch ? { headers: { 'if-match': ifMatch } } : {}) });
     const refusal = fake.refuseNext;
     fake.refuseNext = undefined;
     if (refusal) return refuse(refusal);
     if (!body.message?.trim()) return refuse({ status: 400, error: 'message_required', message: 'A write carries a message' });
 
+    if (request.method === 'POST' && url.pathname === '/api/v1/documents') return documents(request, body.documents ?? [], { answer, refuse, commit, head });
     if (request.method === 'POST' && url.pathname === '/api/v1/users') {
       const user = body.user ?? {};
       const externalId = String(user.externalId ?? '');
@@ -300,12 +327,66 @@ export function fakeSignIn({ providerOrigin, hubOrigin, pageOrigin }: { provider
       const now = registration(id) as { shown: string; grants: unknown[] };
       if (body.grants === 'affirm' && body.shown !== now.shown) return refuse({ status: 409, error: 'grants_changed', message: 'The grants changed', ...now });
       if (body.grants === undefined && now.grants.length) return refuse({ status: 409, error: 'grants_unconfirmed', message: 'Say what becomes of the grants', ...now });
-      const removed = body.grants === 'remove' ? (grants.get(id) ?? []).map((g) => g['@id']) : [];
-      if (body.grants === 'remove') grants.delete(id);
+      const removed = body.grants === 'remove' ? heldBy(id).map((g) => g['@id']) : [];
+      if (body.grants === 'remove') for (const grant of heldBy(id)) grant.status = 'Revoked';
       ended.delete(id);
-      return answer({ user: id, externalId: before.externalId, ended: false, grants: grants.get(id) ?? [], removed, commit: commit() });
+      return answer({ user: id, externalId: before.externalId, ended: false, grants: heldBy(id), removed, commit: commit() });
     }
     return refuse({ status: 404, error: 'not_found', message: 'not found' });
+  }
+
+  /**
+   * POST /documents for the three records the Access tab writes, one commit for
+   * the batch: the permission check, If-Match, then each record found by its
+   * key (the Hash key of docs/api.md, or `rule`) and replaced, or added.
+   */
+  function documents(
+    request: Request,
+    docs: Record<string, unknown>[],
+    { answer, refuse, commit, head }: { answer: (body: unknown, status?: number) => Response; refuse: (refusal: Refusal) => Response; commit: () => string; head: () => string }
+  ): Response {
+    const mine = registry.grants.filter((grant) => grant.user === PERSON['@id'] && grant.status === 'Active');
+    const has = (role: string, branch?: string) => mine.some((grant) => grant.role === role && grant.branch === branch);
+    const admin = mine.some((grant) => grant.role === 'Administrator');
+    const maintains = (branch: string) => has('Maintainer', branch) || has('Maintainer');
+    for (const doc of docs) {
+      const type = doc['@type'];
+      if (type === 'CheckRequirement') {
+        const branch = (doc.branch as string | undefined) ?? 'main';
+        const allowed = doc.locked ? admin : branch === 'main' ? maintains('main') : has('Owner', branch) || maintains(branch);
+        if (!allowed) return refuse({ status: 403, error: 'forbidden', message: `may not require a check of merges into ${branch}`, permission: 'write_requirement', branch, locked: doc.locked === true });
+      } else if (type === 'Grant' || type === 'InstanceRule') {
+        if (!admin) return refuse({ status: 403, error: 'forbidden', message: 'needs an Administrator', permission: type === 'Grant' ? 'grant' : 'write_rule' });
+      } else {
+        return refuse({ status: 400, error: 'invalid_type', message: `The stand-in writes no ${String(type)}` });
+      }
+    }
+    const pinned = request.headers.get('If-Match')?.replace(/"/g, '');
+    if (pinned && pinned !== head()) return refuse({ status: 412, error: 'precondition_failed', message: `main has moved since commit ${pinned}`, expected: pinned, current: head() });
+    const violations: { code: string; index: number; message: string }[] = [];
+    docs.forEach((doc, index) => {
+      const holder = registry.users.get(String(doc.user ?? doc.reporter));
+      const agent = String(holder?.externalId ?? '').startsWith('agent:');
+      if (doc['@type'] === 'Grant' && ['Maintainer', 'Administrator'].includes(String(doc.role)) && agent) violations.push({ code: 'grant_holder_kind', index, message: `${String(doc.role)} is held by persons only` });
+      if (doc['@type'] === 'CheckRequirement' && !agent) violations.push({ code: 'reporter_not_agent', index, message: 'The reporter is an agent' });
+    });
+    if (violations.length) return refuse({ status: 422, error: 'invariant_violation', message: `${violations.length} violation(s)`, violations });
+    const ids = docs.map((doc) => {
+      const [list, key] =
+        doc['@type'] === 'Grant'
+          ? [registry.grants, ['user', 'role', 'branch']]
+          : doc['@type'] === 'CheckRequirement'
+            ? [registry.requirements, ['check', 'branch', 'fromPrefix']]
+            : [registry.rules, ['rule']];
+      const at = list.findIndex((held) => (doc['@id'] ? held['@id'] === doc['@id'] : key.every((field) => held[field] === doc[field])));
+      const id = at >= 0 ? String(list[at]['@id']) : `${String(doc['@type'])}/${randomBytes(6).toString('hex')}`;
+      const record = { relayedUsers: [], ...doc, '@id': id };
+      if (doc['@type'] !== 'Grant') delete (record as Record<string, unknown>).relayedUsers;
+      if (at >= 0) list[at] = record;
+      else list.push(record);
+      return id;
+    });
+    return answer({ commit: commit(), ids });
   }
 
   return fake;
