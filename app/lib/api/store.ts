@@ -7,8 +7,8 @@
  * commit, `author` and `message` on every write, the translation between the
  * store's `TerminusDB-Data-Version` token and the bare commit ids `/api/v1`
  * exposes (ADR-0025 decision 7), and the parsing of error bodies into a typed
- * `StoreError` that carries the server's `@type`. A read the store's closing
- * connection drops is sent once more; a write never is (check AG).
+ * `StoreError` that carries the server's `@type`. Every call goes on a
+ * connection of its own (checks BH and AG).
  *
  * The rest of the API sees three interfaces, not the class, so a second
  * store stands behind them (workspace hub plan §10, ADR-0066; the file-backed
@@ -416,40 +416,36 @@ interface RequestOptions {
   query?: Record<string, string | undefined>;
   body?: unknown;
   headers?: Record<string, string>;
-  /**
-   * The request changes nothing in the store, so it is safe to send twice. A
-   * GET and a POST that overrides its method to GET are reads without saying
-   * so; a POST that computes an answer, like the diff, says it here.
-   */
-  read?: boolean;
 }
 
 /**
- * The store closes an idle keep-alive connection after about two seconds and
- * does not advertise it, while Node's fetch keeps an idle connection for four
- * (platform check AG). A request written to a connection the store is closing
- * fails with `UND_ERR_SOCKET` ("other side closed"), from `fetch` or from the
- * body read; seen in CI and locally on 2026-10-23. A read is sent once more
- * after a pause long enough for the pool to notice its other closed
- * connections. A write is not: the store may have committed it before the
- * connection went, and the caller's `If-Match` is what tells.
+ * Every call to the store goes on a fresh connection, which the store closes
+ * after its answer (`Connection: close`; GitHub issue #439). On a kept
+ * connection TerminusDB 12.0.7 gives every chunked answer after the first,
+ * which is every answer carrying documents, about 40 ms late: it writes the
+ * last chunk on its own behind Nagle's algorithm, and that waits for the
+ * hub's acknowledgment of the body, which the hub's kernel delays once the
+ * connection is past its first exchanges (platform check BH; the packet
+ * capture in `docs/development-plan.md` §9, "Connections"). A route making
+ * several calls in sequence paid it on each. A fresh connection acknowledges
+ * at once, and costs a handshake on the store's own network.
+ *
+ * It also ends the race a kept connection had (check AG): the store closes an
+ * idle one after about two seconds without saying so, Node's fetch keeps one
+ * for four, and a request written in between failed with `UND_ERR_SOCKET`.
+ * So nothing is sent twice: a dropped connection fails the call, a read as
+ * well as a write (the adapter resent a dropped read from 2026-10-25 to
+ * 2027-01-01).
  */
-const DROPPED_CONNECTION_CODES = new Set(['UND_ERR_SOCKET', 'ECONNRESET']);
-const READ_RETRY_DELAY_MS = 50;
+const FRESH_CONNECTION = { Connection: 'close' } as const;
 
 /**
- * Every call to the store, its one resend of a dropped read and its body
- * included, ends within this deadline (the deep review's H7), so a stalled
- * store fails a request rather than holding it open. Long enough for the
- * slowest read the hub makes, a document's history over a long log (seconds).
+ * Every call to the store, its body included, ends within this deadline (the
+ * deep review's H7), so a stalled store fails a request rather than holding it
+ * open. Long enough for the slowest read the hub makes, a document's history
+ * over a long log (seconds).
  */
 export const STORE_TIMEOUT_MS = 30_000;
-
-/** True when a fetch failed because the connection closed under it. */
-export function isDroppedConnection(err: unknown): boolean {
-  const cause = err instanceof Error ? err.cause : undefined;
-  return isRecord(cause) && DROPPED_CONNECTION_CODES.has(String(cause.code));
-}
 
 interface StoreResponse {
   status: number;
@@ -512,6 +508,7 @@ export class TerminusStore implements OperatorStore {
       Authorization: `Basic ${btoa(`${this.config.user}:${this.config.pass}`)}`,
       Accept: 'application/json',
       ...options.headers,
+      ...FRESH_CONNECTION,
     };
     const deadline = this.config.timeoutMs ?? STORE_TIMEOUT_MS;
     const init: RequestInit = { method, headers, signal: AbortSignal.timeout(deadline) };
@@ -519,28 +516,14 @@ export class TerminusStore implements OperatorStore {
       headers['Content-Type'] = 'application/json';
       init.body = JSON.stringify(options.body);
     }
-    const read = options.read ?? (method === 'GET' || headers['X-HTTP-Method-Override'] === 'GET');
-    const send = async (): Promise<{ res: Response; text: string }> => {
-      const res = await fetch(url, init);
-      return { res, text: await res.text() };
-    };
-    const timedOut = (err: unknown) =>
-      err instanceof Error && err.name === 'TimeoutError'
-        ? new StoreError(504, 'timeout', null, 'timeout')
-        : err;
-    let sent: { res: Response; text: string };
+    let res: Response;
+    let text: string;
     try {
-      try {
-        sent = await send();
-      } catch (err) {
-        if (!read || !isDroppedConnection(err)) throw err;
-        await new Promise((resolve) => setTimeout(resolve, READ_RETRY_DELAY_MS));
-        sent = await send();
-      }
+      res = await fetch(url, init);
+      text = await res.text();
     } catch (err) {
-      throw timedOut(err);
+      throw err instanceof Error && err.name === 'TimeoutError' ? new StoreError(504, 'timeout', null, 'timeout') : err;
     }
-    const { res, text } = sent;
     let body: unknown = null;
     if (text) {
       try {
@@ -794,7 +777,6 @@ export class TerminusStore implements OperatorStore {
    */
   async diff(from: string, to: string, documentId?: string): Promise<unknown> {
     const r = await this.request('POST', `/api/diff/${this.dbPath}`, {
-      read: true,
       body: {
         before_data_version: from,
         after_data_version: to,

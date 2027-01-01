@@ -147,6 +147,16 @@ The rule in force, as the records decide it and the hub builds it.
    workspace hub each call to the remote ends within 60 seconds (`REMOTE_TIMEOUT_MS`,
    `workspace/remote.ts`), so an action holding the queue over several waits as long as they take.
 
+   > **Later change (2027-01-01):** every call to the store goes on a fresh connection
+   > (`Connection: close`), and nothing is sent twice: a read whose connection drops fails, as a write
+   > does. On a kept connection TerminusDB 12.0.7 gives every chunked answer after the first, which is
+   > every answer carrying documents, about 40 ms late (check BH; GitHub issue #439; the packet capture
+   > in `docs/development-plan.md` §9, "Connections"), and a connection used once never meets the idle
+   > close the resend answered (check AG). Amos chose removing the resend over keeping it for a store
+   > restarting mid-read. The 30-second deadline stands. The tests: `store.test.ts` "is a fresh one for
+   > every call, a read or a write (check BH)" and "that drops fails the call, a read included: nothing
+   > is sent twice", in place of the two resend tests named under Verification.
+
 9. **The file-backed store** (ADR-0066) keeps two lines: one for every change to the folder, whatever
    the branch (`serialized`), and the hub's write queue beside it, per branch (`exclusive`), which work
    holding it commits through. Its own `ifMatch` is compared inside its one line, so it holds for

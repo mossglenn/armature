@@ -57,7 +57,7 @@ app/lib/operator/          # repair.ts (every repair a marked commit through a t
 app/lib/api/               # The Armature API, the Hono app (app.ts, basePath /api/v1; never imports from next)
   config.ts, role.ts       #   HubConfig per request (createApp, storeFor), the only env reader; remote_only
   boundary.ts, version.ts  #   Then: Host and Origin checks (ADR-0067 d7); then negotiate: REVISIONS mirrors docs/client-changes.md, every route under a CAPABILITY (ADR-0059)
-  store.ts                 #   The store adapter: the ONLY module that talks to TerminusDB; routes reach it by storeFor; a dropped read resent once, a write never
+  store.ts                 #   The store adapter: the ONLY module that talks to TerminusDB; routes reach it by storeFor; every call a fresh connection (check BH)
   queue.ts, notifier.ts    #   KeyedQueue, behind Store.exclusive, the per-branch write queue (ADR-0025 d7); what wakes the feed's held requests, called where that queue's work ends
   identity.ts, oidc.ts, write.ts  # The resolver → a User on main (ADR-0032), Armature-Agent → the agent as author; the bearer token verified (ADR-0067 d1); the one write pipeline: shape → attestedBy → 409 → createdBy and asOf → invariants → one commit, the hub's trailer appended
   authorization.ts, grants.ts, registrations.ts, trailers.ts  # Who may (ADR-0068 decision 4's table, 403); the hub's own grant writes and reads; whose registration is ended; the hub-written trailers, refused from clients
