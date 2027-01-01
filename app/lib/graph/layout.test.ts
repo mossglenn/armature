@@ -76,16 +76,62 @@ describe('layout', () => {
     expect(l.width).toBeGreaterThan(0);
     expect(l.height).toBeGreaterThan(0);
   });
+
+  it('lays one design out one way, whatever order its records come in (GitHub issue #421)', () => {
+    // Two stores holding the same records export them in different orders;
+    // the drawing must not depend on which one was read.
+    const laidOut = (docs: Doc[]) => {
+      const g = derive(docs);
+      const l = layout(g.nodes, g.edges);
+      return { positions: Object.fromEntries([...l.positions].sort(([a], [b]) => (a < b ? -1 : 1))), columns: l.columns, width: l.width, height: l.height };
+    };
+    const expected = laidOut(FIXTURE);
+    const orders = [[...FIXTURE].reverse(), ...[1, 2, 3, 4, 5].map((seed) => shuffled(FIXTURE, seed))];
+    // The control: each order must reach layout() as different input, or the
+    // equality below could pass without testing anything (before the sort,
+    // the reversed fixture moved the need and both objectives; 2027-01-01).
+    const inputOrder = (docs: Doc[]) => {
+      const g = derive(docs);
+      return [g.nodes.map((n) => n.id).join(' '), g.edges.map((e) => `${e.source}>${e.target}`).join(' ')];
+    };
+    const [fixtureNodes, fixtureEdges] = inputOrder(FIXTURE);
+    for (const docs of orders) {
+      const [nodes, edges] = inputOrder(docs);
+      expect(nodes).not.toBe(fixtureNodes);
+      expect(edges).not.toBe(fixtureEdges);
+    }
+    for (const docs of orders) expect(laidOut(docs)).toEqual(expected);
+  });
 });
+
+/** A copy of `items` in an order fixed by `seed` (Fisher–Yates over mulberry32), so a failure reproduces. */
+function shuffled<T>(items: readonly T[], seed: number): T[] {
+  let s = seed >>> 0;
+  const random = () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
 
 describe('the seed', () => {
   it('orders each column by its real edges: few crossings between neighboring columns, a compact drawing', async () => {
     // With the anchor edges weighing as much as real ones (before 2026-10-23)
     // the seed laid out with 24 crossings; with them weighing almost nothing,
-    // 8. The bound is half the old figure: dagre's result also depends on the
-    // order the store returns documents in, which differs between a fresh
-    // seed (CI) and a store with history, so the height (1406 here, 1640 in
-    // CI, 1776 before) is not asserted.
+    // 8. The bound is half the old figure. The layout no longer depends on the
+    // order the store returns documents in (GitHub issue #421: 9 crossings and
+    // a height of 1648 on a fresh seed, in its order and reversed,
+    // 2027-01-01), but it still moves with the records a store holds, and a
+    // local `main` drifts from the seed (app/README.md § Tests), so neither
+    // figure is asserted exactly.
     const res = await app.request('/api/v1/export?profile=full');
     expect(res.status).toBe(200);
     const { documents } = (await res.json()) as { documents: Doc[] };

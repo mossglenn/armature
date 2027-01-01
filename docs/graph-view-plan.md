@@ -277,7 +277,9 @@ app/lib/graph/
                 column (an invisible anchor chain, one anchor per stage, with an invisible
                 edge from each stage's anchor to every node in it; same-stage edges withheld
                 from the ranking and drawn afterward). Pinning through dagre held, so the
-                fallback, a layered layout of our own, was not written
+                fallback, a layered layout of our own, was not written. Nodes and edges go
+                to dagre sorted by id, so a design draws the same whatever order a store
+                exports its records in (GitHub issue #421)
   ports.ts      One port per edge along a node's sides, ordered by where the other end sits,
                 so a fan or a bundle leaves and arrives as separate strands
   headers.ts    Which form of a column header fits its column at the zoom: the name on up
