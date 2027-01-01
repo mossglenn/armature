@@ -78,17 +78,30 @@ export function layout(
     g.setNode(anchorId(i), { width: 1, height: 1 });
     if (i > 0) g.setEdge(anchorId(i - 1), anchorId(i), { minlen: 2 }, `${ANCHOR}chain-${i}`);
   }
+  // dagre's order within a column depends on the order nodes and edges are
+  // added (its first order is a walk in insertion order, and ties keep it),
+  // and two stores export the same records in different orders. So both go
+  // in sorted by id, and one design draws one way wherever it is read
+  // (GitHub issue #421). The comparison is by code unit, never localeCompare:
+  // the page is laid out on the server and again in the browser, whose
+  // locales may differ.
+  const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  const sortedNodes = [...nodes].sort((a, b) => byId(a.id, b.id));
+  const sortedEdges = [...edges].sort((a, b) => byId(a.source, b.source) || byId(a.target, b.target));
+
   // The anchor edges pin the column (their minlen is a hard constraint) but
   // weigh almost nothing, so dagre orders the nodes within a column by their
   // real edges rather than pulling every node toward the anchor (2026-10-23).
-  for (const n of nodes) {
+  for (const n of sortedNodes) {
     g.setNode(n.id, { width: NODE_WIDTH, height: NODE_HEIGHT });
     const i = anchorOf.get(n.stage)!;
     g.setEdge(anchorId(i), n.id, { weight: ANCHOR_WEIGHT }, `${ANCHOR}from-${n.id}`);
     g.setEdge(n.id, anchorId(i + 1), { weight: ANCHOR_WEIGHT }, `${ANCHOR}to-${n.id}`);
   }
   const ids = new Set(nodes.map((n) => n.id));
-  edges.forEach((e, i) => {
+  // Two edges between one pair differ only in their name here, so the sort
+  // above needs no third key.
+  sortedEdges.forEach((e, i) => {
     if (e.sameStage || !ids.has(e.source) || !ids.has(e.target)) return;
     g.setEdge(e.source, e.target, {}, `e${i}`);
   });
