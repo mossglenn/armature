@@ -370,6 +370,8 @@ export interface RegisterUser {
   externalId: string;
   email?: string;
   institution?: string;
+  /** The identity provider a person will sign in with under `oidc`, whose tokens resolve by `(issuer, sub)`; a person registered ahead of their first sign-in needs it, an agent may not carry it (since 2026-11-05). */
+  issuer?: string;
 }
 
 /** A user's record as a correction gives it: the whole of it, `externalId` and `issuer` only as they are. */
