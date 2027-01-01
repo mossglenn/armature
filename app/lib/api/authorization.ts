@@ -27,6 +27,8 @@ import { CommitMemo } from './memo';
  *   put a rule in force      an Administrator (ADR-0090 decision 2)
  *   register an agent        any person
  *   register a person        an Administrator
+ *   correct a person's       an Administrator (ADR-0062, note of 2027-01-01): `PUT /users/:id`,
+ *   record                   never `externalId` or `issuer`, which stay the operator's `put`
  *   end or restore a         an Administrator, never of their own (409 `own_registration`;
  *   registration             ADR-0092 decisions 3 and 4)
  *   check a branch           an Administrator (ADR-0062, note of 2026-12-14): every rule over every
