@@ -94,7 +94,7 @@ export const shownOf = (grants: readonly GrantDocument[]): string =>
     .slice(0, 16);
 
 /** The path's `User`, by its id with or without the class; 404 when none is registered under it. */
-async function userAt(main: DocumentReader, id: string): Promise<UserDocument> {
+export async function userAt(main: DocumentReader, id: string): Promise<UserDocument> {
   const docId = id.startsWith('User/') ? id : `User/${id}`;
   try {
     const { document } = await main.getDocument(docId);

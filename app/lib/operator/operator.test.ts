@@ -202,7 +202,7 @@ describe('grants on main through put (ADR-0068 decision 6)', () => {
     expect((await createStore({ branch: 'main' }).getDocument(written.ids[0])).document.status).toBe('Revoked');
   });
 
-  it('writes a User on main, which no route does: the first administrator under oidc, or an issuer added (ADR-0062; found by the rehearsal of 2026-11-05)', async () => {
+  it('writes a User on main, which no document route does: the first administrator under oidc, or an issuer added (ADR-0062; found by the rehearsal of 2026-11-05)', async () => {
     const id = `User/operator-${stamp}`;
     const user = { '@type': 'User', '@id': id, displayName: 'Pat Admin', externalId: `sub-${stamp}`, issuer: 'https://login.example.edu/realms/armature' };
     const written = await putDocuments({ branch: 'main', documents: [user], as: OPERATOR, reason: 'The first administrator under oidc' });
