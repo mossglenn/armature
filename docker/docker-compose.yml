@@ -129,9 +129,12 @@ services:
       # proxies it at under `oidc` (harmless under `header`, where nothing
       # proxies it); add a name if anything else calls the hub by one. A web
       # page that calls the hub directly needs its origin in
-      # ARMATURE_ALLOWED_ORIGINS; none does by default.
+      # ARMATURE_ALLOWED_ORIGINS, except the site's own: under `oidc` the hub
+      # serves the origin of ARMATURE_SITE, where the page people sign in on is
+      # (`/me`; app/lib/api/config.ts, siteOrigins; GitHub issue #373).
       - ARMATURE_ALLOWED_HOSTS=hub,${ARMATURE_API_HOST:-api.${ARMATURE_SITE:-localhost}},${ARMATURE_ALLOWED_HOSTS:-}
       - ARMATURE_ALLOWED_ORIGINS=${ARMATURE_ALLOWED_ORIGINS:-}
+      - ARMATURE_SITE=${ARMATURE_SITE:-localhost}
       # Set it so pseudonymous exports name the same person the same way every time (ADR-0031).
       - ARMATURE_EXPORT_KEY=${ARMATURE_EXPORT_KEY:-}
       # The hub listens on 0.0.0.0 inside its container; under `header` that is
@@ -172,6 +175,11 @@ services:
       # be plain http off loopback, as the hub's may.
       - ARMATURE_OIDC_ISSUER=${ARMATURE_OIDC_ISSUER:-}
       - ARMATURE_REHEARSAL=${ARMATURE_REHEARSAL:-}
+      # The client a person signs in with on the page `/me`, in their own
+      # browser, at that issuer (app/lib/signInSettings.ts; GitHub issue #373):
+      # a public client with PKCE registered at the provider. Unset, the page
+      # says that signing in on the web is not set up.
+      - ARMATURE_OIDC_WEB_CLIENT_ID=${ARMATURE_OIDC_WEB_CLIENT_ID:-}
       # The tools the start page lists, read on each request (docker/start/README.md).
       # The folder is mounted, not the file, which an instance may not have.
       - ARMATURE_START_TOOLS=/etc/armature/start/tools.json

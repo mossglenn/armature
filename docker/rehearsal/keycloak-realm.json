@@ -28,6 +28,28 @@
       ]
     },
     {
+      "clientId": "armature-web",
+      "name": "The viewer's page people sign in on in their own browser, /me (GitHub issue #373): a public client with PKCE",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["http://armature.rehearsal/me"],
+      "webOrigins": ["http://armature.rehearsal"],
+      "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "http://armature.rehearsal/me" },
+      "defaultClientScopes": ["basic", "profile", "email"],
+      "protocolMappers": [
+        {
+          "name": "the hub as audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": { "included.custom.audience": "armature-hub", "access.token.claim": "true", "id.token.claim": "false" }
+        }
+      ]
+    },
+    {
       "clientId": "armature-viewer",
       "name": "The viewer's own credential (ADR-0067 decision 4): a service, no person present",
       "enabled": true,
