@@ -356,6 +356,8 @@ How the Droplet of 2026-10-21 was made, for whoever stands one up again. It was 
 
 Idle with that data and Caddy in front, the machine used 0.7 GB of its 3.9 (the store 117 MiB, the viewer 100, the hub 68, Caddy 52) and 4.1 GB of disk: 1.8 GB of images, 1.2 GB of build cache (`docker builder prune` removes it), 17 MB of volumes. The Design Graph of the branch, about 2,200 records, took 44 and then 49 seconds a request. The viewer lays the whole graph out while rendering the page on the server, on every request, so the wait does not shrink once warm; a record's Focus page took about 3.5 seconds.
 
+> **Note (2027-01-01):** the viewer now lays the graph out in the reader's browser only (GitHub issue #420). The server sends the page with a placeholder where the canvas goes. On a laptop, a synthetic design of 2,222 records, shaped like this one, answered in 0.15 to 0.3 seconds a request where it had taken 5.5 to 8, and the browser drew it about four seconds after the page arrived. A selection, which the server answers with the documents again, no longer lays the drawing out again: the browser keeps its layout for the export's commit and the view (it had frozen the page for 4.8 seconds a click). Not yet measured on a 2-CPU server.
+
 ## Testing a deployment: a virtual machine and a Droplet
 
 Decided 2026-10-22. Continuous integration (CI) already tests the code on every push: lint and type checks, the contract suite against a fresh TerminusDB on a clean Linux runner, and both images built and started. A virtual machine (VM) or a Droplet adds nothing for a change to a route, a rule or the seed. What they test is what CI never sees: Compose, the network, the host, and the internet.
