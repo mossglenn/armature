@@ -5,7 +5,7 @@
 # or let docker/docker-compose.yml build it (`docker compose --profile hub up --build`).
 #
 # Two stages. The first installs the workspace and bundles app/server.ts with
-# esbuild (`npm run build:hub`): the API, @armature/types, hono and zod become
+# esbuild (`npm run build:hub`): the API, @armatureproject/types, hono and zod become
 # one file. The second holds Node and that file, nothing else: no node_modules,
 # no TypeScript, no Next.js. The image serves /api/v1 only; the viewer, a
 # client of the hub, has its own image (viewer.Dockerfile).

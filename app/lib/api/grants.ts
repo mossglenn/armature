@@ -1,4 +1,4 @@
-import type { Grant, InstanceRule } from '@armature/types';
+import type { Grant, InstanceRule } from '@armatureproject/types';
 import { principalOf, REGISTRY_BRANCH, type ResolvedUser } from './identity';
 import type { DocumentReader, Store, TerminusDocument } from './store';
 import { closingsNaming } from './workspaces';

@@ -8,8 +8,8 @@
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Hono } from 'hono';
-import { createClient } from '@armature/client';
-import type { Grant } from '@armature/types';
+import { createClient } from '@armatureproject/client';
+import type { Grant } from '@armatureproject/types';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type CryptoKey, type JWTPayload } from 'jose';
 import { app, createApp } from './app';
 import { configFromEnv, type HubConfig } from './config';
@@ -489,7 +489,7 @@ describe('what is left behind (decisions 5 and 7)', () => {
 });
 
 describe('the client package', () => {
-  it('ends, reads and restores through @armature/client', async () => {
+  it('ends, reads and restores through @armatureproject/client', async () => {
     const target = await someone('client');
     await grantAs([{ user: target.id, role: 'Maintainer' }]);
     const client = createClient({ baseUrl: 'http://hub.test', token: admin.bearer, fetch: (input, init) => Promise.resolve(hub.request(new URL(String(input)).pathname + new URL(String(input)).search, init)) });

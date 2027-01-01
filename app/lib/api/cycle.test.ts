@@ -10,7 +10,7 @@
  * ephemeral port, and the workspace hub in-process over a second scratch
  * database; both are deleted afterwards.
  */
-import { createClient } from '@armature/client';
+import { createClient } from '@armatureproject/client';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startHub, type RunningHub } from '../hub';
 import { app, createApp } from './app';

@@ -1,5 +1,5 @@
-import type { ArmatureClient, MergeResult, RequestHealth } from '@armature/client';
-import type { Grant, MergeRequest } from '@armature/types';
+import type { ArmatureClient, MergeResult, RequestHealth } from '@armatureproject/client';
+import type { Grant, MergeRequest } from '@armatureproject/types';
 import { refusalAsked } from '../authorization';
 import { storeOf, type HubConfig } from '../config';
 import { ApiError } from '../errors';

@@ -40,7 +40,7 @@ export interface UpdateState {
   error?: string;
 }
 
-/** The actions a tool hands over by a link, by `@armature/vocabulary`'s names (src-tauri/src/relay.rs `LINK_ACTIONS`). */
+/** The actions a tool hands over by a link, by `@armatureproject/vocabulary`'s names (src-tauri/src/relay.rs `LINK_ACTIONS`). */
 export type LinkAction = 'push' | 'update-from-parent' | 'open-merge-request';
 
 /** A tool's hand-over (GitHub issue #176): the workspace, the action, and the message to fill in, for the update and the merge request. */

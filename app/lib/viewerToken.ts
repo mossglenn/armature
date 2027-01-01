@@ -39,7 +39,7 @@
  * hub over HTTP like any plugin (ADR-0054).
  */
 
-/** How the viewer reaches the hub and the issuer; replaceable for a test, and the shape @armature/client takes. */
+/** How the viewer reaches the hub and the issuer; replaceable for a test, and the shape @armatureproject/client takes. */
 export type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 
 export interface TokenSourceOptions {

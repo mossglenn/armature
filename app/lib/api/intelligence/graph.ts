@@ -1,5 +1,5 @@
-import { CLASS_FIELDS, VALID_BloomsLevel, type FieldShape } from '@armature/types';
-import { DOCUMENT_SCHEMAS } from '@armature/types/schemas';
+import { CLASS_FIELDS, VALID_BloomsLevel, type FieldShape } from '@armatureproject/types';
+import { DOCUMENT_SCHEMAS } from '@armatureproject/types/schemas';
 import { inheritsFrom } from '../classes';
 import { heldCommit } from '../invariants/asOf';
 import { StoreError, type DocumentReader, type TerminusDocument } from '../store';

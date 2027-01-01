@@ -11,7 +11,7 @@
  * `completeWalk` fills the two steps that need the hub's reads. Pure; the
  * Focus page runs it on the server.
  */
-import type { CoverageReport, CoverageVerdict } from '@armature/client';
+import type { CoverageReport, CoverageVerdict } from '@armatureproject/client';
 import type { DerivedGraph, Doc } from './derive';
 import { localPart } from './derive';
 import type { TraceLike } from './focus';

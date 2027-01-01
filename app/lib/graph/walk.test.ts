@@ -4,7 +4,7 @@
  * starting further along, and the coverage and changes steps filled from
  * reads.
  */
-import type { CoverageReport } from '@armature/client';
+import type { CoverageReport } from '@armatureproject/client';
 import { describe, expect, it } from 'vitest';
 import { app } from '../api/app';
 import { derive, type Doc } from './derive';

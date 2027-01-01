@@ -12,7 +12,7 @@
  * hub (the schema's load, a seed), which is shown as setting up rather than as a
  * person's work.
  */
-import type { Commit } from '@armature/client';
+import type { Commit } from '@armatureproject/client';
 
 export interface Person {
   '@id': string;

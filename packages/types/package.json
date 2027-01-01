@@ -1,5 +1,5 @@
 {
-  "name": "@armature/types",
+  "name": "@armatureproject/types",
   "version": "0.1.0",
   "description": "Armature's schema as TypeScript: generated interfaces, the schema as data, and Zod request schemas, derived from schema/schema.json",
   "license": "MIT",

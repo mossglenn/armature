@@ -13,7 +13,7 @@
  * dataviz palette's diverging pair, blue and red around a neutral midpoint,
  * two steps an arm.
  */
-import type { AlignmentReport, ChangesResult, CourseCoverageReport, CoverageVerdict } from '@armature/client';
+import type { AlignmentReport, ChangesResult, CourseCoverageReport, CoverageVerdict } from '@armatureproject/client';
 import type { DerivedGraph, Doc } from './derive';
 import { localPart } from './derive';
 import type { LensName } from './state';

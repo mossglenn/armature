@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Backend } from '@/lib/backend';
 import { sentence, useInstance } from '@/lib/instance';
-import { terms } from '@armature/vocabulary';
+import { terms } from '@armatureproject/vocabulary';
 import { Badge } from '@/components/ui/badge';
 import {
   isVerdicts,
@@ -36,7 +36,7 @@ type Gated = 'push' | 'mergeMergeRequest';
 const GATE_CODES = ['checks_pending', 'checks_failed'];
 
 /**
- * A merge request's health in the vocabulary's words (`@armature/vocabulary`, the reserved words of
+ * A merge request's health in the vocabulary's words (`@armatureproject/vocabulary`, the reserved words of
  * *A merge request's health*): the first thing that stands in the way of a merge, as the instance
  * computed it for this read, or that nothing does.
  */

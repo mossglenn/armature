@@ -1,6 +1,6 @@
 'use client';
 
-import type { AttestationsReport, HistoryResult, TraceReport } from '@armature/client';
+import type { AttestationsReport, HistoryResult, TraceReport } from '@armatureproject/client';
 import {
   Background, Controls, MarkerType, MiniMap, ReactFlow, ReactFlowProvider, useReactFlow, useViewport,
   type Edge, type NodeChange, type NodeTypes,

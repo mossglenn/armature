@@ -7,7 +7,7 @@
  * Hash ids of the seed are compared to what the file store mints from the
  * key fields, class by class (ADR-0066 decision 6, note of 2026-11-02).
  */
-import { CLASS_CATEGORY, CLASS_KEY } from '@armature/types';
+import { CLASS_CATEGORY, CLASS_KEY } from '@armatureproject/types';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { checkBranch } from '../violations';
 import { deleteScratchBranch } from '../../operator/repair';

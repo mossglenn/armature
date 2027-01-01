@@ -1,4 +1,4 @@
-import type { ArmatureClient } from '@armature/client';
+import type { ArmatureClient } from '@armatureproject/client';
 import type { HubConfig } from '../config';
 import { ApiError } from '../errors';
 import { createOperatorStore, type TerminusDocument } from '../store';

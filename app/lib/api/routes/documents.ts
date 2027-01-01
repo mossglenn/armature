@@ -1,5 +1,5 @@
 import { Hono, type Context } from 'hono';
-import { CLASS_FIELDS, type FieldShape } from '@armature/types';
+import { CLASS_FIELDS, type FieldShape } from '@armatureproject/types';
 import { storeFor } from '../config';
 import { requireReadPermission, requireUserRead, requireWrite } from '../authorization';
 import { inheritsFrom, isKnownType, isWritable } from '../classes';

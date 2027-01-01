@@ -1,5 +1,5 @@
 import { Hono, type Context } from 'hono';
-import type { InstanceProfile, MergeConflict } from '@armature/client';
+import type { InstanceProfile, MergeConflict } from '@armatureproject/client';
 import { parseOverrides, runsOf } from '../checks';
 import { hubOf, storeFor, type HubConfig } from '../config';
 import { ApiError } from '../errors';

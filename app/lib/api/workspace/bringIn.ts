@@ -1,4 +1,4 @@
-import type { MergeResult } from '@armature/client';
+import type { MergeResult } from '@armatureproject/client';
 import { storeOf, type HubConfig } from '../config';
 import { ApiError } from '../errors';
 import { createOperatorStore, isUnknownRef, type OperatorStore } from '../store';

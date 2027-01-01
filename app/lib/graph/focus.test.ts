@@ -3,7 +3,7 @@
  * the drawing, the attestation states it reports, the restriction of the
  * graph to a neighborhood, and the traceable types checked against the hub.
  */
-import { CLASS_CATEGORY, CLASS_KEY } from '@armature/types';
+import { CLASS_CATEGORY, CLASS_KEY } from '@armatureproject/types';
 import { describe, expect, it } from 'vitest';
 import { app } from '../api/app';
 import { derive } from './derive';

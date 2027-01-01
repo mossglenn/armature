@@ -1,5 +1,5 @@
-import { CLASS_FIELDS, CLASS_KEY, type FieldShape } from '@armature/types';
-import { DOCUMENT_SCHEMAS } from '@armature/types/schemas';
+import { CLASS_FIELDS, CLASS_KEY, type FieldShape } from '@armatureproject/types';
+import { DOCUMENT_SCHEMAS } from '@armatureproject/types/schemas';
 import { hasAttestedBy, hasCreatedBy, isOperatorWritable, isWritable, livesOnMain, mainOnlyCode, mainOnlyReason } from './classes';
 import { ApiError } from './errors';
 import { commitMessage, REGISTRY_BRANCH, userCopyFor, type ResolvedUser } from './identity';

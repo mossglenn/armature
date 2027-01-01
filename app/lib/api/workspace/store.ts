@@ -1,4 +1,4 @@
-import { HubError } from '@armature/client';
+import { HubError } from '@armatureproject/client';
 import type { HubConfig } from '../config';
 import { ApiError } from '../errors';
 import { StoreError, type ApplyResult, type Commit, type DocumentReader, type HistoryEntry, type Ref, type Store, type TerminusDocument } from '../store';

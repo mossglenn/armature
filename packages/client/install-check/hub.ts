@@ -1,6 +1,6 @@
-import { createClient, HubError } from '@armature/client';
-import type { LearningObjective } from '@armature/types';
-import { findAvoided, isReserved, terms } from '@armature/vocabulary';
+import { createClient, HubError } from '@armatureproject/client';
+import type { LearningObjective } from '@armatureproject/types';
+import { findAvoided, isReserved, terms } from '@armatureproject/vocabulary';
 
 // A hub answered by a stub, so the check needs no server: a list read and a refused write.
 export function stubHub() {

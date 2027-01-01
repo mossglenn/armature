@@ -1,5 +1,5 @@
 /**
- * @armature/client: a thin typed client for the Armature API (Phase 7 of
+ * @armatureproject/client: a thin typed client for the Armature API (Phase 7 of
  * docs/development-plan.md; the API contract is docs/api.md).
  *
  * One function per /api/v1 route, grouped as the reference groups them:
@@ -25,7 +25,7 @@
  * lacks one. `discover()` asks a hub about itself first, when a caller wants
  * to know before its first write.
  */
-import type { CheckRequirement, ClassMap, ClassName, Grant, MergeRequest, TerminusDocument, User, Workspace } from '@armature/types';
+import type { CheckRequirement, ClassMap, ClassName, Grant, MergeRequest, TerminusDocument, User, Workspace } from '@armatureproject/types';
 
 /** The contract revision this client was written against (a dated entry of docs/client-changes.md). */
 export const CLIENT_REVISION = '2026-12-23';

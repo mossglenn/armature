@@ -18,7 +18,7 @@ import { createOperatorStore, storeConfigFromEnv, type TerminusDocument } from '
 import { writeDocuments } from './write';
 import { checkBranch } from './violations';
 import { capabilitiesOf } from './version';
-import { createClient } from '@armature/client';
+import { createClient } from '@armatureproject/client';
 import type { UserDocument } from './identity';
 import { paramsHash } from './checks';
 
@@ -602,7 +602,7 @@ describe('an agent acting for a person (ADR-0067 decisions 3, 6 and 8; ADR-0068 
     expect(agentCredential.body.error).toBe('not_a_person');
   });
 
-  it('@armature/client sends the agent with its agent option', async () => {
+  it('@armatureproject/client sends the agent with its agent option', async () => {
     const client = createClient({
       baseUrl: 'http://localhost',
       user: 'demo-designer@example.edu',

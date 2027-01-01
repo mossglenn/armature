@@ -2,7 +2,7 @@
 // Holds the vocabulary to the document that argues it (ADR-0073 decisions 5 and 6).
 //
 // The names Armature's tools share live in packages/vocabulary/vocabulary.json
-// (@armature/vocabulary); the reasoning for each lives in docs/naming-vocabulary.md.
+// (@armatureproject/vocabulary); the reasoning for each lives in docs/naming-vocabulary.md.
 // Both are edited by hand, so this check is what keeps them one: a name changes in
 // one pull request touching both, or CI stops it.
 //

@@ -10,7 +10,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Hono } from 'hono';
-import { createClient } from '@armature/client';
+import { createClient } from '@armatureproject/client';
 import { app, createApp } from './app';
 import { paramsHash } from './checks';
 import { configFromEnv } from './config';
@@ -791,7 +791,7 @@ describe('what the hub says of itself, and the client (ADR-0059 decision 4)', ()
     expect(capabilitiesOf('workspace').map(([id]) => id)).not.toContain('armature/merge-requests');
   });
 
-  it('@armature/client carries the link, creates a workspace, and opens, reads and merges a request', async () => {
+  it('@armatureproject/client carries the link, creates a workspace, and opens, reads and merges a request', async () => {
     const fetch = (input: string | URL | Request, init?: RequestInit) => hub.request(input as string, init);
     const client = createClient({ baseUrl: 'http://localhost', user: 'demo-designer@example.edu', workspaceLink: HERE, fetch });
     const elsewhere = createClient({ baseUrl: 'http://localhost', user: 'demo-designer@example.edu', fetch });

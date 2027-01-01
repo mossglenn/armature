@@ -1,4 +1,4 @@
-import type { ArmatureClient } from '@armature/client';
+import type { ArmatureClient } from '@armatureproject/client';
 
 import { blocks, localOverrideTrailers, parsePersonalChecks, personalFor, verdictsOf, type CheckVerdict, type RunStore } from '../checks';
 import { ApiError } from '../errors';

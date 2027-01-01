@@ -1,5 +1,5 @@
 import type { Context } from 'hono';
-import type { MergeRequest, Workspace } from '@armature/types';
+import type { MergeRequest, Workspace } from '@armatureproject/types';
 import { hubOf } from './config';
 import { ApiError } from './errors';
 import { principalOf, registry, REGISTRY_BRANCH, type ResolvedUser } from './identity';

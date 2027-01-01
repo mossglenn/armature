@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Context, MiddlewareHandler } from 'hono';
-import type { User } from '@armature/types';
+import type { User } from '@armatureproject/types';
 import { ApiError } from './errors';
 import { ON_BEHALF_OF_TRAILER, RELAYED_BY_TRAILER, withTrailer } from './trailers';
 import { hubOf, storeFor } from './config';

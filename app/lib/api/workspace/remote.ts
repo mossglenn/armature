@@ -1,10 +1,10 @@
-import { createClient, HubError, type ArmatureClient } from '@armature/client';
+import { createClient, HubError, type ArmatureClient } from '@armatureproject/client';
 import type { HubConfig } from '../config';
 import { ApiError } from '../errors';
 
 /**
  * The workspace hub's calls to its remote (docs/workspace-hub-plan.md §4): an
- * ordinary client of the remote's /api/v1 through @armature/client, never its
+ * ordinary client of the remote's /api/v1 through @armatureproject/client, never its
  * store (ADR-0065 decision 2), made as the person whose identity the request
  * resolved to.
  *

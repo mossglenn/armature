@@ -2,7 +2,7 @@
  * The viewer's connection to a hub (Phase 7, 2026-10-21).
  *
  * Armature's pages are a client of the hub like any plugin: they call the
- * API over HTTP through `@armature/client` and know nothing about the store.
+ * API over HTTP through `@armatureproject/client` and know nothing about the store.
  * The hub's address is the viewer's one piece of configuration,
  * `ARMATURE_HUB_URL`, by default the standalone hub on this machine
  * (`npm run start:hub`, or the `hub` container in docker/docker-compose.yml).
@@ -16,7 +16,7 @@
  * second hub with its own store credentials. Now there is one hub and the
  * viewer consumes it (ADR-0026 decision 4, ADR-0054).
  */
-import { createClient } from '@armature/client';
+import { createClient } from '@armatureproject/client';
 import { retryingFetch, tokenSource, type TokenSource } from './viewerToken';
 
 const origin = (value: string | undefined): string | undefined => value?.trim().replace(/\/+$/, '') || undefined;

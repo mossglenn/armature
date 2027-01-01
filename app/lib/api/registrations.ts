@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Context } from 'hono';
-import type { RegistrationEnd } from '@armature/types';
+import type { RegistrationEnd } from '@armatureproject/types';
 import { requirePermission } from './authorization';
 import { hubOf } from './config';
 import { ApiError } from './errors';

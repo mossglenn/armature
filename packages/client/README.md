@@ -1,4 +1,4 @@
-# @armature/client
+# @armatureproject/client
 
 A thin typed client for the Armature API: every `/api/v1` route as a function, grouped as [the API reference](../../docs/api.md) groups them (`documents`, `branches`, `users`, `checks`, `events`, `intelligence`, `export`, and on a workspace hub `workspace`). It adds nothing the routes do not have. What it carries so a plugin need not:
 
@@ -9,10 +9,10 @@ A thin typed client for the Armature API: every `/api/v1` route as a function, g
 - the write envelopes (`{ message, document }`, `{ message, documents }`, …);
 - errors: a non-2xx answer throws `HubError` with the hub's `status`, stable `code`, `message` and the body's other fields as `details` (a merge conflict's `conflicts`, a rule violation's `violations`).
 
-Types come from [`@armature/types`](../types/README.md): `documents.get('LearningObjective', id)` resolves to a `LearningObjective`.
+Types come from [`@armatureproject/types`](../types/README.md): `documents.get('LearningObjective', id)` resolves to a `LearningObjective`.
 
 ```ts
-import { createClient, HubError } from '@armature/client';
+import { createClient, HubError } from '@armatureproject/client';
 
 const hub = createClient({ baseUrl: 'http://localhost:3100', user: 'demo-designer@example.edu' });
 // An AI agent drafting for that person: add agent: 'agent:<tool>/<name>'; the agent is the author, the person's authority applies (ADR-0067 decision 3).
@@ -80,7 +80,7 @@ To pin a commit, put it before the path: `github:mossglenn/armature#<commit>&pat
 
 Both packages ship TypeScript source and no build, so the importing tool compiles them:
 
-- **Next.js** compiles a dependency's source only when told to, in `next.config`: `transpilePackages: ['@armature/client', '@armature/types']`. Without it the build fails with "Unknown module type" on `src/index.ts`.
+- **Next.js** compiles a dependency's source only when told to, in `next.config`: `transpilePackages: ['@armatureproject/client', '@armatureproject/types']`. Without it the build fails with "Unknown module type" on `src/index.ts`.
 - **Vitest, `tsx` and Vite** compile them as they are.
 - **Node alone** does not: it refuses to strip types from files under `node_modules`. Run scripts through `tsx`.
 - **`tsc`** checks their source with your options (`skipLibCheck` covers declaration files only); they compile under `strict`.

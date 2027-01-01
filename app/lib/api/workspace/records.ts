@@ -11,7 +11,7 @@
  * (`app/lib/workspaceFolder.ts`, which uses the file system), a test gives
  * memory, and nothing under `app/lib/api/` touches a file.
  */
-import type { InstanceProfile } from '@armature/client';
+import type { InstanceProfile } from '@armatureproject/client';
 
 export type { InstanceProfile };
 
