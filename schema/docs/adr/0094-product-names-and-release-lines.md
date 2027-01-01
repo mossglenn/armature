@@ -108,6 +108,15 @@ way, it says "an Armature instance" or "the Armature schema".
 Documents for people describe the two by what each is for: Armature Desktop is where a person works,
 and the instance is where work becomes official.
 
+> **Note (2026-12-31): the packages' scope is `@armatureproject`.** npm publishes a scoped package only
+> under a scope its publisher holds, and `@armature` was not available; Amos registered the npm
+> organization `armatureproject` (2026-12-26, `README.md`, "Armature's names online"). So the three
+> packages are `@armatureproject/types`, `@armatureproject/client` and `@armatureproject/vocabulary`,
+> renamed before their first publish (GitHub issues #405 and #303). Only the scope changes: the product,
+> the project and the schema are still Armature, and a package is still installed by its path in this
+> repository until it is published. The records accepted before this date keep the names they were
+> written with; `docs/client-changes.md` tells tools what to change.
+
 ### 2. One repository
 
 Both products stay in `mossglenn/armature`, built from the same commit as the hub they carry.
