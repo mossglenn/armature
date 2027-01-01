@@ -1,9 +1,9 @@
-import { mergeBase } from '../api/ancestry';
 import { canonical } from '../api/fragments';
 import { grantsAt, isActive, recordsName, revokeGrantsNaming, type GrantDocument } from '../api/grants';
 import { findUserByExternalId, identityKey, REGISTRY_BRANCH, type ResolvedUser } from '../api/identity';
 import { endedAt } from '../api/registrations';
 import { createOperatorStore, createStore, type Commit, type OperatorStore, type TerminusDocument } from '../api/store';
+import { carriedCopies, twinOf } from '../api/userEdits';
 import { parseDocuments, writeDocuments, type WriteResult } from '../api/write';
 
 /**
@@ -159,25 +159,10 @@ export async function deleteScratchBranch(name: string, opts: { as: string }): P
   return { head, revoked };
 }
 
-/** The operator's own transient branches, which hold nothing that is merged as a branch is. */
-const isTransient = (name: string): boolean => name.startsWith('operator-');
-
 /**
- * What a `put` of `User` documents on `main` may not do (the code review of 2026-11-09's Q4,
- * decided 2026-11-16, Amos: the refusal, not the re-carry of ADR-0032 decision 6). Checked or
- * unchecked alike, since neither is a rule of one branch's state.
- *
- * A second `User` under an identity `main` already has: resolution finds one person by
- * `(issuer, externalId)`, and two documents under one would make one person two.
- *
- * An edit of a `User` while a branch holds a copy of it that was carried there after the branch
- * was cut. The write pipeline puts an author's `User` into a branch that lacks it (ADR-0032
- * decision 4), an insert on the branch of an id `main` inserted too; the two merge while they are
- * alike, and once `main`'s is edited they are an `InsertConflict` at every merge of that branch,
- * in both directions (platform check W2d), which no route and no `put` can then resolve, since a
- * `User` is written on `main` only. Such a branch is merged or deleted first. A branch cut after
- * the person was registered holds them by ancestry, and merges an edit as any other change:
- * those do not stand in the way.
+ * What a `put` of `User` documents on `main` may not do, checked or unchecked alike: the two
+ * refusals `PUT /users/:id` makes too, whose reasons are `../api/userEdits.ts`. A batch is also
+ * held to one `User` per identity among the documents it writes.
  */
 async function requireUsersWritable(documents: readonly TerminusDocument[]): Promise<void> {
   const users = documents.filter((doc) => doc['@type'] === 'User');
@@ -187,7 +172,7 @@ async function requireUsersWritable(documents: readonly TerminusDocument[]): Pro
   const written = new Map<string, string>();
   for (const user of users) {
     const key = identityKey(user);
-    const other = held.find((u) => u['@id'] !== user['@id'] && identityKey(u) === key)?.['@id'] ?? (written.has(key) && written.get(key) !== user['@id'] ? written.get(key) : undefined);
+    const other = twinOf(user, held) ?? (written.has(key) && written.get(key) !== user['@id'] ? written.get(key) : undefined);
     if (other) {
       throw new OperatorError(
         `${other} is already registered as ${String(user.externalId)}${typeof user.issuer === 'string' ? ` at ${user.issuer}` : ''}; one person is one User on ${REGISTRY_BRANCH} (ADR-0032 decision 2), so correct that one or delete it first`
@@ -199,35 +184,14 @@ async function requireUsersWritable(documents: readonly TerminusDocument[]): Pro
     const before = held.find((u) => u['@id'] === user['@id']);
     return before !== undefined && canonical({ ...before, ...user }) !== canonical(before);
   });
-  if (!edited.length) return;
-  for (const name of await main.listBranches()) {
-    if (name === REGISTRY_BRANCH || isTransient(name)) continue;
-    const branch = createOperatorStore({ branch: name });
-    const copies: string[] = [];
-    for (const user of edited) {
-      if (await holds(branch, user['@id'])) copies.push(user['@id']);
-    }
-    if (!copies.length) continue;
-    const base = await mergeBase(main, branch);
-    const carried: string[] = [];
-    for (const id of copies) {
-      if (!base || !(await holds(branch.at({ commit: base }), id))) carried.push(id);
-    }
-    if (carried.length) {
-      throw new OperatorError(
-        `Branch ${name} holds a copy of ${carried.join(', ')} that was carried there after the branch was cut; an edit on ${REGISTRY_BRANCH} would conflict at every merge of ${name}, and nothing could then resolve it (ADR-0032 decision 6). Merge or delete ${name} first, then run this again`
-      );
-    }
-  }
-}
-
-/** Whether the store, at its ref, holds a document of that id. */
-async function holds(store: { getDocument: OperatorStore['getDocument'] }, id: string): Promise<boolean> {
-  try {
-    await store.getDocument(id);
-    return true;
-  } catch {
-    return false;
+  const carried = await carriedCopies(main, edited.map((user) => user['@id']));
+  if (carried.length) {
+    throw new OperatorError(
+      carried
+        .map(({ branch, users: ids }) => `Branch ${branch} holds a copy of ${ids.join(', ')} that was carried there after the branch was cut`)
+        .join('; ') +
+        `; an edit on ${REGISTRY_BRANCH} would conflict at every merge of ${carried.length === 1 ? 'that branch' : 'those branches'}, and nothing could then resolve it (ADR-0032 decision 6). Merge or delete ${carried.map(({ branch }) => branch).join(', ')} first, then run this again`
+    );
   }
 }
 
@@ -237,9 +201,10 @@ export const UNCHECKED_NOTE = "[operator: the hub's rules were skipped]";
 /**
  * One document or a batch through the write pipeline (decision 5.3), exactly
  * as on /api/v1 but authored by the operator, and taking `User` documents too,
- * which no route writes: a person's email corrected, or the `issuer` they
- * sign in with added (ADR-0067 decision 1; the rehearsal of 2026-11-05 found
- * the ADR's promise unkept), and `RegistrationEnd`, the way back for an
+ * which no document route writes: the `issuer` a person signs in with added
+ * (ADR-0067 decision 1; the rehearsal of 2026-11-05 found the ADR's promise
+ * unkept) or their `externalId` changed, which `PUT /users/:id` leaves to the
+ * operator, or a first administrator, and `RegistrationEnd`, the way back for an
  * instance with no administrator who can act. The route shows the grants a
  * restore brings back and waits for an answer; this asks nothing, so it says
  * which they were (ADR-0092 decision 7). `unchecked` skips the hub's rules, never shape,
