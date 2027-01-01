@@ -11,7 +11,7 @@ import { CLIENT_REVISION, createClient, HubError } from '@armatureproject/client
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { app } from './app';
 
-import { deleteScratchBranch } from '../operator/repair';
+import { deleteDocument, deleteScratchBranch } from '../operator/repair';
 
 const AS_OPERATOR = { as: 'demo-designer@example.edu' };
 const stamp = Date.now().toString(36);
@@ -167,6 +167,20 @@ describe('@armatureproject/client over the app in-process', () => {
     expect(me.data.externalId).toBe('demo-designer@example.edu');
     const users = await hub.users.list();
     expect(users.data.map((u) => u['@id'])).toContain('User/demo-designer');
+  });
+
+  it("corrects a user's record, and carries the hub's refusal of a change of who signs in as them", async () => {
+    const { data: made } = await hub.users.register({ message: 'A person for the client test', user: { displayName: 'Client person', externalId: `client-${stamp}@example.edu` } });
+    try {
+      const { data, commit } = await hub.users.correct(made.id, { message: 'Their name corrected', user: { displayName: 'Client Person' } });
+      expect(data).toEqual({ id: made.id, commit });
+      expect((await hub.documents.get('User', made.id)).data.displayName).toBe('Client Person');
+      const refusal = await hub.users.correct(made.id, { message: 'Someone else', user: { displayName: 'x', externalId: `other-${stamp}` } }).catch((err: unknown) => err);
+      expect(refusal).toBeInstanceOf(HubError);
+      expect(refusal).toMatchObject({ status: 400, code: 'identity_fields', details: { field: 'externalId' } });
+    } finally {
+      await deleteDocument({ id: made.id, branch: 'main', as: AS_OPERATOR.as, reason: 'The client test is over' }).catch(() => undefined);
+    }
   });
 
   it('posts a check run about a commit, reads it back, and reads the requirements a merge into a branch must meet', async () => {
