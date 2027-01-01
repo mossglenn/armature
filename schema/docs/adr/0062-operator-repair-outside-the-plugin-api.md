@@ -308,6 +308,22 @@ registry correct meanwhile.
 > `--as` is a registered person as before (`firstPerson` in `repair.ts`; `operator.test.ts`, with
 > the second stranger refused as its control).
 
+> **Note (2027-01-01), built:** the client this decision waited for is the administrator's pages
+> (`docs/browser-repair-plan.md` §3.2, step 3 of its §6; GitHub issue #279), so `PUT /api/v1/users/:id`
+> now corrects a `User`'s `displayName`, `email` and `institution` on `main`, an administrator's
+> act (`permission: "correct_user"`). It keeps `externalId` and `issuer`, refusing a change with
+> 400 `identity_fields`, so changing who signs in as a person is still `put` alone (the plan's §7,
+> question 4). Its body is the whole record, as every replace (ADR-0024). It refuses both cases of
+> the note of 2026-11-16, by the same code, now in the hub (`app/lib/api/userEdits.ts`, moved from
+> `repair.ts`, which calls it): a second `User` under one identity (409 `user_exists`), and an edit
+> while branches hold a copy of the person carried there after they were cut (409 `user_carried`,
+> naming every such branch; the operator's message now names them all too). Two small changes to
+> `put` came with the move: a read that fails for any reason but the branch being gone is passed on,
+> where it used to count as "holds no copy", and the transient branches passed over are the hub's
+> own by their exact pattern (`isTransientBranch`), not any name that starts with `operator-`. One
+> narrow race is left, for the route as for `put`: a write elsewhere that reads the person just
+> before the correction and carries them just after (`userEdits.ts` says why it is left). Tests: `userCorrect.test.ts`, each refusal shown failing with its check switched off.
+
 ## Alternatives considered
 
 - **A superuser mode on `/api/v1`** (a header or a role that skips the rules). Rejected: every
