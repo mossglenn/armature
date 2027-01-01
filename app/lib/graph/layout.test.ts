@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { app } from '../api/app';
 import { derive, type Doc, type GraphEdge, type GraphNode } from './derive';
 import { FIXTURE } from './fixture';
-import { NODE_WIDTH, keptLayouts, layout, type Layout } from './layout';
+import { NODE_WIDTH, keptLayoutKey, keptLayouts, layout, type Layout } from './layout';
 import { columnOf } from './stages';
 
 /** Pairs of edges between the same two columns that cross, by their ends' heights (edges sharing an end excluded). */
@@ -152,6 +152,39 @@ describe('keptLayouts', () => {
     expect(calls).toBe(3);
     kept('b', compute);
     expect(calls).toBe(4);
+  });
+});
+
+describe('keptLayoutKey', () => {
+  const view = {
+    at: 'c1', hidden: new Set(['DesignNote']), junctionsAsEdges: true, focus: undefined as Set<string> | undefined,
+    ghosts: new Set<string>(), ghostsAt: undefined as string | undefined,
+  };
+
+  it('changes with every part that chooses the records drawn', () => {
+    const base = keptLayoutKey(view);
+    expect(base).toBeDefined();
+    // The control: the same view, its sets in another order, is the same key.
+    expect(keptLayoutKey({ ...view, hidden: new Set(['DesignNote']) })).toBe(base);
+    const others = [
+      { ...view, at: 'c2' },
+      { ...view, hidden: new Set<string>() },
+      { ...view, junctionsAsEdges: false },
+      { ...view, focus: new Set(['LearningObjective/o1']) },
+      { ...view, ghosts: new Set(['AssessmentItem/gone']) },
+    ];
+    for (const other of others) expect(keptLayoutKey(other)).not.toBe(base);
+    expect(keptLayoutKey({ ...view, focus: new Set(['b', 'a']) })).toBe(keptLayoutKey({ ...view, focus: new Set(['a', 'b']) }));
+  });
+
+  it('names the commit the ghosts were read at, and only when there are ghosts', () => {
+    const ghosts = new Set(['AssessmentItem/gone']);
+    expect(keptLayoutKey({ ...view, ghosts, ghostsAt: 's1' })).not.toBe(keptLayoutKey({ ...view, ghosts, ghostsAt: 's2' }));
+    expect(keptLayoutKey({ ...view, ghostsAt: 's1' })).toBe(keptLayoutKey({ ...view, ghostsAt: 's2' }));
+  });
+
+  it('is undefined with no commit, so nothing is kept', () => {
+    expect(keptLayoutKey({ ...view, at: undefined })).toBeUndefined();
   });
 });
 

@@ -136,7 +136,8 @@ export function layout(
 /**
  * The last few layouts, each under a key that fixes its input: the export's
  * commit and everything that chooses the drawing's records (the classes
- * hidden, junctions as edges or nodes, the focus, the ghosts). A selection is
+ * hidden, junctions as edges or nodes, the focus, the ghosts and the commit
+ * they were read at). A selection is
  * routed, and the server sends the documents again as a new array, so without
  * this the browser laid a large branch out again on every click: 4.8 s on
  * 2,222 records (GitHub issue #420). An export at a commit never changes, so a
@@ -158,4 +159,26 @@ export function keptLayouts(limit = 4): (key: string | undefined, compute: () =>
     if (kept.size > limit) kept.delete(kept.keys().next().value!);
     return laid;
   };
+}
+
+/**
+ * The key a layout is kept under (keptLayouts): the state the records were
+ * read at and everything that chooses which of them are drawn. The ghosts
+ * are the deleted records as they stood at the changes lens's commit, so the
+ * same ids at another commit may carry other references, and that commit is
+ * part of the key whenever there are ghosts. Undefined when no commit is
+ * known: a key without one could name two different drawings.
+ */
+export function keptLayoutKey(view: {
+  at: string | undefined;
+  hidden: ReadonlySet<string>;
+  junctionsAsEdges: boolean;
+  focus: ReadonlySet<string> | undefined;
+  ghosts: ReadonlySet<string>;
+  ghostsAt: string | undefined;
+}): string | undefined {
+  if (view.at === undefined) return undefined;
+  const list = (ids: Iterable<string> | undefined) => [...(ids ?? [])].sort().join(',');
+  const ghostsAt = view.ghosts.size ? (view.ghostsAt ?? '') : '';
+  return [view.at, list(view.hidden), view.junctionsAsEdges, list(view.focus), list(view.ghosts), ghostsAt].join('|');
 }

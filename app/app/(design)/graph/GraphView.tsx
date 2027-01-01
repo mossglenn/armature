@@ -19,7 +19,7 @@ import { classesIn, derive, localPart, type Chip, type Doc } from '@/lib/graph/d
 import { focusPath, isTraceable, restrict } from '@/lib/graph/focus';
 import { gridLayers } from '@/lib/graph/grid';
 import { headerFor } from '@/lib/graph/headers';
-import { NODE_HEIGHT, NODE_WIDTH, keptLayouts, layout, type Column } from '@/lib/graph/layout';
+import { NODE_HEIGHT, NODE_WIDTH, keptLayoutKey, keptLayouts, layout, type Column } from '@/lib/graph/layout';
 import { applyLens, namedCommits, type LensReads, type LensView } from '@/lib/graph/lenses';
 import { assignPorts } from '@/lib/graph/ports';
 import { neighbors, reach, traceSelection, type Selection } from '@/lib/graph/relations';
@@ -234,12 +234,11 @@ function GraphBody({ docs, ghostIds, initial, reads: readsProp, lensReads, lensE
     return focusIds ? restrict(whole, focusIds) : whole;
   }, [docs, hidden, junctionsAsEdges, focusIds]);
   // Laid out in the browser only (useInBrowser); the server draws the placeholder.
-  // The key names everything the drawing's records come from, so a kept layout is this one.
   const inBrowser = useInBrowser();
-  const at = commit ?? atRef;
-  const keptKey = at === undefined ? undefined : [
-    at, [...hidden].sort().join(','), junctionsAsEdges, [...(focusIds ?? [])].sort().join(','), [...ghosts].sort().join(','),
-  ].join('|');
+  const keptKey = keptLayoutKey({
+    at: commit ?? atRef, hidden, junctionsAsEdges, focus: focusIds, ghosts,
+    ghostsAt: lensReads?.lens === 'changes' ? lensReads.since : undefined,
+  });
   const laid = useMemo(
     () => (inBrowser ? kept(keptKey, () => layout(graph.nodes, graph.edges)) : undefined),
     [inBrowser, graph, keptKey],
