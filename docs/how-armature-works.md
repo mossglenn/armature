@@ -1515,6 +1515,7 @@ All API (application programming interface) routes are under `/api/v1`. Reads ac
 | `GET /users?kind=` | Every user at a ref, or only the agents or only the persons; under the `oidc` resolver the whole list and the persons are for a maintainer of `main` or an administrator, the agents for anyone; one person's record by id (`GET /documents/User/:id`) for anyone else only when it is their own or the records name them |
 | `GET /users/me` | The user this request resolves to |
 | `POST /users` | Register a user on `main` (`{ message, user }`) |
+| `PUT /users/:id` | Correct a user's name, email and institution on `main`, never who signs in as them; refused while a branch holds a copy of the person that a correction would turn into a conflict. An administrator's |
 | `POST /users/:id/end`, `GET /users/:id/registration`, `POST /users/:id/restore` | End a registration; read whether it is ended and which grants were kept; take the end back, confirming those grants or removing them. An administrator's |
 | `GET /events?since=&types=&branch=&wait=&limit=` | What changed on this hub since the cursor a tool last received, held open up to 30 seconds when nothing has (Section 14.10) |
 | `POST /checks/runs` | Post a tool's verdict about one commit (`{ check, commit, branch, conclusion, ... }`); not a write to the graph, so it takes no `message` and makes no commit |
