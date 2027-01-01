@@ -96,7 +96,10 @@ export interface HubConfig {
   publicUrl?: string;
   /** Host names the hub answers besides loopback, lower case (ADR-0067 decision 7). */
   allowedHosts: ReadonlySet<string>;
-  /** Web origins the hub serves, lower case (ADR-0067 decision 7). */
+  /**
+   * Web origins the hub serves, lower case (ADR-0067 decision 7): ARMATURE_ALLOWED_ORIGINS, and under `oidc`
+   * the site's own (`siteOrigins`), where people sign in in a browser and call the hub from.
+   */
   allowedOrigins: ReadonlySet<string>;
   /** A workspace hub's records of its workspaces (./workspace/records.ts); the host gives a folder, a test memory. */
   workspaces?: WorkspaceRecords;
@@ -173,6 +176,27 @@ const list = (raw: string | undefined): ReadonlySet<string> =>
       .map((entry) => bareName(entry.trim()))
       .filter(Boolean)
   );
+
+/**
+ * The web origins of ARMATURE_SITE, the address the compose file's Caddy serves the viewer at: the page a
+ * person signs in on in a browser (app/app/me/; docs/browser-repair-plan.md §5) calls the hub from there, so
+ * under `oidc` the hub serves it without a second setting to keep in step (GitHub issue #373). Caddy takes
+ * the address in three forms, each handled: a domain (`armature.example.org`, served over https), an address
+ * with its scheme (`http://armature.rehearsal`), and a port alone (`:80`, any address), which names no
+ * origin; several may be listed, separated by commas or spaces. A wildcard names no one origin and is left out.
+ */
+export function siteOrigins(raw: string | undefined): string[] {
+  const origins: string[] = [];
+  for (const entry of (raw ?? '').split(/[\s,]+/).filter(Boolean)) {
+    if (entry.startsWith(':') || entry.includes('*')) continue;
+    try {
+      origins.push(bareName(new URL(entry.includes('://') ? entry : `https://${entry}`).origin));
+    } catch {
+      // Not an address this can read: Caddy refuses it at its own start, which says so.
+    }
+  }
+  return origins;
+}
 
 /** The remote's address as given: an http or https URL; throws otherwise. */
 function remoteUrl(raw: string | undefined): string {
@@ -351,7 +375,7 @@ export function configFromEnv(env: Readonly<Record<string, string | undefined>> 
     ...(identity === 'oidc' ? { oidc: oidcConfig(env), publicUrl: publicUrl(env.ARMATURE_PUBLIC_URL, rehearsal(env.ARMATURE_REHEARSAL)) } : {}),
     ...(role === 'remote' && env.ARMATURE_INSTANCE_NAME?.trim() ? { instanceName: env.ARMATURE_INSTANCE_NAME.trim() } : {}),
     allowedHosts: list(env.ARMATURE_ALLOWED_HOSTS),
-    allowedOrigins: list(env.ARMATURE_ALLOWED_ORIGINS),
+    allowedOrigins: new Set([...list(env.ARMATURE_ALLOWED_ORIGINS), ...(identity === 'oidc' ? siteOrigins(env.ARMATURE_SITE) : [])]),
     exportKey: env.ARMATURE_EXPORT_KEY?.trim() || undefined,
   };
 }
