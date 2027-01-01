@@ -7,7 +7,7 @@ import {
 } from '@xyflow/react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ArmatureNode, type ArmatureNodeType } from './ArmatureNode';
 import { FigureBar, FigureLegend, FigureStamp, exportPng, figureStamp } from './Figure';
 import { FilterRail } from './FilterRail';
@@ -30,7 +30,9 @@ import type { Walk } from '@/lib/graph/walk';
 /**
  * The Design Graph and the Focus page (docs/graph-view-plan.md §3.1, §3.2):
  * the documents the server read from the hub, derived and laid out here so a
- * filter change is immediate, drawn by React Flow read-only. Every choice a
+ * filter change is immediate, drawn by React Flow read-only. The layout runs
+ * in the browser only: the server's render of this component sends the page
+ * with a placeholder where the canvas goes (useInBrowser). Every choice a
  * reader makes is in the URL (lib/graph/state.ts): a view-only change
  * (hidden classes, edges or nodes, depth, the coverage figure, figure mode)
  * is written with replaceState; a change that needs a hub read (the
@@ -93,6 +95,19 @@ export interface GraphViewProps {
 
 const NODE_TYPES: NodeTypes = { armature: ArmatureNode };
 const COMPACT_BELOW = 0.6;
+
+/**
+ * False while rendering on the server and during hydration, true after: the
+ * switch that keeps the layout out of the server's render (GitHub issue
+ * #420). dagre takes seconds on a large branch (about 5.5 s for 2,200 records
+ * on a laptop, 44 s a request on a 2-CPU Droplet), and a client component is
+ * rendered on the server too, so every request paid it there and the browser
+ * paid it again. Nothing subscribes: the value changes once, at hydration.
+ */
+const noSubscription = () => () => {};
+function useInBrowser(): boolean {
+  return useSyncExternalStore(noSubscription, () => true, () => false);
+}
 
 /**
  * The viewer's theme follows the system (Tailwind's `dark:` variants); React
@@ -215,8 +230,10 @@ function GraphBody({ docs, ghostIds, initial, reads: readsProp, lensReads, lensE
     const whole = derive(docs, { hidden, junctionsAsEdges });
     return focusIds ? restrict(whole, focusIds) : whole;
   }, [docs, hidden, junctionsAsEdges, focusIds]);
-  const laid = useMemo(() => layout(graph.nodes, graph.edges), [graph]);
-  const ports = useMemo(() => assignPorts(graph.edges, laid.positions), [graph, laid]);
+  // Laid out in the browser only (useInBrowser); the server draws the placeholder.
+  const inBrowser = useInBrowser();
+  const laid = useMemo(() => (inBrowser ? layout(graph.nodes, graph.edges) : undefined), [inBrowser, graph]);
+  const ports = useMemo(() => (laid ? assignPorts(graph.edges, laid.positions) : undefined), [graph, laid]);
   const classes = useMemo(() => classesIn(graph.counts), [graph]);
   const sinceChoices = useMemo(() => namedCommits(docs), [docs]);
 
@@ -375,7 +392,7 @@ function GraphBody({ docs, ghostIds, initial, reads: readsProp, lensReads, lensE
     return `${pathname}?${p}`;
   }, [pathname, branchQuery]);
 
-  const rfNodes = useMemo<ArmatureNodeType[]>(() => graph.nodes.map((n) => {
+  const rfNodes = useMemo<ArmatureNodeType[]>(() => !laid || !ports ? [] : graph.nodes.map((n) => {
     const chips: Chip[] = n.chips.map((c) => {
       if (c.source && allStates.has(c.source)) {
         const state = allStates.get(c.source)!;
@@ -400,7 +417,7 @@ function GraphBody({ docs, ghostIds, initial, reads: readsProp, lensReads, lensE
     };
   }), [graph, laid, ports, selected, lit, focus, allStates, refHref, walking, currentStep, lensView, hoverLit]);
 
-  const rfEdges = useMemo<Edge[]>(() => graph.edges.map((e) => {
+  const rfEdges = useMemo<Edge[]>(() => !ports ? [] : graph.edges.map((e) => {
     const isLit = lit?.edges.has(e.id) ?? false;
     const markColor = lensView?.edgeMarks.get(e.id);
     const ghostEnd = ghosts.has(e.source) || ghosts.has(e.target);
@@ -530,40 +547,46 @@ function GraphBody({ docs, ghostIds, initial, reads: readsProp, lensReads, lensE
         </aside>
 
         <div ref={canvas} className={`relative order-1 h-[62dvh] min-h-0 md:order-0 md:h-auto ${compact ? 'graph-compact' : ''} ${figure ? 'light graph-figure' : ''}`}>
-          <ReactFlow
-            key={layoutKey}
-            nodes={rfNodes}
-            edges={rfEdges}
-            nodeTypes={NODE_TYPES}
-            onNodesChange={onNodesChange}
-            onInit={() => setFlowReady(true)}
-            onViewportChange={(vp) => setCompact(vp.zoom < COMPACT_BELOW)}
-            onNodeClick={(_, n) => { setStep(undefined); setSelected(n.id); }}
-            onNodeDoubleClick={(_, n) => { const node = graph.nodes.find((x) => x.id === n.id); if (node && !ghosts.has(node.id)) router.push(`${focusPath(node)}${branchQuery}`); }}
-            onEdgeClick={(_, e) => setSelected(e.id)}
-            onPaneClick={() => setSelected(undefined)}
-            onNodeMouseEnter={(_, n) => setHovered(n.id)}
-            onNodeMouseLeave={() => setHovered(undefined)}
-            onEdgeMouseEnter={(_, e) => setHoveredEdge(e.id)}
-            onEdgeMouseLeave={() => setHoveredEdge(undefined)}
-            fitView
-            fitViewOptions={{ padding: FIT_ALL, maxZoom: 1 }}
-            minZoom={0.15}
-            maxZoom={2}
-            nodesDraggable={false}
-            nodesConnectable={false}
-            elementsSelectable
-            edgesFocusable={false}
-            colorMode={figure ? 'light' : dark ? 'dark' : 'light'}
-            proOptions={{ hideAttribution: false }}
-          >
-            {!figure && <GraphGrid />}
-            {!figure && <Controls showInteractive={false} position="bottom-left" />}
-            {!figure && <MiniMap nodeColor={(n) => hueOf((n.data as { cls: string }).cls).light} nodeStrokeWidth={0} pannable zoomable position="bottom-right" />}
-            <ColumnHeaders columns={laid.columns} />
-            {figure && <FigureStamp text={stamp} />}
-            {figure && legend && <FigureLegend classes={classes} view={lensView} />}
-          </ReactFlow>
+          {!laid ? (
+            <p role="status" className="absolute inset-0 flex items-center justify-center text-[13px] text-zinc-500 dark:text-zinc-400" data-graph-placeholder>
+              Laying out the drawing…
+            </p>
+          ) : (
+            <ReactFlow
+              key={layoutKey}
+              nodes={rfNodes}
+              edges={rfEdges}
+              nodeTypes={NODE_TYPES}
+              onNodesChange={onNodesChange}
+              onInit={() => setFlowReady(true)}
+              onViewportChange={(vp) => setCompact(vp.zoom < COMPACT_BELOW)}
+              onNodeClick={(_, n) => { setStep(undefined); setSelected(n.id); }}
+              onNodeDoubleClick={(_, n) => { const node = graph.nodes.find((x) => x.id === n.id); if (node && !ghosts.has(node.id)) router.push(`${focusPath(node)}${branchQuery}`); }}
+              onEdgeClick={(_, e) => setSelected(e.id)}
+              onPaneClick={() => setSelected(undefined)}
+              onNodeMouseEnter={(_, n) => setHovered(n.id)}
+              onNodeMouseLeave={() => setHovered(undefined)}
+              onEdgeMouseEnter={(_, e) => setHoveredEdge(e.id)}
+              onEdgeMouseLeave={() => setHoveredEdge(undefined)}
+              fitView
+              fitViewOptions={{ padding: FIT_ALL, maxZoom: 1 }}
+              minZoom={0.15}
+              maxZoom={2}
+              nodesDraggable={false}
+              nodesConnectable={false}
+              elementsSelectable
+              edgesFocusable={false}
+              colorMode={figure ? 'light' : dark ? 'dark' : 'light'}
+              proOptions={{ hideAttribution: false }}
+            >
+              {!figure && <GraphGrid />}
+              {!figure && <Controls showInteractive={false} position="bottom-left" />}
+              {!figure && <MiniMap nodeColor={(n) => hueOf((n.data as { cls: string }).cls).light} nodeStrokeWidth={0} pannable zoomable position="bottom-right" />}
+              <ColumnHeaders columns={laid.columns} />
+              {figure && <FigureStamp text={stamp} />}
+              {figure && legend && <FigureLegend classes={classes} view={lensView} />}
+            </ReactFlow>
+          )}
         </div>
 
         {walking && walk && step !== undefined && (

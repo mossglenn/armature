@@ -12,7 +12,8 @@ import { hubPublicUrl, viewerHub } from '@/lib/viewer';
  * a commit, drawn in lifecycle columns with every relationship as an edge.
  * This page reads the graph from the hub (`GET /api/v1/export`, one call,
  * the commit in its ETag), leaves the people out, and hands the documents to
- * the client view, which derives and lays out the drawing. When `?select=`
+ * the client view, which derives the drawing and lays it out in the browser
+ * only (GraphView's useInBrowser: the layout takes seconds on a large branch). When `?select=`
  * names a record, the page also reads what the panel cannot derive: its
  * attestation state, its history, and the trace when `?related=trace`. When
  * `?lens=` names a lens (plan §8), the page reads what the lens needs
