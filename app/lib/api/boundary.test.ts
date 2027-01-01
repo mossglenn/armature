@@ -9,7 +9,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { app, createApp } from './app';
 import { hostAllowed, originAllowed } from './boundary';
-import { configFromEnv } from './config';
+import { configFromEnv, siteOrigins } from './config';
 
 const saved = { hosts: process.env.ARMATURE_ALLOWED_HOSTS, origins: process.env.ARMATURE_ALLOWED_ORIGINS };
 afterEach(() => {
@@ -122,5 +122,21 @@ describe('Origin', () => {
     expect(originAllowed('https://coqui.example.org.attacker.example', configFromEnv().allowedOrigins)).toBe(false);
     expect(originAllowed('chrome-extension://abcdef', configFromEnv().allowedOrigins)).toBe(true);
     expect(originAllowed('null', configFromEnv().allowedOrigins)).toBe(false);
+  });
+
+  it("serves the site's own origin under oidc, for the page people sign in on (GitHub issue #373)", () => {
+    // Caddy's three forms of the address: a domain over https, an address with its scheme, a port alone.
+    expect(siteOrigins('armature.example.org')).toEqual(['https://armature.example.org']);
+    expect(siteOrigins('http://armature.rehearsal')).toEqual(['http://armature.rehearsal']);
+    expect(siteOrigins(':80')).toEqual([]);
+    expect(siteOrigins('Armature.Example.org:8443, www.example.org *.example.net')).toEqual(['https://armature.example.org:8443', 'https://www.example.org']);
+    expect(siteOrigins(undefined)).toEqual([]);
+
+    const oidc = { ARMATURE_IDENTITY: 'oidc', ARMATURE_OIDC_ISSUER: 'https://login.example.org/realms/a', ARMATURE_OIDC_AUDIENCE: 'armature-hub' };
+    const served = configFromEnv({ ...oidc, ARMATURE_SITE: 'armature.example.org', ARMATURE_ALLOWED_ORIGINS: 'https://coqui.example.org' }).allowedOrigins;
+    expect([...served].sort()).toEqual(['https://armature.example.org', 'https://coqui.example.org']);
+    expect(originAllowed('https://armature.example.org', served)).toBe(true);
+    // Under `header` nothing signs in, and the hub is not published: the site is not listed.
+    expect([...configFromEnv({ ARMATURE_SITE: 'armature.example.org' }).allowedOrigins]).toEqual([]);
   });
 });
