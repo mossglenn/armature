@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { HubError, type createClient, type EndedRegistration } from '@armatureproject/client';
 import type { RegistrationEnd } from '@armatureproject/types';
+import { BUTTON, Field, MUTED, Panel, QUIET } from './Forms';
 import { byKindAndName, endedUsers, endsSignIn, isAgent, needsReread, optional, refusalWords, roleName, type PeopleAction, type Person } from '@/lib/people';
 
 /**
@@ -16,12 +17,6 @@ import { byKindAndName, endedUsers, endsSignIn, isAgent, needsReread, optional, 
  */
 
 type Client = ReturnType<typeof createClient>;
-
-const MUTED = 'text-zinc-600 dark:text-zinc-400';
-const BUTTON =
-  'inline-block rounded-md bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300';
-const QUIET = 'inline-block rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-medium hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-900';
-const FIELD = 'mt-1 block w-full rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-950';
 
 interface Listed {
   users: Person[];
@@ -336,36 +331,5 @@ function Row({ client, user, read, ended, self, refused, done, reread }: { clien
         </p>
       )}
     </li>
-  );
-}
-
-function Panel({ label, onSubmit, busy, problem, submit, working, cancel, children }: { label: string; onSubmit: (event: FormEvent<HTMLFormElement>) => void; busy: boolean; problem?: string; submit: string; working: string; cancel: () => void; children: ReactNode }) {
-  return (
-    <form onSubmit={onSubmit} aria-label={label} className="mt-3 space-y-3 rounded-md border border-zinc-200 p-4 dark:border-zinc-800">
-      {children}
-      {problem && (
-        <p role="alert" className="text-sm">
-          {problem}
-        </p>
-      )}
-      <p className="flex gap-2">
-        <button type="submit" className={BUTTON} disabled={busy}>
-          {busy ? working : submit}
-        </button>
-        <button type="button" className={QUIET} onClick={cancel}>
-          Cancel
-        </button>
-      </p>
-    </form>
-  );
-}
-
-function Field({ name, label, hint, type = 'text', defaultValue, required = false }: { name: string; label: string; hint?: string; type?: string; defaultValue?: string; required?: boolean }) {
-  return (
-    <label className="block text-sm">
-      <span className="font-medium">{label}</span>
-      {hint && <span className={`ml-2 ${MUTED}`}>{hint}</span>}
-      <input name={name} type={type} defaultValue={defaultValue} required={required} className={FIELD} autoComplete="off" />
-    </label>
   );
 }
