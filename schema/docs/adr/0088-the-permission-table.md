@@ -37,6 +37,14 @@ a refusal, 403 `registration_ended`, for anyone whose registration has ended, re
 (`check_branch`), as ADR-0062's later change of 2026-12-12 decided; built 2026-12-14 (ADR-0062, note
 of that day).
 
+**Note (2027-01-01):** one row joins the table: correcting a person's record on `main`, their
+`displayName`, `email` and `institution` (`PUT /users/:id`), is an Administrator's
+(`correct_user`), as ADR-0062's note of this date decided; built the same day (PR #441). Changing
+who signs in as a person, `externalId` or `issuer`, stays the operator's `put`, the row *Repair
+outside the rules*. Both refuse an edit while a branch holds a copy of the person carried there
+after it was cut (409 `user_carried`; ADR-0032 decision 6); the `put` counted a write that only
+removed a field as no edit until GitHub issue #448.
+
 On acceptance it **supersedes in part**, each with a dated note pointing here:
 
 - **ADR-0068 decision 4**: the table and the four notes beneath it (later change of 2026-10-30,
