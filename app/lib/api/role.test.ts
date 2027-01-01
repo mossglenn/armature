@@ -98,6 +98,7 @@ describe('GET /discover names the role and its refusals (plan §3)', () => {
     expect(body.capabilities).not.toHaveProperty('armature/merge-requests');
     expect(body.capabilities['armature/users'].remoteOnly).toEqual([
       'POST /api/v1/users',
+      'PUT /api/v1/users/:id',
       'GET /api/v1/users/:id/registration',
       'POST /api/v1/users/:id/end',
       'POST /api/v1/users/:id/restore',

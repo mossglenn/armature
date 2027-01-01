@@ -99,7 +99,7 @@ describe('every commit of the API is in the write queue', () => {
   const COMMITTING: Record<string, { calls: number; queue: string; outside?: string }> = {
     'identity.ts': { calls: 1, queue: 'identity.ts' },
     'write.ts': { calls: 1, queue: 'write.ts' },
-    'routes/users.ts': { calls: 1, queue: 'routes/users.ts' },
+    'routes/users.ts': { calls: 2, queue: 'routes/users.ts' },
     'routes/branches.ts': {
       calls: 12,
       queue: 'routes/branches.ts',

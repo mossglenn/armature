@@ -87,6 +87,8 @@ export type Operation =
   | { permission: 'write_rule'; rule: string }
   | { permission: 'register'; agent: boolean }
   | { permission: 'list_users' }
+  /** Correcting the record of `user` on `main`: its name, email and institution (GitHub issue #279). */
+  | { permission: 'correct_user'; user: string }
   /** Ending the registration of `user`, reading whether it is ended, or restoring it (ADR-0092 decision 3). */
   | { permission: 'end_registration'; user: string }
   /** Every rule over every document on `branch`, as the operator's `check` runs it (ADR-0062, note of 2026-12-14). */
@@ -168,6 +170,8 @@ function refusal(who: ResolvedUser, op: Operation, grants: GrantDocument[], wind
       return admin ? undefined : `putting the rule ${op.rule} in force for the instance needs an Administrator`;
     case 'end_registration':
       return admin ? undefined : 'ending or restoring a registration needs an Administrator';
+    case 'correct_user':
+      return admin ? undefined : 'correcting the record of a User needs an Administrator';
     case 'check_branch':
       return admin ? undefined : `reading what breaks a rule on ${op.branch} needs an Administrator`;
     case 'list_users':
@@ -394,7 +398,7 @@ async function requireWorkspaceOwner(hub: HubConfig, who: ResolvedUser, op: Oper
  * record rather than by the branch they are written to: each lives on `main`
  * and names inside itself the branch it concerns, so the right to write
  * `main` is not what it takes (`livesOnMain` in classes.ts holds the same
- * classes, and `User`, which no route writes). A class absent here needs the
+ * classes, and `User`, which only the users routes write). A class absent here needs the
  * right to write the branch. One entry per class, as the invariants engine
  * maps a class to its validator; the next record-judged class is an entry.
  * `main` is the registry at the request's time, read only when the write is

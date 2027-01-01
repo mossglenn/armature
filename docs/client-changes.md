@@ -36,6 +36,29 @@ beside the old types does not resolve. The packages are still unpublished (GitHu
 
 ---
 
+## 2027-01-01 · An administrator can correct a person's record
+
+On a remote hub. `PUT /users/:id` with `{ message, user }` corrects a `User` on `main`: its `displayName`,
+`email` and `institution`, by an administrator (**403** `forbidden`, `permission: "correct_user"`), as a
+commit by them with the message as its reason. Until now only the operator's `put` on the server could. `user`
+is the whole record as it should be, so an optional field it leaves out is cleared, as every replace is;
+`externalId` and `issuer` may be repeated but not changed, since they decide who signs in as the person
+(**400** `identity_fields`, with `field`). It refuses what the operator's tool refuses: **409** `user_exists`
+when another `User` holds the same identity, and **409** `user_carried`, with `branches`, while a branch
+holds a copy of the person carried there after it was cut, which a correction would turn into a conflict at
+every merge of it ([Users](api.md#put-usersid); [the browser repair plan](browser-repair-plan.md) §3.2;
+[ADR-0062](../schema/docs/adr/0062-operator-repair-outside-the-plugin-api.md) decision 8, note of 2027-01-01).
+`If-Match` pins `main`'s head (412). A correction that changes nothing writes nothing and answers without
+`commit`. A workspace hub answers **400** `remote_only` and lists the route in `armature/users`'s
+`remoteOnly`. `@armatureproject/client`: `users.correct(id, { message, user })`, and `CLIENT_REVISION`
+2027-01-01.
+
+**What a client does.** Nothing, unless it lets an administrator correct people. Such a tool sends the
+record whole, as it read it with the changes made, and on `user_carried` names the branches to merge or
+delete first, since nothing on `main` can settle them. A client that moves its pin past this date sends
+revision 2027-01-01; a hub older than that answers its reads and refuses its writes, so it moves once
+the instances it writes to are updated.
+
 ## 2026-12-23 · A merge brings an added schema; `schema_differs`
 
 When an instance is updated, its loader gives the new schema to `main` alone, and a branch made before the
