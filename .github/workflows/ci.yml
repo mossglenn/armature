@@ -142,7 +142,7 @@ jobs:
       # A pull request's run checks out the merge of its head into the base: its
       # first parent is the base, so the diff against that parent is exactly the
       # change under test.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2
       - id: diff
@@ -185,7 +185,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Before the install, since it needs nothing the install provides and takes
       # under a second: a regression in it is reported while the rest is still
       # resolving packages. The probe's listening-port case needs python3, which
@@ -198,7 +198,7 @@ jobs:
       # mktemp, which needs git (on every runner) and nothing else.
       - name: The session-start check's self-test
         run: bash scripts/session-preflight.sh --self-test
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -235,11 +235,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 10.28.0
       - run: packages/client/install-check/run.sh
@@ -271,15 +271,15 @@ jobs:
       TERMINUS_PASS: admin
       TERMINUS_DB: armature
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: |
             package-lock.json
             scripts/package-lock.json
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         id: modules
         with:
           path: |
@@ -294,7 +294,7 @@ jobs:
       - name: Install the workspace (the app and the packages)
         if: steps.modules.outputs.cache-hit != 'true'
         run: npm ci
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v6
         if: steps.modules.outputs.cache-hit != 'true'
         with:
           path: |
@@ -339,15 +339,15 @@ jobs:
       TERMINUS_DB: armature
       ARMATURE_HUB_URL: http://localhost:3100
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: |
             package-lock.json
             scripts/package-lock.json
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         id: modules
         with:
           path: |
@@ -362,7 +362,7 @@ jobs:
       - name: Install the workspace (the app and the packages)
         if: steps.modules.outputs.cache-hit != 'true'
         run: npm ci
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v6
         if: steps.modules.outputs.cache-hit != 'true'
         with:
           path: |
@@ -376,7 +376,7 @@ jobs:
       # the mirror served them at 52 kB/s, nine minutes of a ten-minute job.
       # If Chromium ever fails to launch for a missing library, the step to add
       # is `npx playwright install-deps chromium`.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: playwright
         with:
           path: ~/.cache/ms-playwright
@@ -397,7 +397,7 @@ jobs:
         run: npm run build --workspace app
       - name: Run the smoke test
         run: npm run test:e2e --workspace app
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report
@@ -411,8 +411,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -427,7 +427,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build the hub image
         run: docker build -f docker/hub.Dockerfile -t armature-hub .
       - name: Run alone, it refuses to listen beyond loopback under header (ADR-0067 decision 8)

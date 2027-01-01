@@ -49,8 +49,8 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -71,7 +71,7 @@ jobs:
           workspaces: desktop/src-tauri
       # Node for the sidecar, fetched by prepare.mjs and checked against the checksum pinned in it;
       # kept between runs until the script (which names the version) changes.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: desktop/.cache
           key: desktop-node-${{ runner.os }}-${{ hashFiles('desktop/scripts/prepare.mjs') }}
@@ -105,7 +105,7 @@ jobs:
       - name: Build a debug bundle
         run: npm run tauri build -- --debug --bundles deb
         working-directory: desktop
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: armature-desktop-debug-deb
           path: desktop/src-tauri/target/debug/bundle/deb/*.deb
@@ -118,8 +118,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -130,7 +130,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: desktop/src-tauri
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: desktop/.cache
           key: desktop-node-${{ runner.os }}-${{ hashFiles('desktop/scripts/prepare.mjs') }}
@@ -146,7 +146,7 @@ jobs:
       - name: Build a debug installer
         run: npm run tauri build -- --debug --bundles nsis
         working-directory: desktop
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: armature-desktop-debug-windows
           path: desktop/src-tauri/target/debug/bundle/nsis/*.exe
