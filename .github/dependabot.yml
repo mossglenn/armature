@@ -1,0 +1,28 @@
+# Dependabot's version updates: the workflows' actions only (GitHub issue #281).
+#
+# Once a month, one pull request that moves every action in .github/workflows/ to its newest
+# release: a major tag for GitHub's own actions, a commit with its version beside it for a
+# third-party one (ci.yml's header). Added after the actions sat on v4 for months while CI warned
+# that they targeted Node 20. A release is proposed only once it is a week old, so one that is
+# withdrawn soon after it is published never reaches a pull request.
+#
+# dtolnay/rust-toolchain is left out: it is pinned to a commit of its `stable` branch, which no
+# release tag names, and it is moved by hand.
+#
+# npm and Cargo are not here: their security alerts are on, their version updates are not.
+
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+    ignore:
+      - dependency-name: dtolnay/rust-toolchain
+    commit-message:
+      prefix: ci
