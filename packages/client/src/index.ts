@@ -1126,10 +1126,13 @@ export function createClient(options: ClientOptions) {
        * administrator's (since 2027-01-01). `user` is the whole record as it should be, so an optional
        * field left out is cleared; `externalId` and `issuer` may be repeated but not changed (400
        * `identity_fields`). 409 `user_carried` names, in `branches`, the branches to merge or delete
-       * first. Nothing to correct writes nothing and answers without `commit`.
+       * first. Nothing to correct writes nothing and answers without `commit`. `ifMatch` pins `main`'s
+       * head, such as the commit `users.list` was read at: 412 `precondition_failed` when it has moved,
+       * so a record filled in from an older read does not write back what someone else changed since.
        */
-      correct(id: string, opts: { message: string; user: CorrectUser }) {
-        return call<{ id: string; commit?: string }>(`/users/${encodeURIComponent(localPart('User', id))}`, { method: 'PUT', body: opts });
+      correct(id: string, opts: { message: string; user: CorrectUser; ifMatch?: string }) {
+        const { ifMatch, ...body } = opts;
+        return call<{ id: string; commit?: string }>(`/users/${encodeURIComponent(localPart('User', id))}`, { method: 'PUT', body, ifMatch });
       },
       /**
        * `GET /users/:id/registration`: whether the registration of this user is ended and, when it
