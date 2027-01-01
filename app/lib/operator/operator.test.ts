@@ -331,6 +331,9 @@ describe("a User on main is one person's, and is edited only where no merge woul
       await createOperatorStore({ branch: early }).insertDocuments([current], { author: 'User/demo-designer', message: 'The author carried into the branch' });
       await expect(put({ ...user, email: 'second@example.edu' }, 'The email corrected')).rejects.toThrow(new RegExp(`Branch ${early} holds a copy`));
       expect((await mainStore().getDocument(user['@id'])).document.email).toBe('first@example.edu');
+      // A put that only leaves a field out is an edit too: the store replaces the whole record (GitHub issue #448).
+      await expect(put(user, 'The email removed')).rejects.toThrow(new RegExp(`Branch ${early} holds a copy`));
+      expect((await mainStore().getDocument(user['@id'])).document.email).toBe('first@example.edu');
       // Writing them again unchanged is no edit, and is not refused for the branch's sake.
       await expect(put({ ...user, email: 'first@example.edu' }, 'Nothing changed')).rejects.toThrow(/changed nothing/);
       // With that branch gone, the edit goes through.

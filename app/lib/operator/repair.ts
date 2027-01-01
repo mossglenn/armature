@@ -180,9 +180,11 @@ async function requireUsersWritable(documents: readonly TerminusDocument[]): Pro
     }
     written.set(key, user['@id']);
   }
+  // The store's write replaces the whole record, so the input is compared whole, as `PUT /users/:id`
+  // compares its own: a field left out is removed, and that is an edit too (GitHub issue #448).
   const edited = users.filter((user) => {
     const before = held.find((u) => u['@id'] === user['@id']);
-    return before !== undefined && canonical({ ...before, ...user }) !== canonical(before);
+    return before !== undefined && canonical(user) !== canonical(before);
   });
   const carried = await carriedCopies(main, edited.map((user) => user['@id']));
   if (carried.length) {
