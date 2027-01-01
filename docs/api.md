@@ -381,7 +381,19 @@ Registers a user on `main`, the registry of record (ADR-0032). A `branch` or `re
 - Response **201**: `{ id, commit }`.
 - An `externalId` already registered: 409 `user_exists` (with its `id`). An `@id` held by another type: 409 `type_conflict`.
 
-AI agents are ordinary users whose `externalId` begins with `agent:` (for example `agent:coqui/item-drafter`), registered by a person. There are no routes to edit or delete a user; a registration can be ended (next).
+AI agents are ordinary users whose `externalId` begins with `agent:` (for example `agent:coqui/item-drafter`), registered by a person. A user's record is corrected by the next route; none deletes one, and a registration can be ended (Ending a registration).
+
+### `PUT /users/:id`
+
+Since 2027-01-01. Corrects a user's record on `main`: their `displayName`, `email` and `institution`, a person's or an agent's. An administrator's, or an agent's acting for one (**403** `forbidden`, `permission: "correct_user"`, with `user`); the commit is theirs, with the message as its reason. `:id` is the `User`'s id, with or without `User/`; an id no `User` has is 404 `not_found`. A `branch` or `ref` parameter is 400 `users_live_on_main`, and a workspace hub answers 400 `remote_only`.
+
+- Body: `{ "message": "...", "user": { "displayName": "...", "email"?: "...", "institution"?: "...", "externalId"?: "...", "issuer"?: "...", "@id"?: "User/<id>", "@type"?: "User" } }` and nothing else beside `message` (400 `bad_request`). `user` is the whole record as it should be: an optional field it leaves out is cleared, as every replace is (ADR-0024). Its fields are checked as `POST /users` checks them (400 `unknown_field`, `type_mismatch`, `bad_request`), and an `@id` other than the path's is 400 `bad_id`.
+- `externalId` and `issuer` are kept. A body may repeat them as they are; a different value, an `issuer` added included, is **400** `identity_fields` with `field`, since they decide who signs in as the person. Changing them is the operator's `put` on the server ([browser repair plan](browser-repair-plan.md) §7, question 4).
+- `If-Match` pins `main`'s head: **412** `precondition_failed` when it has moved.
+- Response **200**: `{ id, commit }`, with the commit as `ETag`. A body that changes nothing writes nothing and answers `{ id }` alone, so a request sent again is told what it asked.
+- **409** `user_exists`, with the other's `id`, when another `User` is registered under the same identity (`issuer` and `externalId`): the two are put right by the operator first.
+- **409** `user_carried`, with `id` and `branches`, while a branch holds a copy of the person that was carried there after the branch was cut, as a write carries its author into a branch that lacks them (ADR-0032 decision 4). Once `main`'s copy changes, every merge of such a branch, in either direction, would meet a conflict that nothing on `main` can settle, so those branches are merged or deleted first. A branch cut after the person was registered holds them through its history and takes a correction as any other change. The operator's `put` of a `User` refuses the same two cases ([ADR-0062](../schema/docs/adr/0062-operator-repair-outside-the-plugin-api.md) decision 8, notes).
+- **409** `document_moved` when a commit on `main` by another hub or the operator changed the person while the correction waited: read it again.
 
 ### Ending a registration
 
