@@ -6,7 +6,10 @@ import { defineConfig } from '@playwright/test';
  * store the contract suite uses. Two servers are started here unless they are
  * already running: the bundled hub (`npm run build:hub` first; it reads the
  * TERMINUS_* variables, from .env.local locally and from the job in CI) and
- * the built viewer (`npm run build` first), pointed at it.
+ * the built viewer (`npm run build` first), pointed at it. For the sign-in
+ * (e2e/signIn.spec.ts), a stand-in provider and hub under `oidc`
+ * (e2e/fakeSignInServer.mjs) and a second viewer from the same build, pointed
+ * at them.
  */
 export default defineConfig({
   testDir: './e2e',
@@ -31,6 +34,19 @@ export default defineConfig({
       url: 'http://localhost:3000/',
       reuseExistingServer: !process.env.CI,
       env: { ARMATURE_HUB_URL: 'http://localhost:3100', ARMATURE_START_TOOLS: 'e2e/start-tools.json' },
+      timeout: 120_000,
+    },
+    {
+      command: 'node e2e/fakeSignInServer.mjs',
+      url: 'http://localhost:3103/api/v1/discover',
+      reuseExistingServer: !process.env.CI,
+      timeout: 30_000,
+    },
+    {
+      command: 'npx next start -p 3002',
+      url: 'http://localhost:3002/',
+      reuseExistingServer: !process.env.CI,
+      env: { ARMATURE_HUB_URL: 'http://localhost:3103', ARMATURE_OIDC_ISSUER: 'http://localhost:3102/realms/test', ARMATURE_OIDC_WEB_CLIENT_ID: 'armature-web' },
       timeout: 120_000,
     },
   ],
