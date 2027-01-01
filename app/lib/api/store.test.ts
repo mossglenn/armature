@@ -1,21 +1,20 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo, Socket } from 'node:net';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isDroppedConnection, isUnknownRef, StoreError, TerminusStore, STORE_TIMEOUT_MS } from './store';
+import { isUnknownRef, StoreError, TerminusStore, STORE_TIMEOUT_MS } from './store';
 
-// The adapter over a stubbed fetch: a connection the store closes under a
-// request (check AG) is retried once for a read and never for a write; the
-// store's error names reach callers as kinds. Then the seam itself: the rest
-// of the API sees the interfaces, never the class.
+// The adapter's connections, over a server of the test's own: each call on a
+// fresh one (check BH), so none is dropped by the store's idle close (check
+// AG) and nothing is sent twice. Over a stubbed fetch, the store's error names
+// reach callers as kinds. Then the seam itself: the rest of the API sees the
+// interfaces, never the class.
 
 const store = new TerminusStore({ url: 'http://store.test', user: 'u', pass: 'p', org: 'admin', db: 'db' }, { branch: 'main' });
 
 const socketError = (code: string, message: string) => Object.assign(new Error(message), { code });
 const dropped = () => new TypeError('fetch failed', { cause: socketError('UND_ERR_SOCKET', 'other side closed') });
-const answer = (body: unknown) =>
-  new Response(JSON.stringify(body), {
-    headers: { 'Content-Type': 'application/json', 'TerminusDB-Data-Version': 'branch:c1' },
-  });
 const logEntry = { identifier: 'c1', author: 'a', message: 'm', timestamp: 1 };
 
 function stubFetch(...outcomes: Array<Error | (() => Response)>) {
@@ -32,66 +31,36 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('a dropped connection', () => {
-  it('is recognized by the code on the error’s cause', () => {
-    expect(isDroppedConnection(dropped())).toBe(true);
-    expect(isDroppedConnection(new TypeError('terminated', { cause: socketError('ECONNRESET', 'reset') }))).toBe(true);
-    expect(isDroppedConnection(new TypeError('fetch failed', { cause: socketError('ECONNREFUSED', 'refused') }))).toBe(false);
-    expect(isDroppedConnection(new Error('other'))).toBe(false);
+describe('the connection to the store', () => {
+  it('is a fresh one for every call, a read or a write (check BH)', async () => {
+    const sockets = new Set<Socket>();
+    const said: Array<string | undefined> = [];
+    const server = createServer((req, res) => {
+      sockets.add(req.socket);
+      said.push(req.headers.connection);
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('TerminusDB-Data-Version', 'branch:c1');
+      res.end(JSON.stringify(req.method === 'GET' ? [logEntry] : ['Module/m1']));
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address() as AddressInfo;
+    const local = new TerminusStore({ url: `http://127.0.0.1:${port}`, user: 'u', pass: 'p', org: 'admin', db: 'db' }, { branch: 'main' });
+    try {
+      await local.log({ count: 1 });
+      await local.log({ count: 1 });
+      await local.putDocument({ '@id': 'Module/m1', '@type': 'Module' }, { author: 'a', message: 'm' });
+      // A kept connection would have carried all three on one socket.
+      expect(sockets.size).toBe(3);
+      expect(said).toEqual(['close', 'close', 'close']);
+    } finally {
+      server.closeAllConnections();
+      await new Promise((resolve) => server.close(resolve));
+    }
   });
 
-  it('is retried once on a GET read', async () => {
-    const fetch = stubFetch(dropped(), () => answer([logEntry]));
-    expect(await store.log({ count: 1 })).toEqual([{ id: 'c1', author: 'a', message: 'm', timestamp: 1 }]);
-    expect(fetch).toHaveBeenCalledTimes(2);
-  });
-
-  it('is retried once on a read sent as a POST with the GET override', async () => {
-    const fetch = stubFetch(dropped(), () => answer([{ '@id': 'Module/m1', '@type': 'Module' }]));
-    const { documents, commit } = await store.queryDocuments('Module', {});
-    expect(documents.map((d) => d['@id'])).toEqual(['Module/m1']);
-    expect(commit).toBe('c1');
-    expect(fetch).toHaveBeenCalledTimes(2);
-  });
-
-  it('is retried once on the diff, a POST that changes nothing', async () => {
-    const fetch = stubFetch(dropped(), () => answer([]));
-    expect(await store.diff('c0', 'c1')).toEqual([]);
-    expect(fetch).toHaveBeenCalledTimes(2);
-  });
-
-  it('is retried when it comes while the body is read', async () => {
-    const midBody = () =>
-      new Response(
-        new ReadableStream({
-          start(controller) {
-            controller.error(new TypeError('terminated', { cause: socketError('UND_ERR_SOCKET', 'other side closed') }));
-          },
-        })
-      );
-    const fetch = stubFetch(midBody, () => answer([logEntry]));
-    expect(await store.log({ count: 1 })).toHaveLength(1);
-    expect(fetch).toHaveBeenCalledTimes(2);
-  });
-
-  it('surfaces when the retry is dropped too', async () => {
-    const fetch = stubFetch(dropped(), dropped());
-    await expect(store.log()).rejects.toThrow('fetch failed');
-    expect(fetch).toHaveBeenCalledTimes(2);
-  });
-
-  it('is never retried on a write, which the store may have committed', async () => {
+  it('that drops fails the call, a read included: nothing is sent twice', async () => {
     const fetch = stubFetch(dropped());
-    await expect(
-      store.putDocument({ '@id': 'Module/m1', '@type': 'Module' }, { author: 'a', message: 'm' })
-    ).rejects.toThrow('fetch failed');
-    expect(fetch).toHaveBeenCalledTimes(1);
-  });
-
-  it('leaves other failures of a read alone', async () => {
-    const refused = new TypeError('fetch failed', { cause: socketError('ECONNREFUSED', 'connect ECONNREFUSED') });
-    const fetch = stubFetch(refused);
-    await expect(store.log()).rejects.toBe(refused);
+    await expect(store.log({ count: 1 })).rejects.toThrow('fetch failed');
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 });
