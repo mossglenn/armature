@@ -8,9 +8,10 @@ import { contentSecurityPolicy, encodeSetup, SETUP_HEADER, signInSetup } from '@
  * matter").
  *
  * - A Content Security Policy with a nonce drawn for each request, Next.js's
- *   own pattern (its guide "Content Security Policy"): Next.js reads the nonce
- *   from the request's policy and puts it on its scripts, so only they run, and
- *   the page may connect only to the viewer, the hub and the sign-in provider
+ *   own pattern (its guide "Content Security Policy"): Next.js puts the nonce
+ *   of the policy sent back to the browser on its scripts (a wrong nonce in the
+ *   request's copy, set here as the guide does, changed nothing; 2026-12-31),
+ *   so only they run, and the page may connect only to the viewer, the hub and the sign-in provider
  *   (lib/signInSettings.ts). The page is rendered for each request, as a nonce
  *   needs.
  * - The setup the policy was built from, handed to the page in SETUP_HEADER,
