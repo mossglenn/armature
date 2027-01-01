@@ -79,7 +79,7 @@ The drawing has to read in a paper printed in black and white, on a projector, a
 
 ### 4.1 A node
 
-A fixed-size card (232 by 72 CSS pixels; fixed so the layout needs no measurement and can run on the server):
+A fixed-size card (232 by 72 CSS pixels; fixed so the layout needs no measurement of the page, though it runs in the browser only, for its cost, since GitHub issue #420):
 
 ```
 ┃ ◆ ASSESSMENTITEM
@@ -325,7 +325,7 @@ app/app/layout.tsx           The shell of every page: the fonts, the instance's 
 
 The plan named three modules that were built otherwise. `GraphCanvas.tsx` is `GraphView.tsx`, which draws the Focus page as well as the Graph. `nodes/ArmatureNode.tsx` is `ArmatureNode.tsx`, beside the page. `edges/JunctionEdge.tsx` was not built: React Flow's default edge carries the label of §4.3, and a click selects it (`onEdgeClick` in `GraphView.tsx`). `LensRail.tsx`, `WalkPanel.tsx`, `Figure.tsx`, `reads.ts` and `lensReads.ts` came with PRs 2 to 4, and `ports.ts`, `headers.ts` and `grid.ts` with the legibility work of 2026-10-23. The pages moved under the route group `app/app/(design)/` on 2026-12-12, when the site gained a public start page outside it.
 
-Everything under `app/lib/graph/` is pure TypeScript with no React, no DOM and no network, so it is unit-tested on the fixture and on the seed and runs on either side: the derivation and the layout run in the browser, in `GraphView.tsx`, and the Walkthrough's steps on the server, on the Focus page. The derivation written for the prototype was its first draft.
+Everything under `app/lib/graph/` is pure TypeScript with no React, no DOM and no network, so it is unit-tested on the fixture and on the seed and runs on either side: the derivation and the layout run in the browser, in `GraphView.tsx` (the layout there only: on a branch of 2,200 records it takes seconds, which the server's render of the page paid on every request until GitHub issue #420), and the Walkthrough's steps on the server, on the Focus page. The derivation written for the prototype was its first draft.
 
 ### 9.3 State
 
