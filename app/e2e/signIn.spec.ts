@@ -239,6 +239,24 @@ test.describe('the administrator’s People tab', () => {
     expect(corrected).toMatchObject({ method: 'PUT', path: '/api/v1/users/reviewer' });
     expect(corrected.body.user).toEqual({ displayName: 'Dana Reviewer', institution: 'Example University' });
 
+    // Another administrator changes the person while the form is open: the correction, pinned to the
+    // list's read, writes nothing, and the form is filled again with the person as they are now.
+    await row(page, 'Dana Reviewer').getByRole('button', { name: 'Correct' }).click();
+    const stale = page.getByRole('form', { name: 'Correct Dana Reviewer' });
+    await request.post(`${PROVIDER}/test/change`, { data: { id: 'User/reviewer', fields: { email: 'dana@example.edu' } } });
+    await stale.getByLabel('Institution').fill('Example College');
+    await stale.getByLabel('Reason').fill('The institution’s new name');
+    await stale.getByRole('button', { name: 'Correct' }).click();
+    await expect(stale.getByRole('alert')).toHaveText('Someone changed this person in the meantime. Their details are shown as they are now; make the change again.');
+    await expect(stale.getByLabel('Email')).toHaveValue('dana@example.edu');
+    await expect(stale.getByLabel('Institution')).toHaveValue('Example University');
+    await stale.getByLabel('Institution').fill('Example College');
+    await stale.getByLabel('Reason').fill('The institution’s new name');
+    await stale.getByRole('button', { name: 'Correct' }).click();
+    await expect(page.getByRole('status')).toHaveText('Dana Reviewer’s record is corrected.');
+    await expect(row(page, 'Dana Reviewer')).toContainText('dana@example.edu');
+    await expect(row(page, 'Dana Reviewer')).toContainText('Example College');
+
     await request.post(`${PROVIDER}/test/refuse`, { data: { status: 409, error: 'user_carried', message: 'carried', id: 'User/reviewer', branches: ['unit-3', 'unit-4'] } });
     await row(page, 'Dana Reviewer').getByRole('button', { name: 'Correct' }).click();
     const again = page.getByRole('form', { name: 'Correct Dana Reviewer' });
