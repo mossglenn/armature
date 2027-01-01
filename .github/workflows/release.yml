@@ -60,10 +60,13 @@ jobs:
       title: ${{ steps.tag.outputs.title }}
       image-tags: ${{ steps.tag.outputs.image-tags }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
+          # Nothing is restored from a cache (the header). setup-node v5 and later cache npm by themselves
+          # once the root package.json names a packageManager, which it does not today; this keeps it so.
+          package-manager-cache: false
       - name: Read the tag against app/package.json, and write the notes
         id: tag
         run: node scripts/release_notes.js --tag "$GITHUB_REF_NAME" --notes notes.md
@@ -89,12 +92,12 @@ jobs:
         env:
           IMAGE_TAGS: ${{ steps.tag.outputs.image-tags }}
         run: node scripts/release_bundle.js --version "${IMAGE_TAGS%% *}" --out bundle
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: notes
           path: notes.md
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bundle
           path: bundle/*.tar.gz
@@ -119,7 +122,7 @@ jobs:
       IMAGE: armature-${{ matrix.image }}
       VERSION: ${{ needs.check.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # The labels say what the image is and where it came from; GitHub's registry reads `source` to
       # link the package to this repository and `description` to describe it.
       - name: Build the image
@@ -177,7 +180,7 @@ jobs:
         run: docker logs ${{ matrix.image }} 2>/dev/null; docker rm -f ${{ matrix.image }} 2>/dev/null || true
       - name: Save the image
         run: docker save "$IMAGE" | gzip > image.tar.gz
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: image-${{ matrix.image }}-${{ matrix.arch }}
           path: image.tar.gz
@@ -204,7 +207,7 @@ jobs:
       TITLE: ${{ needs.check.outputs.title }}
       IMAGE_TAGS: ${{ needs.check.outputs.image-tags }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
       - name: Sign in to GitHub's registry with the job's token

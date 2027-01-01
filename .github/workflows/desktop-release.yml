@@ -102,7 +102,7 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       title: ${{ steps.version.outputs.title }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # A tag names the version the program says it is; the three files that carry it agree with it.
       - name: Check the version
@@ -146,9 +146,12 @@ jobs:
               ;;
           esac
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
+          # No cache a build could read from or write to. setup-node v5 and later cache npm by themselves
+          # once the root package.json names a packageManager, which it does not today; this keeps it so.
+          package-manager-cache: false
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable, 2026-10-27
         with:
           targets: ${{ matrix.target }}
@@ -213,7 +216,7 @@ jobs:
             [ "$name" = "${name// /-}" ] || mv "$f" "out/${name// /-}"
           done
           ls -l out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bundles-${{ matrix.target }}
           path: desktop/out/*
@@ -236,11 +239,12 @@ jobs:
       TITLE: ${{ needs.build.outputs.title }}
     steps:
       # For desktop/package.json (the CLI's pinned version) and desktop/scripts/latest-json.mjs; nothing is installed from it.
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: actions/download-artifact@v4
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
         with:
           path: bundles
           merge-multiple: true
