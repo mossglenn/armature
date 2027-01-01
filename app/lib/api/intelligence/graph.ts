@@ -2,13 +2,15 @@ import { CLASS_FIELDS, VALID_BloomsLevel, type FieldShape } from '@armatureproje
 import { DOCUMENT_SCHEMAS } from '@armatureproject/types/schemas';
 import { inheritsFrom } from '../classes';
 import { heldCommit } from '../invariants/asOf';
+import { CommitMemo } from '../memo';
 import { StoreError, type DocumentReader, type TerminusDocument } from '../store';
 
 /**
  * A read-only view of the graph at one ref for the intelligence routes
  * (plan §3 layer 4). Every read goes through the store adapter (architecture
  * decision record ADR-0055) and is cached for the life of the request, so a
- * route that walks the same objective from three items fetches it once.
+ * route that walks the same objective from three items fetches it once; a
+ * listing at a commit is kept for longer (below).
  * `commit` is the ETag (entity tag) for the response: the commit the routes
  * resolved the request's ref to (`snapshot`, the deep review's B1), so every
  * read is at it; given none, the commit the first read was served from.
@@ -20,13 +22,18 @@ import { StoreError, type DocumentReader, type TerminusDocument } from '../store
  * An Optional reference is listed and filtered here: the store answers a
  * template on an Optional reference field with a 500, unknown_type_casting_error
  * (platform check Y2, plan §9). A Set or List is listed and filtered too:
- * a template on a Set reference field is a 500 in both value forms (Y3). All
- * are a few reads at demo scale; a WOQL (TerminusDB's Web Object Query
- * Language) query over the adapter is where this goes when it is not.
+ * a template on a Set reference field is a 500 in both value forms (Y3).
+ *
+ * At a commit, a listing is also kept across requests (`keptLists`, below),
+ * and a required scalar reference is then answered from the type's kept list
+ * rather than by a template, so every id at that commit is answered from one
+ * read. On a branch with no commit yet, the store filters and nothing is kept.
+ * A WOQL (TerminusDB's Web Object Query Language) query over the adapter is
+ * where this goes if a kept list grows too large to hold.
  */
 export class Graph {
   private readonly docs = new Map<string, Promise<TerminusDocument | undefined>>();
-  private readonly lists = new Map<string, Promise<TerminusDocument[]>>();
+  private readonly lists = new Map<string, Promise<readonly TerminusDocument[]>>();
   private readonly past = new Map<string, Promise<TerminusDocument | undefined>>();
   constructor(
     readonly store: DocumentReader,
@@ -101,31 +108,61 @@ export class Graph {
     return out;
   }
 
-  /** The documents of `type` matching `template` (all of them when it is empty). */
-  list(type: string, template: Record<string, unknown> = {}): Promise<TerminusDocument[]> {
+  /**
+   * The documents of `type` matching `template` (all of them when it is empty),
+   * in an array that is the caller's own to sort. At a commit the documents are
+   * shared with every request at it, and frozen (`keptLists`).
+   */
+  async list(type: string, template: Record<string, unknown> = {}): Promise<TerminusDocument[]> {
     const key = `${type} ${JSON.stringify(template)}`;
     let p = this.lists.get(key);
     if (!p) {
-      p = this.store.queryDocuments(type, template).then((r) => {
-        this.served(r.commit);
-        for (const doc of r.documents) this.docs.set(doc['@id'], Promise.resolve(doc));
-        return r.documents;
+      p = this.readList(type, template).then((documents) => {
+        for (const doc of documents) this.docs.set(doc['@id'], Promise.resolve(doc));
+        return documents;
       });
       this.lists.set(key, p);
     }
-    return p;
+    return [...(await p)];
+  }
+
+  /** The commit this graph's store is bound to, if it is; only then are its lists kept across requests. */
+  private get boundCommit(): string | undefined {
+    return 'commit' in this.store.ref ? this.store.ref.commit : undefined;
+  }
+
+  private readList(type: string, template: Record<string, unknown>): Promise<readonly TerminusDocument[]> {
+    const read = () =>
+      this.store.queryDocuments(type, template).then((r) => {
+        this.served(r.commit);
+        return r.documents;
+      });
+    const commit = this.boundCommit;
+    if (!commit) return read();
+    this.served(commit);
+    const key = CommitMemo.key(commit, type, JSON.stringify(template));
+    const kept = keptLists.get(key);
+    if (kept) return kept;
+    const reading = read().then(frozen);
+    keptLists.set(key, reading);
+    // A failed read is not kept: the next request reads again.
+    reading.catch(() => {
+      if (keptLists.get(key) === reading) keptLists.delete(key);
+    });
+    return reading;
   }
 
   /**
-   * The documents of `type` whose reference `field` names `id`. The store
-   * filters a required scalar reference; an Optional or a Set/List field is
-   * listed and filtered here (see the class comment).
+   * The documents of `type` whose reference `field` names `id`. An Optional or
+   * a Set/List field is listed and filtered here (see the class comment); so is
+   * a required scalar reference at a commit, where the type's list is kept,
+   * and on a branch the store filters it.
    */
   async where(type: string, field: string, id: string): Promise<TerminusDocument[]> {
     const shape = fieldsOf(type)[field];
     if (!shape) throw new Error(`${type} has no field ${field}`);
     if (shape.many) return (await this.list(type)).filter((d) => idsIn(d[field]).includes(id));
-    if (shape.optional) return (await this.list(type)).filter((d) => d[field] === id);
+    if (shape.optional || this.boundCommit) return (await this.list(type)).filter((d) => d[field] === id);
     return this.list(type, { [field]: id });
   }
 
@@ -144,6 +181,32 @@ export class Graph {
     }
     return out;
   }
+}
+
+/**
+ * Listings at a commit, kept across requests (GitHub issue #422). A read at a
+ * commit never changes (ADR-0025), so a type listed there is listed once for
+ * every request at that commit, with nothing to invalidate; a read in flight
+ * is shared. Measured on 2027-01-01 against TerminusDB 12.0.7: a document
+ * query costs the store about 10 ms whatever it returns, the store answers
+ * them about one at a time, and a trace read made seven of them even when
+ * its walk found nothing, so 517 trace reads at one commit, eight at a time,
+ * took 39 s; with the lists kept, 15 s. Bounded by entries, not bytes: a
+ * type of large documents, such as a big item bank, is held whole while it is
+ * among the last LISTS_KEPT lists read. Every request at the commit shares the
+ * documents, so they are frozen: a route that changed one would change the
+ * answers of the others, and fails instead.
+ */
+const LISTS_KEPT = 200;
+const keptLists = new CommitMemo<Promise<readonly TerminusDocument[]>>(LISTS_KEPT);
+
+/** `value` and everything in it frozen, in place. */
+function frozen<T>(value: T): T {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const inner of Object.values(value)) frozen(inner);
+    Object.freeze(value);
+  }
+  return value;
 }
 
 /** The concrete document classes: what the store can list and the write routes accept. */

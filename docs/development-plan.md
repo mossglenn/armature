@@ -1496,7 +1496,8 @@ pinned docs commit and release), so future checks can diff rather than re-read.
   classes) need no migration.
 - `@unfoldable` and field-level `@unfold` expand linked documents on read with cycle detection.
   Considered for the trace route in Phase 4; not used. The trace and impact reads use a
-  per-request cached reader (`app/lib/api/intelligence/graph.ts`) over ordinary document reads.
+  cached reader (`app/lib/api/intelligence/graph.ts`) over ordinary document reads: per request,
+  and since 2027-01-01 a type's listing at a commit across requests (GitHub issue #422).
 
 **Documents API** (Phases 2 to 4)
 - `GET` supports `type`, `id`, `ids`, `skip`, `count`, `as_list`, `unfold`, `minimized`, and a
