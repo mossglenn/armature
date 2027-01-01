@@ -208,7 +208,7 @@ each other without either duplicating the other.
 When this plan was written, the API was eleven routes written one at a time (eight list reads, a
 coverage read and two writes; Phase 3 retired them). The target is five layers, each with a
 single responsibility, so that adding a type or a client does not mean adding routes. Layers 1 to
-4 existed as of Phase 4; the typed client package exists since 2026-10-21 (`@armature/client`,
+4 existed as of Phase 4; the typed client package exists since 2026-10-21 (`@armatureproject/client`,
 Phase 7), so all five do.
 
 ```
@@ -268,11 +268,11 @@ TerminusDB
   Phase 3. (The move was made on 2026-10-21, Phase 7: `app/server.ts` serves the same app
   standalone, bundled by esbuild into the container `docker/hub.Dockerfile` builds. No handler
   changed. Later the same day the catch-all route and `@hono/vercel` were removed: Next.js is
-  the viewer only, its pages a client of the hub through `@armature/client`, so "the host" means
+  the viewer only, its pages a client of the hub through `@armatureproject/client`, so "the host" means
   one thing and a hub is always store plus API process.)
 - **The schema describes itself.** `@metadata.armature.category` on every class (done, ADR-0027);
   a `GET /schema` route (built 2026-10-21 with ADR-0059, beside `GET /discover`); generated types
-  (done) and a typed client (done 2026-10-21, `@armature/client`) derived from the same file.
+  (done) and a typed client (done 2026-10-21, `@armatureproject/client`) derived from the same file.
   Tools discover types from the hub, not from a hand-maintained list.
 
 ### Rich artifacts: four layers with different homes
@@ -780,17 +780,17 @@ it.
 Work:
 - [x] Move generated types into a workspace package (`packages/types`), published or consumable
       by git reference; the generator writes there and `check:types` still guards drift. (Done
-      2026-10-21: `@armature/types`, TypeScript source with no build, exporting `.` and
+      2026-10-21: `@armatureproject/types`, TypeScript source with no build, exporting `.` and
       `./schemas`; the repository became an npm workspace of `app` and `packages/*`, with
       `scripts/` kept outside so the TerminusDB client resolves only there. Consumable by git
       reference; not published.)
 - [x] A thin typed client (`packages/client`): fetch wrappers over the v1 routes, branch and ref
       parameters, data-version handling, and the store-error mapping (now `app.onError` in
       `app/lib/api/app.ts`; formerly `handleTerminusError`) behind the boundary. CoQui's `httpHub` becomes a consumer of it, not a reimplementation.
-      (Done 2026-10-21: `@armature/client`, one function per route in the reference's five
+      (Done 2026-10-21: `@armatureproject/client`, one function per route in the reference's five
       groups, `{ data, commit }` results with the commit from the `ETag`, `ifMatch` → `If-Match`,
       `HubError` carrying the stable code and the body's details, reads typed by the new
-      `ClassMap` in `@armature/types`; it takes a `fetch`, and `app/lib/api/client.test.ts` runs
+      `ClassMap` in `@armatureproject/types`; it takes a `fetch`, and `app/lib/api/client.test.ts` runs
       every route through it over `app.request` in-process. It sends no `Armature-Version`
       until ADR-0059 is built, the next unit.)
 - [x] **Contract test owned by Armature.** A test suite that starts TerminusDB as a CI service
@@ -827,7 +827,7 @@ Work:
       every operator commit marked `armature.operator` in its metadata, through a transient
       branch and `apply`, check AF; and `check` over the seed as a CI step after seeding.)
 - [x] A shared vocabulary in the toolkit (added to this phase's list 2026-11-18, ADR-0073; done
-      2026-11-19): `@armature/vocabulary`, a third package with no dependencies and no build,
+      2026-11-19): `@armatureproject/vocabulary`, a third package with no dependencies and no build,
       holding the names every tool shows a person, the reserved words and the avoided words as
       `vocabulary.json` with its JSON Schema, and `findAvoided` and `isReserved` for a tool's own
       suite. `npm run check:vocabulary` holds the file to `docs/naming-vocabulary.md` in CI's first
@@ -863,7 +863,7 @@ Work:
       2026-10-08, with `docs/api.md` and `docs/how-armature-works.md`. Rewritten 2026-10-21 in
       three parts: a hub and the client; the graph, the conceptual core kept; the work of a tool,
       with reading, writing, every refusal by code and what to do with it, CoQui's mappings as the
-      worked example of mapping a tool's concepts, examples through `@armature/client`, export,
+      worked example of mapping a tool's concepts, examples through `@armatureproject/client`, export,
       runtime discovery, what to do when the schema does not fit, and a list of things never to
       do.)
 
@@ -1148,7 +1148,7 @@ what evidence would be enough.
 - **Separate API service.** *Resolved 2026-10-21 (ADR-0026 decision 4, done):* the hub runs as
   its own Node process (`app/server.ts` through `app/lib/hub.ts`, bundled by `npm run build:hub`)
   and container (`docker/hub.Dockerfile`), and Next.js no longer mounts the API; the viewer is a
-  client of the hub through `@armature/client`. The move was as mechanical as predicted, because
+  client of the hub through `@armatureproject/client`. The move was as mechanical as predicted, because
   the API was already a host-neutral Hono application (ADR-0054). Marked resolved 2026-10-22. The
   record as raised: when Phase 7's container and client package exist, the move is
   mechanical. Evidence: a plugin that cannot or should not depend on a Next.js deployment, or

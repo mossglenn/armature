@@ -325,7 +325,7 @@ If the *objective* changes meaning (candidate ADR-0044), the alignment's attesta
 | Milestone | Work | Exit criterion |
 | --- | --- | --- |
 | **M0 · Spike** (1–2 days) | §13 item 2's checks; the CASE adapter fetching one real package from a public provider into the cache; the framework search for the seed (§5.2) | The test shows the staleness noise; a real CFPackage is cached and browsable; the demo framework chosen |
-| **M1 · ADR and hub** | ADR-0071 accepted; §13 items 3 and 4 in Armature's repository; Crosswalk repo scaffold (Next.js 15, React 19, TypeScript, Tailwind, `@armature/client` by git reference, CI against a seeded hub) | ADR accepted; contract tests for the type green; the seed carries alignments; Crosswalk reads them |
+| **M1 · ADR and hub** | ADR-0071 accepted; §13 items 3 and 4 in Armature's repository; Crosswalk repo scaffold (Next.js 15, React 19, TypeScript, Tailwind, `@armatureproject/client` by git reference, CI against a seeded hub) | ADR accepted; contract tests for the type green; the seed carries alignments; Crosswalk reads them |
 | **M2 · Mapping** | Framework adapters (CASE, CSV); the two-pane mapper; branch per round; writes `Proposed` alignments with strength and rationale | A mapper maps a module on a branch; the diff shows only alignments |
 | **M3 · Affirmation** | SME view; grants; attestations; decline → resolve loop; `Active` on delivery; merge by a maintainer | Two people (mapper, SME) complete a round; staleness behaves per §4.3 when either edits |
 | **M4 · Evidence** | §7.1 table with hierarchy roll-up; trace from an alignment; HTML/CSV export stamped with its ref | Demo story §3.3 runs end to end on the seed |

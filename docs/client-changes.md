@@ -16,6 +16,26 @@ them in full. It is updated whenever a change reaches `main` that a client would
 
 ---
 
+## Toolkit notice, 2026-12-31 · The packages are renamed `@armatureproject/…` (not a revision)
+
+The three packages are renamed: `@armature/types` is `@armatureproject/types`, `@armature/client` is
+`@armatureproject/client` and `@armature/vocabulary` is `@armatureproject/vocabulary`. npm publishes a
+scoped package only under a scope its publisher holds, and `@armature` was not available (ADR-0094
+decision 1, note of 2026-12-31). Nothing a hub serves changes, so this is not a revision:
+`CLIENT_REVISION` stays 2026-12-23 and a hub of any revision answers the renamed client as before. The
+headings of the dated entries below keep the names they were written with.
+
+**What a client does, when it next moves its pin past this date.** Rename the dependency and keep its
+address, which is unchanged: `"@armatureproject/client": "github:mossglenn/armature#<commit>&path:packages/client"`,
+and the same for the types and the vocabulary at the same commit (pnpm; [the client's
+README](../packages/client/README.md)). Change every import, including subpaths
+(`@armatureproject/types/schemas`, `@armatureproject/vocabulary/vocabulary.json`), and any list of names a
+build reads, such as Next.js's `transpilePackages`. A pin at an earlier commit keeps the old names and
+works as before. Move all three together: the client depends on the types by name, so a renamed client
+beside the old types does not resolve. The packages are still unpublished (GitHub issue #303).
+
+---
+
 ## 2026-12-23 · A merge brings an added schema; `schema_differs`
 
 When an instance is updated, its loader gives the new schema to `main` alone, and a branch made before the

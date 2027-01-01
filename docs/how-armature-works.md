@@ -246,7 +246,7 @@ The project also keeps a copy of the TerminusDB documentation in the repository 
 
 ### 8.3 One source of truth, with generated derivatives
 
-The schema file is the single source of truth. Everything else that describes the types is generated from it: the program's type definitions and the request-validation rules (the `@armature/types` package under `packages/types/`, which a tool in another repository can install), and the human-readable schema appendix (`docs/SCHEMA_APPENDIX.md`). An automated check in CI (continuous integration, the automated checks run on every proposed change; Section 8.7) fails if the generated type definitions and validation rules drift from the schema (the readable appendix is not checked). Section 21.1 explains this in more detail.
+The schema file is the single source of truth. Everything else that describes the types is generated from it: the program's type definitions and the request-validation rules (the `@armatureproject/types` package under `packages/types/`, which a tool in another repository can install), and the human-readable schema appendix (`docs/SCHEMA_APPENDIX.md`). An automated check in CI (continuous integration, the automated checks run on every proposed change; Section 8.7) fails if the generated type definitions and validation rules drift from the schema (the readable appendix is not checked). Section 21.1 explains this in more detail.
 
 ### 8.4 Reference clients and the two-client test
 
@@ -1134,7 +1134,7 @@ Since 22 October 2026 the seed shows each mechanism on `main` rather than only i
 
 ### 21.1 Generated types and validation rules
 
-The script `scripts/generate-types.js` reads the schema and writes two files, which together form the `@armature/types` package (`packages/types/`; in `app/lib/` until Phase 7 moved them on 2026-10-21 so that a tool in another repository can install them):
+The script `scripts/generate-types.js` reads the schema and writes two files, which together form the `@armatureproject/types` package (`packages/types/`; in `app/lib/` until Phase 7 moved them on 2026-10-21 so that a tool in another repository can install them):
 
 - `types.ts`: the program's type definitions for every class, plus the schema itself as data the code can consult at run time: each class's category, its ancestors, its key, and every field with its kind and target type. The invariants engine, the impact read and the trace read all use this rather than hand-maintained lists.
 - `schemas.ts`: strict validation rules (written with Zod, a validation library for TypeScript, the language the code is written in) for every class that can be written. These are the shape checks of Section 13.1.
@@ -1251,7 +1251,7 @@ The session log also lists a small fix (a race condition in the branch routes wh
 
 - Generated types moved into a package other tools can install.
 - A small client library: ready-made code other tools can use to call the API (application programming interface).
-- Since 19 November 2026, a third package, `@armature/vocabulary` (ADR-0073): the names every tool shows a person for Armature's concepts, the words reserved to one meaning and the words deliberately avoided, so that a workspace or a merge request goes by the same word in every tool. No hub serves it; a check in CI holds it to `docs/naming-vocabulary.md`, which keeps the reasoning.
+- Since 19 November 2026, a third package, `@armatureproject/vocabulary` (ADR-0073): the names every tool shows a person for Armature's concepts, the words reserved to one meaning and the words deliberately avoided, so that a workspace or a merge request goes by the same word in every tool. No hub serves it; a check in CI holds it to `docs/naming-vocabulary.md`, which keeps the reasoning.
 - An Armature-owned **contract test**: CI (continuous integration, the automated checks run on every pull request) starts a database, loads the schema and seed, and exercises every route and every rule. The database-backed tests join CI here.
 - The API served as its own program in a container (an isolated, packaged environment), with the Next.js pages as a separate demo interface (done 2026-10-21: `app/server.ts` and `docker/hub.Dockerfile` for the hub, `docker/viewer.Dockerfile` for the pages as a client of it, and the compose file running store, hub and viewer as one instance; `docs/deployment.md`); one hosted instance for public demonstration (rehearsed on a local virtual machine and then run on a small rented server at a real domain on 2026-10-21, verified and taken down by choice; none is running).
 - A schema guide written from a tool author's perspective (done 2026-10-21: `docs/schema-guide.md`, in three parts, a hub and the client, the graph, the work of a tool).
@@ -1562,7 +1562,7 @@ See `schema/docs/adr/README.md` for the full index with one-line summaries. In b
 | 0070 | Accepted 12 November 2026 and built on the hub's side by 15 November, with the desktop app's pages for it the same night, released in the app's version 0.1.3 on 16 November: checks, by which an outside tool's verdict can be required before a merge or a push (Section 14.10) |
 | 0071 | Proposed 12 November 2026, revised in December and accepted 11 December 2026, not built: alignment with outside frameworks and between a design's own targets (`docs/crosswalk-plan.md`) |
 | 0072 | Accepted 19 November 2026 and built 20 November: workspaces linked to one computer, and merge requests (Section 24.5) |
-| 0073 | Accepted 18 November 2026 and built 19 November: a shared vocabulary in the toolkit, `@armature/vocabulary` (Section 24.4) |
+| 0073 | Accepted 18 November 2026 and built 19 November: a shared vocabulary in the toolkit, `@armatureproject/vocabulary` (Section 24.4) |
 
 ## Appendix E. References
 

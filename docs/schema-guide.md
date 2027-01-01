@@ -41,12 +41,12 @@ The hub published by the compose file listens on the machine's loopback interfac
 
 ### 2. The client in five lines
 
-[`@armature/client`](../packages/client/README.md) is one typed function per route, grouped as the API reference groups them: `documents`, `branches`, `users`, `checks`, `events`, `intelligence`, `export`, plus `discover()` and `schema()` (and `workspace` on a workspace hub). Types come from [`@armature/types`](../packages/types/README.md), generated from the schema. Both ship TypeScript source, which your tool compiles. Another repository installs them by git reference, the types first, since the client takes them as a peer dependency: `pnpm add github:mossglenn/armature#path:packages/types github:mossglenn/armature#path:packages/client`. A Next.js app adds `transpilePackages: ['@armature/client', '@armature/types']` to its `next.config`; Vitest and `tsx` need nothing. The client's README has the details, including pinning a commit.
+[`@armatureproject/client`](../packages/client/README.md) is one typed function per route, grouped as the API reference groups them: `documents`, `branches`, `users`, `checks`, `events`, `intelligence`, `export`, plus `discover()` and `schema()` (and `workspace` on a workspace hub). Types come from [`@armatureproject/types`](../packages/types/README.md), generated from the schema. Both ship TypeScript source, which your tool compiles. Another repository installs them by git reference, the types first, since the client takes them as a peer dependency: `pnpm add github:mossglenn/armature#path:packages/types github:mossglenn/armature#path:packages/client`. A Next.js app adds `transpilePackages: ['@armatureproject/client', '@armatureproject/types']` to its `next.config`; Vitest and `tsx` need nothing. The client's README has the details, including pinning a commit.
 
-A third package, [`@armature/vocabulary`](../packages/vocabulary/README.md), holds the names your tool shows a person for Armature's concepts (ADR-0073): `terms['action.push'].name` is "Push", and `terms['refusal.bring_in_first'].name` is the wording for that refusal code. It also lists the words reserved to one meaning (`Draft` is a status, so an edit in progress is not a "draft") and the words deliberately avoided, each with the word to use instead and why. `findAvoided(text, 'people')` and `isReserved(word)` check your own strings from your own suite. No hub serves the vocabulary; it comes with your Armature dependency, and the identifiers in this guide never change with a word.
+A third package, [`@armatureproject/vocabulary`](../packages/vocabulary/README.md), holds the names your tool shows a person for Armature's concepts (ADR-0073): `terms['action.push'].name` is "Push", and `terms['refusal.bring_in_first'].name` is the wording for that refusal code. It also lists the words reserved to one meaning (`Draft` is a status, so an edit in progress is not a "draft") and the words deliberately avoided, each with the word to use instead and why. `findAvoided(text, 'people')` and `isReserved(word)` check your own strings from your own suite. No hub serves the vocabulary; it comes with your Armature dependency, and the identifiers in this guide never change with a word.
 
 ```ts
-import { createClient, HubError } from '@armature/client';
+import { createClient, HubError } from '@armatureproject/client';
 
 const hub = createClient({ baseUrl: 'http://localhost:3100', user: 'demo-designer@example.edu' });
 
@@ -126,7 +126,7 @@ The arrows point from the document holding the reference to the document it name
 
 ### 6. Four categories of class
 
-Every class declares a category in its schema metadata (`@metadata.armature.category`, ADR-0027). A tool reads the category to decide how to treat a type (`CLASS_CATEGORY` in `@armature/types`, or `@metadata` in what `hub.schema()` returns), and the generators fail on a class without one.
+Every class declares a category in its schema metadata (`@metadata.armature.category`, ADR-0027). A tool reads the category to decide how to treat a type (`CLASS_CATEGORY` in `@armatureproject/types`, or `@metadata` in what `hub.schema()` returns), and the generators fail on a class without one.
 
 | Category | Classes | What it means for a tool |
 |---|---|---|
@@ -170,13 +170,13 @@ Do not create a junction for tidiness. A relationship earns one by carrying data
 #### 7.4 Required, optional and controlled values
 
 - A field is required unless the schema marks it `Optional`. Sets may be empty unless they declare `@min_cardinality`.
-- Controlled vocabularies are top-level enums (ADR-0008). There are fifteen: `BloomsLevel`, `ObjectiveState`, `ObjectiveRole`, `PrerequisiteType`, `ItemType`, `ItemStatus`, `EvidenceMethod`, `ConfidenceLevel`, `NeedPriority`, `ActivityType`, `DesignNoteCategory`, `FindingStatus`, `AttestationVerdict`, `ExternalSystem` and `AttachmentStore`. `@armature/types` exports each as a union type with a `VALID_*` array, so a tool's own dropdown can be the hub's list. Several are deliberately short (two verdicts, four item statuses): a tool maps its richer vocabulary onto them at its boundary (Section 12).
+- Controlled vocabularies are top-level enums (ADR-0008). There are fifteen: `BloomsLevel`, `ObjectiveState`, `ObjectiveRole`, `PrerequisiteType`, `ItemType`, `ItemStatus`, `EvidenceMethod`, `ConfidenceLevel`, `NeedPriority`, `ActivityType`, `DesignNoteCategory`, `FindingStatus`, `AttestationVerdict`, `ExternalSystem` and `AttachmentStore`. `@armatureproject/types` exports each as a union type with a `VALID_*` array, so a tool's own dropdown can be the hub's list. Several are deliberately short (two verdicts, four item statuses): a tool maps its richer vocabulary onto them at its boundary (Section 12).
 - Free-text rationale fields (`rationale`, `roleRationale`, `purpose`, `finding`, `resolutionRationale`) are free text on purpose. Do not propose replacing them with structure without evidence from real usage (ADR-0010, progressive formalization).
 
 #### 7.5 Identity and keys (ADR-0016, ADR-0024)
 
 - **Artifacts** declare a random key. The tool supplies the identifier on first write, as `Type/<anything>`; a UUID (universally unique identifier) is recommended, and readable slugs are allowed. Writing again under the same identifier replaces the document. The hub never parses or regenerates an identifier. The client accepts `Type/local` and bare `local` alike.
-- **Junctions** declare a hash key over their defining references, for example `ModuleObjective` over `(module, references)` and `ItemInstance` over `(assessment, implements)`. The database computes the identifier from those fields, so a pair can exist only once. Writing the same pair again replaces the document, which keeps its other fields (sequence, role) editable. `CLASS_KEY` in `@armature/types` says which fields.
+- **Junctions** declare a hash key over their defining references, for example `ModuleObjective` over `(module, references)` and `ItemInstance` over `(assessment, implements)`. The database computes the identifier from those fields, so a pair can exist only once. Writing the same pair again replaces the document, which keeps its other fields (sequence, role) editable. `CLASS_KEY` in `@armatureproject/types` says which fields.
 - **`Attestation`'s hash key includes optional fields:** `(subject, fragmentId, claimRef, attestedBy)`. An absent field is part of the key, so a person's endorsement of a whole item, their verdict on one option and their verdict on a named claim are three documents (ADR-0028).
 - **No key ever includes an editable field.** Otherwise editing the field would create a different document. `fragmentId` and `claimRef` are identifiers, not content: changing one means judging a different part or claim.
 

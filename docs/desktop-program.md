@@ -2,7 +2,7 @@
 
 For the person who installs it: a designer, a reviewer, anyone whose tools work on their own computer against their institution's Armature. How it is built is in [the plan](desktop-program-plan.md) and ADR-0069; the side of whoever runs the instance is in [`deployment.md`](deployment.md) § "An instance under `oidc`".
 
-> **The names here are the ones the app uses since 0.1.5** (`@armature/vocabulary`; the reasoning is [`naming-vocabulary.md`](naming-vocabulary.md)). Version 0.1.4 and earlier show older labels for the same things:
+> **The names here are the ones the app uses since 0.1.5** (`@armatureproject/vocabulary`; the reasoning is [`naming-vocabulary.md`](naming-vocabulary.md)). Version 0.1.4 and earlier show older labels for the same things:
 >
 > | Since 0.1.5 | In 0.1.4 and earlier |
 > |---|---|

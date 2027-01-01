@@ -29,7 +29,7 @@ It is the answer to the adoption objection every audience raises ("our designers
 
 Constraints from the rest of the project, which hold throughout:
 
-- **The bridge is a client.** It reaches the hub through `@armature/client` and needs no change to the API or the schema. No part of it runs inside the hub, and no Storyline format code enters Armature's repository (CLAUDE.md, Development Principles 1 and 5).
+- **The bridge is a client.** It reaches the hub through `@armatureproject/client` and needs no change to the API or the schema. No part of it runs inside the hub, and no Storyline format code enters Armature's repository (CLAUDE.md, Development Principles 1 and 5).
 - **The `.story` file is never opened.** Its format is undocumented and changes between versions (`docs/research/learning-data-standards-precedents.md`). The bridge reads only what Storyline publishes and exports, and records the `.story` file by hash.
 - **The stamp is inert.** One file added beside the player; nothing the player, the manifest or the LMS reads is changed (§4, §15).
 - **The input is not modified.** The bridge writes a new, stamped package; the export Storyline wrote stays as it was, unless the designer asks for a web folder to be stamped in place (§16 question 15).
@@ -218,7 +218,7 @@ armature-storyline identify course.armature.zip
                  ┌───────────────────────── @armature-storyline/core ─────────────────────────┐
                  │ package reader · interaction map · tree hash · matching · checks ·        │
                  │ stamp writer · identify · results readers · question export ·             │
-                 │ graph writes through @armature/client                                      │
+                 │ graph writes through @armatureproject/client                                      │
                  └───────────────┬────────────────────────┬────────────────────────┬──────────┘
                                  │                        │                        │
    CLI (scripts, CI, developers) │      local page        │       service          │
@@ -366,7 +366,7 @@ Sequencing: M0 is a short spike and decides whether M1 is straightforward; M1 an
 Each with the options and the recommendation the plan above is written to.
 
 1. **Where the bridge lives.**
-   - (a) Its own repository, `mossglenn/armature-storyline`, installing `@armature/client` by git reference.
+   - (a) Its own repository, `mossglenn/armature-storyline`, installing `@armatureproject/client` by git reference.
    - (b) A package in Armature's workspace.
 
    *Recommendation: (a).* It is a client, like CoQui, Quiver and the MCP server, and it carries Storyline's formats, which CLAUDE.md keeps out of Armature's repository.

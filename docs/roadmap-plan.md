@@ -22,7 +22,7 @@ Checked 2026-12-22, for the products this repository ships. The other repos' pro
 | Product | Version | Released? |
 |---|---|---|
 | The desktop program (`desktop/`) | 0.2.2 | Yes: nine `desktop-v*` tags, the first on a commit of 2026-11-09, built by `desktop-release.yml` with the updater's artifacts signed |
-| `@armature/client`, `@armature/types`, `@armature/vocabulary` | 0.1.0 | No: `npm view` answers 404 for each (and answers for a known package, so the check works); no workflow publishes them |
+| `@armatureproject/client`, `@armatureproject/types`, `@armatureproject/vocabulary` | 0.1.0 | No: `npm view` answers 404 for each (and answers for a known package, so the check works); no workflow publishes them |
 | The hub and viewer images (`docker/`) | none | No: CI builds both images and pushes neither |
 
 Across all eight repos the desktop program is the only product that has had a release. So the fastest gains are probably **first releases**, whose setup (a registry, a scope, a signing key, a publishing workflow) is a one-time cost that every later version reuses. That is a reading of one inventory, not a measured finding; the first fill (§5) tests it.
@@ -111,6 +111,7 @@ The roadmap shows where releases are slow; these are the known ways to make them
 
 - **The first publish of the packages:** an npm scope for `@armature` (who owns the name is not checked), a publishing workflow on a tag, as the desktop program has. Every client that installs the packages from the registry instead of from a path benefits.
   > **Note (2026-12-26):** the `@armature` scope was not available. Amos registered the npm organization `armatureproject`, so the scope to publish under is `@armatureproject` (GitHub issue #404; `README.md`, "Armature's names online"). The packages keep their `@armature/…` names until they are renamed, which comes before the first publish.
+  > **Note (2026-12-31):** the packages are renamed `@armatureproject/…` (GitHub issue #405); the first publish itself is GitHub issue #303.
 - **Pushing the images:** CI already builds the hub and viewer images; pushing them to GHCR on a tag makes an instance installable from a version.
 - **Release automation:** Changesets suits the npm workspace (its packages depend on one another); Release Please suits a repo of conventional commits. Both open the release's pull request with its changelog. Worth adding only when cutting a release becomes the slow step.
 - **Versions say what changed:** all products are 0.y.z, which Semantic Versioning reserves for initial development; a minor version may break, and `docs/client-changes.md` is already the record a client reads.

@@ -19,7 +19,7 @@ The viewer gets a set of pages that draw the artifact graph: every design record
 
 Three constraints from the rest of the project hold throughout:
 
-1. **The viewer is a client.** The pages read the hub over HTTP through `@armature/client` and never touch the store (`app/lib/viewer.ts`; Development Principle 1). Nothing in this plan changes the API or the schema. The graph is derived in the viewer from the schema as data (`CLASS_FIELDS`, `CLASS_CATEGORY`, `CLASS_ANCESTORS` in `@armature/types`) and from documents the existing reads return.
+1. **The viewer is a client.** The pages read the hub over HTTP through `@armatureproject/client` and never touch the store (`app/lib/viewer.ts`; Development Principle 1). Nothing in this plan changes the API or the schema. The graph is derived in the viewer from the schema as data (`CLASS_FIELDS`, `CLASS_CATEGORY`, `CLASS_ANCESTORS` in `@armatureproject/types`) and from documents the existing reads return.
 2. **The browser never reaches the hub.** Inside a compose network the hub is private (`hubPublicUrl()` is undefined), so every read happens in a server component and is handed to the client component as props. Anything a click needs is either already serialized or a navigation to a URL the server renders.
 3. **Nothing derived is stored** (ADR-0056). Coverage, alignment, attestation state and the trace are reads at a ref; the graph pages show them and store nothing.
 
@@ -440,7 +440,7 @@ After the breaking release an action and a topic are the same class, `GenericTar
 
 The reader does instead: the system lists the `kindName` values the drawing holds and the reader assigns them to its columns, carried in the URL like every other view choice, so a figure's framing travels with its link and §11's stamp names it. A kind left unassigned sits in the system's trailing column.
 
-This is the first client case for ADR-0082's open question 7, whether a project agrees a list of kind names (GitHub issue #291, whose recommendation is a suggested list in `@armature/vocabulary` with nothing enforced by the hub). When that list exists the system offers it as the default mapping and the reader still overrides it; until then the mapping is the reader's each time.
+This is the first client case for ADR-0082's open question 7, whether a project agrees a list of kind names (GitHub issue #291, whose recommendation is a suggested list in `@armatureproject/vocabulary` with nothing enforced by the hub). When that list exists the system offers it as the default mapping and the reader still overrides it; until then the mapping is the reader's each time.
 
 ### 15.4 A lens and a design system compose
 
