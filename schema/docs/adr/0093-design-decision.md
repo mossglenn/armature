@@ -747,7 +747,7 @@ decision 6 in `invariants/`, each with a failing and a passing test; platform ch
 decision 3 and its vectors; `asOf` on a decision in a push's rewrite; the trace's lists; the Design Graph's entries and `docs/visual-language.md`;
 the export's slices and what its pseudonymous profile keeps; the notes on ADR-0010, 0012, 0020, 0021,
 0028, 0031, 0057, 0083 and 0085; a client revision in `docs/client-changes.md` and `REVISIONS`; the
-terms in `@armature/vocabulary`; `.claude/CLAUDE.md` (the types and the constraints);
+terms in `@armatureproject/vocabulary`; `.claude/CLAUDE.md` (the types and the constraints);
 `docs/schema-guide.md`, `docs/api.md`, `docs/how-armature-works.md`, and `docs/deployment.md` with a
 rehearsal of the update; `propose_decision` in the MCP server's plan and the commentary rule in
 Lint's.

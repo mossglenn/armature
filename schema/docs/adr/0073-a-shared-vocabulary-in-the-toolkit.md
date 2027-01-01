@@ -117,6 +117,11 @@ is overruled. Of its sixteen, twelve are confirmed, one was overtaken by this re
 > operator installs, with *instance* defined against it as one running copy. *Armature Desktop*, *the
 > desktop app* and *hub* keep their meanings.
 
+> **Note (2026-12-31): the package is `@armatureproject/vocabulary`**, as its siblings are
+> `@armatureproject/types` and `@armatureproject/client`: the `@armature` scope was not available on npm
+> (ADR-0094 decision 1, note of this day; GitHub issue #405). This record keeps the names it was written
+> with. Its place (`packages/vocabulary/`), its contents and decision 7 are unchanged.
+
 ## Context
 
 **One concept goes by several names.** The working document found 23 collisions across the
