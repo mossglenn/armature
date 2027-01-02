@@ -3,6 +3,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { createClient } from '@armatureproject/client';
 import { Access } from './Access';
+import { Health } from './Health';
 import { People } from './People';
 
 /**
@@ -16,12 +17,13 @@ import { People } from './People';
  *
  * The hub decides every action by the grants in force on `main` (ADR-0068);
  * the page only leaves out what it would be refused. People is GitHub issue
- * #442 and Access #443; Health, #444, joins them as a tab.
+ * #442, Access #443 and Health #444.
  */
 
 const TABS = [
   { id: 'people', name: 'People' },
   { id: 'access', name: 'Access' },
+  { id: 'health', name: 'Health' },
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 
@@ -29,10 +31,14 @@ const subscribeToHash = (change: () => void) => {
   window.addEventListener('hashchange', change);
   return () => window.removeEventListener('hashchange', change);
 };
-const tabOf = (hash: string): Tab => TABS.find((tab) => `#${tab.id}` === hash)?.id ?? TABS[0].id;
+/** The tab a fragment shows: `#access`, or a section of it, `#access-owners`, where the Health tab's links lead. */
+const tabOf = (hash: string): Tab => TABS.find((tab) => hash === `#${tab.id}` || hash.startsWith(`#${tab.id}-`))?.id ?? TABS[0].id;
 
-/** `issuer`: the administrator's own, the provider this instance resolves people by; a person registered here is registered with it. */
-export function Administration({ hub, token, me, issuer, onSignInEnded }: { hub: string; token: string; me: string; issuer?: string; onSignInEnded: (notice: string) => void }) {
+/**
+ * `issuer`: the administrator's own, the provider this instance resolves people by; a person registered here is registered with it.
+ * `externalId`: the administrator's own, which an operator's command on the Health tab names as the repair's author.
+ */
+export function Administration({ hub, token, me, externalId, issuer, onSignInEnded }: { hub: string; token: string; me: string; externalId: string; issuer?: string; onSignInEnded: (notice: string) => void }) {
   const client = useMemo(() => createClient({ baseUrl: hub, token }), [hub, token]);
   const tab = useSyncExternalStore(subscribeToHash, () => tabOf(window.location.hash), () => TABS[0].id);
   return (
@@ -58,6 +64,7 @@ export function Administration({ hub, token, me, issuer, onSignInEnded }: { hub:
       <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="mt-6">
         {tab === 'people' && <People client={client} me={me} issuer={issuer} onSignInEnded={onSignInEnded} />}
         {tab === 'access' && <Access client={client} me={me} onSignInEnded={onSignInEnded} />}
+        {tab === 'health' && <Health client={client} as={externalId} onSignInEnded={onSignInEnded} />}
       </div>
     </section>
   );

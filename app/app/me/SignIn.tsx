@@ -174,7 +174,7 @@ export function SignIn({ setup, answering }: { setup: SignInSetup; answering: bo
         )}
       </section>
       {administrator && setup.state === 'ready' && (
-        <Administration hub={setup.hub} token={session.accessToken} me={me['@id'] ?? ''} issuer={me.issuer} onSignInEnded={signInEnded} />
+        <Administration hub={setup.hub} token={session.accessToken} me={me['@id'] ?? ''} externalId={me.externalId} issuer={me.issuer} onSignInEnded={signInEnded} />
       )}
       <p className="mt-10">
         <button type="button" className={BUTTON} onClick={() => signOut(session)}>

@@ -121,6 +121,16 @@ export function Access({ client, me, onSignInEnded }: { client: Client; me: stri
     void load();
   }, [load]);
 
+  useEffect(() => {
+    // A link from the Health tab names a section (#access-owners): shown once the lists are, since it is not there before.
+    // Then the address is the tab's alone again, with no entry added to the history: every change reads the lists again,
+    // and a section still named there would pull the page back to it each time. The same link followed again still scrolls.
+    const section = listed && window.location.hash.startsWith('#access-') ? document.getElementById(window.location.hash.slice(1)) : null;
+    if (!section) return;
+    section.scrollIntoView();
+    window.history.replaceState(window.history.state, '', '#access');
+  }, [listed]);
+
   const done = (words: string) => {
     setNotice(words);
     void load();
@@ -235,7 +245,7 @@ function Grants({ ctx }: { ctx: Ctx }) {
               </p>
               <ul className="mt-1">
                 {holding.grants.map((grant) => (
-                  <GrantRow key={grant['@id']} ctx={ctx} grant={grant} words={roleName(grant)} />
+                  <GrantRow key={grant['@id']} ctx={ctx} grant={grant} words={roleName(grant)} gone={grant.branch !== undefined && !listed.branches.includes(grant.branch)} />
                 ))}
               </ul>
             </li>
@@ -267,7 +277,8 @@ function Grants({ ctx }: { ctx: Ctx }) {
   );
 }
 
-function GrantRow({ ctx, grant, words }: { ctx: Ctx; grant: GrantRecord; words: string }) {
+/** `gone`: the grant names a branch the hub does not have, which the Health tab sends here to be removed; by branch, the branch's heading says so instead. */
+function GrantRow({ ctx, grant, words, gone = false }: { ctx: Ctx; grant: GrantRecord; words: string; gone?: boolean }) {
   const [revoking, setRevoking] = useState(false);
   const own = grant.user === ctx.me && grant.role === 'Administrator';
   return (
@@ -275,6 +286,7 @@ function GrantRow({ ctx, grant, words }: { ctx: Ctx; grant: GrantRecord; words: 
       <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
         <span>
           {words}
+          {gone && <span className="ml-2 rounded bg-zinc-200 px-1.5 py-0.5 text-xs dark:bg-zinc-800">No such branch</span>}
           {grant.role === 'Relay' && grant.expires && <span className={MUTED}> until {grant.expires}</span>}
           {grant.rationale && <span className={`ml-2 ${MUTED}`}>“{grant.rationale}”</span>}
         </span>
@@ -373,6 +385,8 @@ function Requirements({ ctx }: { ctx: Ctx }) {
 function RequirementRow({ ctx, requirement }: { ctx: Ctx; requirement: RequirementRecord }) {
   const [withdrawing, setWithdrawing] = useState(false);
   const settings = JSON.stringify(requirement.params);
+  // A requirement binding merges into a branch the hub does not have, which the Health tab sends here to be withdrawn.
+  const gone = requirement.branch !== undefined && !ctx.listed.branches.includes(requirement.branch);
   return (
     <li className="py-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -380,6 +394,7 @@ function RequirementRow({ ctx, requirement }: { ctx: Ctx; requirement: Requireme
           <p className="font-medium">
             <span className="font-mono">{requirement.check}</span>
             <span className={`ml-2 text-sm font-normal ${MUTED}`}>{requirementWords(requirement)}</span>
+            {gone && <span className="ml-2 rounded bg-zinc-200 px-1.5 py-0.5 text-xs font-normal dark:bg-zinc-800">No such branch</span>}
           </p>
           <p className={`mt-1 text-sm ${MUTED}`}>
             Reported by {nameOf(ctx, requirement.reporter)}

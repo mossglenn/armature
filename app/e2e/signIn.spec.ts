@@ -167,6 +167,7 @@ test.describe('the administrator’s People tab', () => {
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page.getByText('You hold no role here.', { exact: false })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'People' })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Health' })).toHaveCount(0);
     await expect(page.getByRole('list', { name: 'Registered' })).toHaveCount(0);
 
     // The control: the same page, signed in as the administrator, shows them.
@@ -454,5 +455,173 @@ test.describe('the administrator’s Access tab', () => {
     await expect(page.getByText('Closed. A branch with no owner', { exact: false })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Close branches with no owner' })).toHaveCount(0);
     expect((await lastWrite(request))?.body.documents).toEqual([{ '@type': 'InstanceRule', rule: 'BranchesNeedOwners', rationale: 'Every branch has an owner' }]);
+  });
+});
+
+/**
+ * The administrator's Health tab on /me (GitHub issue #444), against the
+ * stand-in hub's violations read (e2e/fakeSignIn.ts), which judges the rules
+ * about the whole store on its own records, so a repair made on the Access
+ * tab clears its finding here. After the Access tab's tests, for the same
+ * reason.
+ */
+test.describe('the administrator’s Health tab', () => {
+  test.beforeEach(async ({ request }) => {
+    await request.post(`${PROVIDER}/test/reset`);
+  });
+
+  const openHealth = async (page: Page) => {
+    await page.goto(`${PAGE}/me`);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Demo Designer');
+    await page.getByRole('tab', { name: 'Health' }).click();
+    await expect(page.getByRole('tab', { name: 'Health' })).toHaveAttribute('aria-selected', 'true');
+  };
+  const finding = (page: Page, text: string) => page.getByRole('list', { name: 'Findings' }).getByRole('listitem').filter({ hasText: text });
+  const found = (page: Page) => page.getByRole('list', { name: 'Findings' }).getByRole('listitem');
+
+  test('shows what the check finds on main, each with its repair or the operator’s command', async ({ page }) => {
+    const errors = watch(page);
+    await openHealth(page);
+    await expect(page.getByRole('heading', { name: '7 to put right on main' })).toBeVisible();
+    await expect(page.getByText('72 records read at commit commit0.', { exact: false })).toBeVisible();
+    await expect(found(page)).toHaveCount(7);
+    // docs/api.md's table, in its order, then the rule a record breaks.
+    await expect(found(page).locator('code').first()).toHaveText('grant_without_branch');
+    await expect(found(page).nth(6)).toContainText('duplicate_sequence');
+
+    // Repaired on the Access tab, in its section.
+    await expect(finding(page, 'grant_without_branch').getByRole('link', { name: 'Go to Access' })).toHaveAttribute('href', '#access-grants');
+    await expect(finding(page, 'requirement_without_branch').getByRole('link', { name: 'Go to Access' })).toHaveAttribute('href', '#access-checks');
+    await expect(finding(page, 'branch_without_owner')).toContainText('Branch unit-4 has no Owner grant in force');
+    await expect(finding(page, 'branch_without_owner').getByRole('link', { name: 'Go to Access' })).toHaveAttribute('href', '#access-owners');
+    // Repaired here.
+    await expect(finding(page, 'request_without_branch').getByRole('button', { name: 'Close the request' })).toBeVisible();
+    // The operator's: filled in for the workspace, the record read and Closed; a template for the rest.
+    const workspace = page.getByLabel('The command for Workspace/w1');
+    await expect(workspace).toContainText("docker compose exec -T hub node operator.mjs put - --branch main --as sub-designer --reason 'Close the record of workspace sub-former_draft, whose branch is gone' <<'EOF'");
+    await expect(workspace).toContainText('"status": "Closed"');
+    await expect(workspace).toContainText('"linkLabel": "Former\'s laptop"');
+    await expect(finding(page, 'workspace_without_branch')).not.toContainText('Fill in each part');
+    await expect(page.getByLabel('The command for User/former-again')).toHaveText("docker compose exec -T hub node operator.mjs delete <User/…> --branch main --as sub-designer --reason '<why>'");
+    await expect(finding(page, 'duplicate_user')).toContainText('Fill in each part in angle brackets first.');
+    await expect(page.getByLabel('The command for ModuleObjective/m1-o3')).toHaveText("docker compose exec -T hub node operator.mjs put - --branch main --as sub-designer --reason '<why>' < record.json");
+    await expect(page.getByText('Left out: 2 rules about a write rather than a state')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('closes a merge request whose branch is gone, and says who may when the hub refuses', async ({ page, request }) => {
+    await openHealth(page);
+    const row = finding(page, 'request_without_branch');
+    await expect(row).toContainText('names unit-2 as its source');
+    await request.post(`${PROVIDER}/test/refuse`, { data: { status: 403, error: 'forbidden', message: 'closing this merge request needs …', permission: 'close_request', branch: 'main', source: 'unit-2' } });
+    await row.getByRole('button', { name: 'Close the request' }).click();
+    const close = page.getByRole('form', { name: 'Close MergeRequest/stale' });
+    await close.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(close.getByRole('alert')).toHaveText(
+      'Closing this request needs its opener, the owner of the branch it is from, or whoever may merge into main. Give yourself Maintainer of main on the Access tab first.'
+    );
+    await close.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText('MergeRequest/stale is closed.');
+    await expect(page.getByRole('heading', { name: '6 to put right on main' })).toBeVisible();
+    await expect(found(page).filter({ hasText: 'request_without_branch' })).toHaveCount(0);
+    const writes = (await (await request.get(`${PROVIDER}/test/writes`)).json()) as { method: string; path: string }[];
+    expect(writes.map((w) => `${w.method} ${w.path}`)).toEqual(['POST /api/v1/merge-requests/stale/close', 'POST /api/v1/merge-requests/stale/close']);
+  });
+
+  test('keeps a refusal that reads the findings again, above them, once its form is gone', async ({ page, request }) => {
+    await openHealth(page);
+    // Someone else decided the request meanwhile: the hub refuses, and the findings are read again, which takes the form away.
+    await request.post(`${PROVIDER}/test/refuse`, { data: { status: 409, error: 'request_decided', message: 'MergeRequest/stale is Closed' } });
+    await finding(page, 'request_without_branch').getByRole('button', { name: 'Close the request' }).click();
+    await page.getByRole('form', { name: 'Close MergeRequest/stale' }).getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(page.getByRole('form', { name: 'Close MergeRequest/stale' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: '7 to put right on main' })).toBeVisible();
+    await expect(page.getByRole('tabpanel').getByRole('alert')).toHaveText('The request was merged or closed in the meantime. The findings are read again.');
+  });
+
+  test('sends a grant to the Access tab, where it is marked and removed, and the finding is gone', async ({ page }) => {
+    await openHealth(page);
+    await finding(page, 'grant_without_branch').getByRole('link', { name: 'Go to Access' }).click();
+    await expect(page.getByRole('tab', { name: 'Access' })).toHaveAttribute('aria-selected', 'true');
+    const designer = page.getByRole('list', { name: 'Roles by person' }).getByRole('listitem').filter({ hasText: 'Demo Designer' }).first();
+    const grant = designer.getByRole('listitem').filter({ hasText: 'Owner of unit-2' });
+    await expect(grant).toContainText('No such branch');
+    // The control: a grant on a branch the hub has is not marked.
+    await expect(designer.getByRole('listitem').filter({ hasText: 'Owner of unit-3' })).not.toContainText('No such branch');
+    await expect(page.getByRole('list', { name: 'Required checks' }).getByRole('listitem').filter({ hasText: 'lint/unit' })).toContainText('No such branch');
+    await expect(page.getByRole('list', { name: 'Required checks' }).getByRole('listitem').filter({ hasText: 'lint/team' })).not.toContainText('No such branch');
+
+    await grant.getByRole('button', { name: 'Remove' }).click();
+    const revoke = page.getByRole('form', { name: 'Remove Demo Designer’s role: Owner of unit-2' });
+    await revoke.getByLabel('Reason').fill('unit-2 is gone');
+    await revoke.getByRole('button', { name: 'Remove' }).click();
+    await expect(page.getByRole('status')).toHaveText('Demo Designer no longer holds Owner of unit-2.');
+
+    await page.getByRole('tab', { name: 'Health' }).click();
+    await expect(page.getByRole('heading', { name: '6 to put right on main' })).toBeVisible();
+    await expect(found(page).filter({ hasText: 'grant_without_branch' })).toHaveCount(0);
+  });
+
+  test('leads to the section of the Access tab a finding names', async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 500 });
+    await openHealth(page);
+    await finding(page, 'branch_without_owner').getByRole('link', { name: 'Go to Access' }).click();
+    await expect(page.getByRole('tab', { name: 'Access' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('heading', { name: 'Branches with no owner' })).toBeInViewport();
+    // The control: the tab's first section is scrolled past.
+    await expect(page.getByRole('button', { name: 'Give a role' })).not.toBeInViewport();
+
+    // Once there, a change made elsewhere on the tab reads the lists again without pulling the page back to that section.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.getByRole('button', { name: 'Give a role' }).click();
+    const grant = page.getByRole('form', { name: 'Give a role' });
+    await grant.getByLabel('Person').selectOption({ label: 'Demo Reviewer (sub-reviewer)' });
+    await grant.getByLabel('Branch').selectOption('main');
+    await grant.getByLabel('Reason').fill('Reviews the spring round');
+    await grant.getByRole('button', { name: 'Give', exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText('Demo Reviewer holds Maintainer of main.');
+    // The lists read again, which is when the page was pulled back.
+    await expect(page.getByRole('list', { name: 'Roles by person' }).getByRole('listitem').filter({ hasText: 'Demo Reviewer' }).first()).toContainText('Maintainer of main');
+    await expect(page.getByRole('status')).toBeInViewport();
+    await expect(page.getByRole('heading', { name: 'Branches with no owner' })).not.toBeInViewport();
+    await expect(page.getByRole('tab', { name: 'Access' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('checks another branch, which has none of the rules about the whole instance', async ({ page }) => {
+    await openHealth(page);
+    await expect(page.getByRole('heading', { name: '7 to put right on main' })).toBeVisible();
+    await page.getByRole('combobox', { name: 'Branch' }).selectOption('unit-3');
+    await expect(page.getByRole('heading', { name: '1 to put right on unit-3' })).toBeVisible();
+    await expect(page.getByText('The rules about the whole instance are judged on main alone.')).toBeVisible();
+    await expect(finding(page, 'rationale_required')).toContainText('PrerequisiteRecord/p1 carries no rationale');
+    await expect(page.getByLabel('The command for PrerequisiteRecord/p1')).toContainText('--branch unit-3');
+
+    await page.getByRole('combobox', { name: 'Branch' }).selectOption('unit-4');
+    await expect(page.getByRole('heading', { name: 'Nothing is wrong on unit-4' })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Findings' })).toHaveCount(0);
+  });
+
+  test('keeps the branch chosen when its reading times out, and goes back to main only when it is gone', async ({ page, request }) => {
+    await openHealth(page);
+    await expect(page.getByRole('heading', { name: '7 to put right on main' })).toBeVisible();
+    const choice = page.getByRole('combobox', { name: 'Branch' });
+    const alert = page.getByRole('tabpanel').getByRole('alert');
+
+    // A timeout: the branch stays chosen, and Read again reads it.
+    await request.post(`${PROVIDER}/test/refuse?reading=1`, { data: { status: 503, error: 'store_timeout', message: 'The store took too long' } });
+    await choice.selectOption('unit-3');
+    await expect(alert).toHaveText('The instance took too long to read the branch. Try again in a moment.');
+    await expect(choice).toHaveValue('unit-3');
+    await page.getByRole('button', { name: 'Read again' }).click();
+    await expect(page.getByRole('heading', { name: '1 to put right on unit-3' })).toBeVisible();
+    await expect(alert).toHaveCount(0);
+
+    // Gone since it was listed: the choice goes back to main, which is read, the refusal kept above it.
+    await request.post(`${PROVIDER}/test/refuse?reading=1`, { data: { status: 404, error: 'unknown_ref', message: 'No branch unit-4' } });
+    await choice.selectOption('unit-4');
+    await expect(page.getByRole('heading', { name: '7 to put right on main' })).toBeVisible();
+    await expect(choice).toHaveValue('main');
+    await expect(alert).toHaveText('That branch is gone, so main is read in its place.');
   });
 });

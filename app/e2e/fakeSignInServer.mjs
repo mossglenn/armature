@@ -12,7 +12,8 @@
  * People tab's tests, `GET /test/writes` (what the page sent the hub's
  * registry), `POST /test/reset` (the registry as it started),
  * `POST /test/change` (another administrator's change to a user) and
- * `POST /test/refuse` (the next write refused with the body sent).
+ * `POST /test/refuse` (the next write refused with the body sent;
+ * `?reading=1`, the Health tab's next reading of a branch instead).
  *
  *   SIGN_IN_PROVIDER_PORT   default 3102
  *   SIGN_IN_HUB_PORT        default 3103
@@ -46,10 +47,12 @@ function serve(origin) {
       fake.change(id, fields);
       response = new Response(null, { status: 204 });
     } else if (origin === providerOrigin && url.pathname === '/test/refuse' && req.method === 'POST') {
-      // The next write to the registry is refused with the body sent here, as the hub would refuse it.
+      // The next write to the registry, or with ?reading=1 the next reading of a branch's violations, is refused with the body sent here, as the hub would refuse it.
       const chunks = [];
       for await (const chunk of req) chunks.push(chunk);
-      fake.refuseNext = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      const refusal = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      if (url.searchParams.get('reading') === '1') fake.refuseNextReading = refusal;
+      else fake.refuseNext = refusal;
       response = new Response(null, { status: 204 });
     } else if (origin === providerOrigin && url.pathname === '/test/next' && req.method === 'POST') {
       const answer = url.searchParams.get('answer');
