@@ -24,7 +24,10 @@
 #             document that argues it agree (check:vocabulary and
 #             @armatureproject/vocabulary's own tests, ADR-0073; they read
 #             docs/naming-vocabulary.md, and need no entry in the `changes` step
-#             because this job always runs), and the standalone hub,
+#             because this job always runs; check:vocabulary also reads the user
+#             guide, docs/guide/), the guide's links and headings resolve on the
+#             Pages site (scripts/check_guide.js; a document check, so it runs here,
+#             where documents alone run too), and the standalone hub,
 #             the operator tools and the desktop program's core bundle
 #             (`build:hub`, `build:operator` and `build:desktop`, esbuild over
 #             app/server.ts, app/operator.ts and app/desktop.ts; ADR-0062,
@@ -225,6 +228,8 @@ jobs:
       - run: npm run check:types
       - run: npm run check:context
       - run: npm run check:vocabulary
+      - run: npm run check:guide
+      - run: node --test scripts/check_guide.test.js
       - run: npm test --workspace packages/vocabulary
       - run: npm run build:hub --workspace app
       - run: npm run build:operator --workspace app
