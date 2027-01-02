@@ -67,6 +67,18 @@ describe('the viewer’s token source', () => {
     expect(stub.calls.filter((c) => c.url.endsWith('openid-configuration'))).toHaveLength(1);
   });
 
+  it('asks for the scope the instance names, for a provider that issues a token for the hub only when asked (GitHub issue #436)', async () => {
+    const stub = issuer();
+    const source = tokenSource({ hubUrl: HUB, env: { ...CREDENTIALS, ARMATURE_OIDC_SCOPE: 'api://hub/.default' }, fetch: stub.fetch })!;
+    expect(await source()).toBe('token-1');
+    expect(Object.fromEntries(new URLSearchParams(String(stub.calls[2].init!.body)))).toEqual({ grant_type: 'client_credentials', scope: 'api://hub/.default' });
+    // A value that is not a scope is named, and nothing is sent to the token endpoint.
+    const typo = issuer();
+    const refused = tokenSource({ hubUrl: HUB, env: { ...CREDENTIALS, ARMATURE_OIDC_SCOPE: 'api://hub/"x"' }, fetch: typo.fetch })!;
+    await expect(refused()).rejects.toThrow(/ARMATURE_OIDC_SCOPE/);
+    expect(typo.calls.map((c) => c.url)).not.toContain(`${ISSUER}/token`);
+  });
+
   it('takes the token endpoint as given and reads nothing else first', async () => {
     const stub = issuer();
     const source = tokenSource({

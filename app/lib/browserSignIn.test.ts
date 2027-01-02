@@ -51,6 +51,12 @@ describe('the browser sign-in', () => {
     expect(kept.size).toBe(0);
   });
 
+  it('asks for the scope the instance names after OpenID Connect’s own, so the provider issues a token for the hub (GitHub issue #436)', async () => {
+    const { settings, options } = setup();
+    const address = await beginSignIn({ ...settings, scope: 'api://hub/.default' }, REDIRECT, options);
+    expect(address.searchParams.get('scope')).toBe('openid profile email api://hub/.default');
+  });
+
   it('uses an answer once', async () => {
     const { settings, options, authorize } = setup();
     const answer = await authorize(await beginSignIn(settings, REDIRECT, options));
