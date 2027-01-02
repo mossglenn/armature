@@ -30,8 +30,8 @@
 // itself or the document's standing example of it (main); see EXAMPLES.
 //
 // Then it reads Armature's own person-facing strings (the desktop app's pages and
-// components, the desktop core's messages, the viewer's pages, and for the report
-// only the hub's workspace routes) with the package's
+// components, the desktop core's messages, the viewer's pages, the user guide in
+// docs/guide/, and for the report only the hub's workspace routes) with the package's
 // findAvoided and prints what it finds. A finding fails the check in a file listed
 // in BROUGHT, or under a folder listed there: the files brought to the vocabulary.
 // The first three surfaces are, since 2026-11-19; a surface that is not listed
@@ -97,8 +97,9 @@ const QUALIFIERS = [
 // What has been brought to the vocabulary, as paths from the repository's root: a
 // file, or a folder with everything under it. A finding there fails the check
 // (ADR-0073 decision 6); the list is Armature's, not the package's. The three
-// surfaces were reworded together on 2026-11-19.
-export const BROUGHT = ['desktop/src', 'app/lib/desktop', 'app/app'];
+// surfaces were reworded together on 2026-11-19; the user guide was written to
+// the vocabulary, and held to it, from 2027-01-01.
+export const BROUGHT = ['desktop/src', 'app/lib/desktop', 'app/app', 'docs/guide'];
 
 // Whether a file is held to the vocabulary: listed itself, or under a folder that is.
 export function isBrought(file, brought = BROUGHT) {
@@ -110,6 +111,9 @@ export const SURFACES = [
   { name: "The desktop app's pages and components", dir: 'desktop/src', include: /\.tsx$/ },
   { name: "The desktop core's messages", dir: 'app/lib/desktop', include: /\.ts$/, exclude: /\.test\.ts$/ },
   { name: "The viewer's pages", dir: 'app/app', include: /\.tsx$/ },
+  // The guide quotes the app's names, so it is held to them too. Its page of older versions is left
+  // out: it quotes the labels those versions showed, the avoided words among them, on purpose.
+  { name: 'The user guide', dir: 'docs/guide', include: /\.md$/, exclude: /^docs\/guide\/older-versions\.md$/ },
   // Not in BROUGHT: the API's messages are read by tool authors too, for whom "remote" and "ETag" are
   // the right words. The refusals a person meets on a page were reworded on 2026-11-19; what this
   // reports is the rest, a hub's messages about itself and about a proxy in front of an instance.
@@ -474,12 +478,55 @@ export function surfaceStrings(ts, file, source) {
   return found;
 }
 
+// The prose of one Markdown page, each line with its number. Fenced code, inline
+// code, HTML comments, link targets and tags are left out: they hold names of code,
+// refusal codes and addresses, which keep their own words. What a link says stays.
+export function markdownStrings(source) {
+  const found = [];
+  let fence = null;
+  let inComment = false;
+  source.split('\n').forEach((raw, index) => {
+    const opening = raw.match(/^\s*(`{3,}|~{3,})/);
+    if (fence) {
+      if (opening && opening[1][0] === fence[0] && opening[1].length >= fence.length) fence = null;
+      return;
+    }
+    if (opening && !inComment) {
+      fence = opening[1];
+      return;
+    }
+    let text = raw;
+    if (inComment) {
+      const end = text.indexOf('-->');
+      if (end === -1) return;
+      text = text.slice(end + 3);
+      inComment = false;
+    }
+    text = text.replace(/<!--.*?-->/g, ' ');
+    const open = text.indexOf('<!--');
+    if (open !== -1) {
+      text = text.slice(0, open);
+      inComment = true;
+    }
+    text = text
+      .replace(/(`+)[^`]*?\1/g, ' ')
+      .replace(/\]\([^)]*\)/g, ']')
+      .replace(/<https?:[^>]*>/g, ' ')
+      .replace(/<\/?[A-Za-z][^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (/[A-Za-z]{2}/.test(text)) found.push({ line: index + 1, text });
+  });
+  return found;
+}
+
 // The avoided words in one file's strings, for people. A marker on a string's line
 // or the line above it exempts the words it names.
 export function surfaceFindings(ts, findAvoided, file, source) {
   const lines = source.split('\n');
   const findings = [];
-  for (const { line, text } of surfaceStrings(ts, file, source)) {
+  const strings = file.endsWith('.md') ? markdownStrings(source) : surfaceStrings(ts, file, source);
+  for (const { line, text } of strings) {
     const markers = [lines[line - 2] ?? '', lines[line - 1] ?? '']
       .flatMap((nearby) => nearby.match(/vocabulary-allow:[^\n\r*}]*/gi) ?? []);
     for (const finding of findAvoided([text, ...markers].join('\n'), 'people')) {

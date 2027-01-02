@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import ts from 'typescript';
 import { findAvoided } from '../src/index.ts';
 import {
-  BROUGHT, PATHS, SURFACES, checkVocabulary, isBrought, parseDocument, surfaceFindings, surfaceStrings, validate,
+  BROUGHT, PATHS, SURFACES, checkVocabulary, isBrought, markdownStrings, parseDocument, surfaceFindings, surfaceStrings, validate,
 } from '../../../scripts/check_vocabulary.js';
 
 const root = new URL('../../../', import.meta.url);
@@ -241,14 +241,53 @@ test('avoided words on a page are found with their lines, and a marked string is
   );
 });
 
+const guidePage = `# Your workspaces
+
+Choose **Push** to send your commits. The remote keeps them.
+Run \`remote_unreachable\` checks or read [the remote page](remote.md).
+
+\`\`\`
+Saved on this machine
+\`\`\`
+
+<!-- For maintainers: the remote's address. -->
+<!--
+Deliver into main
+-->
+<!-- vocabulary-allow: machine -->
+A workspace is kept on this machine.
+`;
+
+test('the prose a person reads is taken from a guide page, and its code, comments and addresses are left', () => {
+  assert.deepEqual(markdownStrings(guidePage), [
+    { line: 1, text: '# Your workspaces' },
+    { line: 3, text: 'Choose **Push** to send your commits. The remote keeps them.' },
+    { line: 4, text: 'Run checks or read [the remote page].' },
+    { line: 15, text: 'A workspace is kept on this machine.' },
+  ]);
+});
+
+test('avoided words on a guide page are found with their lines, and a marked line is skipped', () => {
+  const findings = surfaceFindings(ts, findAvoided, 'docs/guide/workspaces.md', guidePage);
+  assert.deepEqual(
+    findings.map((finding) => [finding.line, finding.match, finding.instead]),
+    [
+      [3, 'remote', 'instance'],
+      [4, 'remote', 'instance'],
+    ],
+  );
+});
+
 test('a file is held to the vocabulary when it, or a folder above it, is listed', () => {
   const brought = ['desktop/src', 'app/app/page.tsx'];
   assert.equal(isBrought('desktop/src/pages/Workspace.tsx', brought), true);
   assert.equal(isBrought('app/app/page.tsx', brought), true);
   assert.equal(isBrought('app/app/layout.tsx', brought), false);
   assert.equal(isBrought('desktop/src-tauri/src/tray.rs', brought), false, 'a folder is matched whole, not as a prefix of a name');
-  // Armature's own three surfaces are held since 2026-11-19.
+  // Armature's own three surfaces are held since 2026-11-19, the user guide since 2027-01-01.
   for (const dir of ['desktop/src', 'app/lib/desktop', 'app/app']) assert.equal(isBrought(`${dir}/x.tsx`), true, dir);
+  assert.equal(isBrought('docs/guide/workspaces.md'), true);
+  assert.equal(isBrought('docs/how-armature-works.md'), false, 'the other documents are read by developers too');
   // The hub's workspace routes are read for the report and fail nothing.
   assert.equal(isBrought('app/lib/api/workspace/push.ts'), false);
 });
