@@ -11,7 +11,8 @@
 //     Markdown parser gives it (kramdown's GFM ids, below);
 //   - links outside docs/ by a relative path, which the Pages site does not serve (link to
 //     the file on GitHub instead);
-//   - holds `{{` or `{%`, which Jekyll reads as Liquid and which would break or vanish.
+//   - holds `{{` or `{%` anywhere, code spans and fences included: Jekyll runs Liquid over the whole page
+//     before the Markdown is converted, so code protects nothing, and the text would break or vanish.
 // Addresses on the web are not fetched: the check runs offline, on every push.
 //
 //   node scripts/check_guide.js           the check
@@ -92,8 +93,7 @@ export function checkGuide(files, read) {
   for (const file of files) {
     const source = read(file);
     source.split('\n').forEach((line, index) => {
-      const code = line.replace(/(`+)[^`]*?\1/g, '');
-      if (/\{\{|\{%/.test(code)) problems.push(`${file}:${index + 1}  holds "{{" or "{%", which Jekyll reads as Liquid; put it in code`);
+      if (/\{\{|\{%/.test(line)) problems.push(`${file}:${index + 1}  holds "{{" or "{%", which Jekyll reads as Liquid even in code; reword it`);
     });
     for (const { line, target } of links(source)) {
       if (/^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
