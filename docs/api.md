@@ -273,6 +273,8 @@ On `main` the answer also has the rules about the whole store, which no write is
 | `workspace_without_branch` | An active workspace record names a branch that is gone | The operator's `put` ([deployment guide](deployment.md), Repair) |
 | `duplicate_user` | Two users have one identity | The operator's `delete` or `put` |
 
+Under `oidc` the Health tab of `/me` shows this read to an administrator, each finding with its repair: the first three on its Access tab, a merge request closed in place, and the operator's command for the last two and for any other rule ([deployment guide](deployment.md), "Signing in on the web"; since 2027-01-01).
+
 These are judged on the branches there are at the moment of asking, so two answers at one `commit` may differ in them, and a branch being made or deleted just then may appear for one read. A merge being checked is such a branch for a few seconds, named `operator-merge-…`; one that stays was left by a crash. The rest is kept by commit: the first answer at a commit reads the whole branch and can take seconds, and later ones are quick.
 
 ### `DELETE /branches/:name`
