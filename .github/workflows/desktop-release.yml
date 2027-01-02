@@ -51,7 +51,7 @@
 # private half of ~/.tauri/armature.key, whose public half is in tauri.conf.json) and
 # TAURI_SIGNING_PRIVATE_KEY_PASSWORD. An update whose signature does not verify is never installed.
 # macOS builds are signed ad hoc (signingIdentity "-"), which Apple silicon requires to open at all;
-# Gatekeeper and SmartScreen warn on first install, and docs/desktop-program.md says how to proceed.
+# Gatekeeper and SmartScreen warn on first install, and docs/install-desktop.md says how to proceed.
 # An Apple Developer ID or a Windows certificate is a configuration change when it comes (the spike).
 #
 # The third-party actions are pinned to commits (the version beside each, the pins Quiver's release
@@ -273,7 +273,7 @@ jobs:
         run: |
           set -euo pipefail
           cat > notes.md <<'EOF'
-          Armature Desktop: a hub on your computer for your tools, connected to your instance. What it does, how to install it and what each message means: https://github.com/mossglenn/armature/blob/main/docs/desktop-program.md
+          Armature Desktop: a hub on your computer for your tools, connected to your instance. What it does, how to install it and what each message means: https://mossglenn.github.io/armature/guide/
 
           These builds are not signed by Apple or Microsoft yet. On macOS, the first time, open it, then choose Open Anyway in System Settings, Privacy & Security; on Windows, choose More info, then Run anyway. The guide has the details. New versions are signed and verified before they install.
           EOF
