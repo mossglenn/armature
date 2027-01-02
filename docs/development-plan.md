@@ -1565,7 +1565,8 @@ pinned docs commit and release), so future checks can diff rather than re-read.
   connection after its answer (BH4). Seen inside the compose network and from the Mac alike. Since
   then the adapter sends every call on a fresh connection (`app/lib/api/store.ts`): the seed's trace
   read through a hub on the Mac went from 495 to 242 ms, medians of 15 one at a time. A store that
-  wrote its last chunk with the body, or set `TCP_NODELAY`, would let the hub keep connections again.
+  wrote its last chunk with the body, or set `TCP_NODELAY`, would let the hub keep connections again;
+  reported as terminusdb/terminusdb#2773, with the same stall on v12.1.0-rc9.
 
 **Commit messages** (2026-10-30)
 - *Verified (2026-10-30, check AJ):* a message ending in git-style trailers, sent as the write's
