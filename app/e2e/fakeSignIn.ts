@@ -24,13 +24,23 @@
  * POST /documents for those three, finding a record by its key as the hub
  * does, with the refusals of docs/api.md's "Grants" and "Check requirements"
  * that the page words (a role an agent cannot hold, an unlocked requirement
- * on a branch the administrator does not maintain, a stale If-Match). The
+ * on a branch the administrator does not maintain, a stale If-Match). For the
+ * Health tab (GitHub issue #444) it answers GET /branches/:name/violations,
+ * judging the rules about the whole store on its own records as
+ * lib/api/violations.ts does (a grant, a requirement, an open merge request
+ * or an active workspace naming a branch it lacks, a branch with no owner),
+ * beside findings it keeps as they are (two users under one identity, and a
+ * rule a record breaks, on main and on unit-3); GET /documents/Workspace/:id;
+ * and POST /merge-requests/:id/close, refused as docs/api.md says when the
+ * request is decided. The
  * routes themselves are the contract suite's (lib/api/userCorrect.test.ts,
  * registrations.test.ts, authorization.test.ts); what this stand-in adds is
  * the page against their answers. Its person is the one administrator,
  * unless signed in as `reader` (the same person with no role, refused 403). `refuseNext` makes the next write refused
  * as the hub would refuse it, for what only the store's state could cause (a
- * branch holding a carried copy), `change` is another administrator's commit,
+ * branch holding a carried copy), `refuseNextReading` the next reading of a
+ * branch's violations (a branch deleted since, a store that timed out),
+ * `change` is another administrator's commit,
  * and `writes` records what the page sent.
  */
 import { createHash, randomBytes } from 'node:crypto';
@@ -50,8 +60,24 @@ export const GRANTS = [
   { '@id': 'Grant/main', '@type': 'Grant', user: PERSON['@id'], role: 'Maintainer', branch: 'main', status: 'Active', relayedUsers: [] },
 ];
 
-/** The branches the hub has: unit-3 owned by the administrator, unit-4 by no one. */
+/** The branches the hub has: unit-3 owned by the administrator, unit-4 by no one. unit-2, which records name, is gone. */
 const BRANCHES = ['main', 'unit-3', 'unit-4'];
+
+/** What the check finds that the stand-in keeps as it is, by branch: what no page repairs. */
+const KEPT_FINDINGS: Record<string, { code: string; id?: string; index: number; field?: string; message: string }[]> = {
+  main: [
+    {
+      code: 'duplicate_user',
+      id: 'User/former-again',
+      index: 7,
+      field: 'externalId',
+      message: 'User/former-again and User/former are both registered as sub-former; one person is one User (ADR-0032 decision 2), and resolution finds only one of them',
+    },
+    { code: 'duplicate_sequence', id: 'ModuleObjective/m1-o3', index: 12, field: 'sequence', message: 'ModuleObjective/m1-o3 takes sequence 2 in Module/m1, which ModuleObjective/m1-o2 holds' },
+  ],
+  'unit-3': [{ code: 'rationale_required', id: 'PrerequisiteRecord/p1', index: 4, field: 'rationale', message: 'PrerequisiteRecord/p1 carries no rationale' }],
+  'unit-4': [],
+};
 
 interface Code {
   clientId: string;
@@ -75,13 +101,22 @@ function startingRegistry() {
     { '@id': 'Grant/former-unit-3', '@type': 'Grant', user: 'User/former', role: 'Maintainer', branch: 'unit-3', status: 'Active', relayedUsers: [] },
     { '@id': 'Grant/reviewer-main', '@type': 'Grant', user: 'User/reviewer', role: 'Maintainer', branch: 'main', status: 'Revoked', relayedUsers: [], rationale: 'The review is over' },
     { '@id': 'Grant/drafter-relay', '@type': 'Grant', user: 'User/drafter', role: 'Relay', status: 'Active', relayedUsers: ['User/reviewer'], expires: '2099-01-01T00:00:00Z', rationale: 'Delivers the drafts' },
+    // unit-2 is gone, and the grant was left in force: the Health tab's finding.
+    { '@id': 'Grant/designer-unit-2', '@type': 'Grant', user: PERSON['@id'], role: 'Owner', branch: 'unit-2', status: 'Active', relayedUsers: [] },
   ];
   const requirements: Record<string, unknown>[] = [
     { '@id': 'CheckRequirement/lint-main', '@type': 'CheckRequirement', check: 'lint/team', reporter: 'User/drafter', level: 'Required', locked: false, params: { rules: ['objective-assessed'] }, status: 'Active', rationale: 'Lint before main' },
     { '@id': 'CheckRequirement/old', '@type': 'CheckRequirement', check: 'lint/old', reporter: 'User/drafter', level: 'Advisory', locked: false, params: {}, status: 'Revoked' },
+    { '@id': 'CheckRequirement/lint-unit-2', '@type': 'CheckRequirement', check: 'lint/unit', branch: 'unit-2', reporter: 'User/drafter', level: 'Required', locked: false, params: {}, status: 'Active' },
   ];
   const rules: Record<string, unknown>[] = [];
-  return { users, ended, grants, requirements, rules, commits: 0 };
+  const requests: Record<string, unknown>[] = [
+    { '@id': 'MergeRequest/stale', '@type': 'MergeRequest', source: 'unit-2', target: 'main', status: 'Open', openedBy: PERSON['@id'], openedAt: '2026-12-20T00:00:00Z' },
+  ];
+  const workspaces: Record<string, unknown>[] = [
+    { '@id': 'Workspace/w1', '@type': 'Workspace', branch: 'sub-former_draft', owner: 'User/former', parent: 'main', link: 'installation-1', linkedAt: '2026-12-01T00:00:00Z', linkLabel: "Former's laptop", status: 'Active' },
+  ];
+  return { users, ended, grants, requirements, rules, requests, workspaces, commits: 0 };
 }
 
 /** A refusal the hub would give, as its body and status. */
@@ -99,6 +134,8 @@ export interface FakeSignIn {
   writes: { method: string; path: string; body: unknown; headers?: Record<string, string> }[];
   /** The refusal the next write to the registry meets, once. */
   refuseNext?: Refusal;
+  /** The refusal the next `GET /branches/:name/violations` meets, once: apart from `refuseNext`, so a reading never takes a write's. */
+  refuseNextReading?: Refusal;
   /** Puts the registry back as it started, and forgets the writes. */
   reset(): void;
   /** Another administrator's change to a user, a commit on `main` the page did not make. */
@@ -138,6 +175,7 @@ export function fakeSignIn({ providerOrigin, hubOrigin, pageOrigin }: { provider
       registry = startingRegistry();
       fake.writes = [];
       fake.refuseNext = undefined;
+      fake.refuseNextReading = undefined;
     },
     change: (id, fields) => {
       registry.users.set(id, { ...registry.users.get(id), ...fields });
@@ -239,7 +277,14 @@ export function fakeSignIn({ providerOrigin, hubOrigin, pageOrigin }: { provider
       const held = registry.grants.filter((grant) => grant.user === PERSON['@id'] && grant.status === 'Active');
       return json({ ...registry.users.get(PERSON['@id']), issuer, grants: readers.has(token) ? [] : held }, { headers: { ...hubCors, ETag: '"c1"', 'Armature-Version': '2026-12-23' } });
     }
-    if (url.pathname === '/api/v1/users' || url.pathname.startsWith('/api/v1/users/') || url.pathname.startsWith('/api/v1/documents') || url.pathname === '/api/v1/branches') {
+    if (
+      url.pathname === '/api/v1/users' ||
+      url.pathname.startsWith('/api/v1/users/') ||
+      url.pathname.startsWith('/api/v1/documents') ||
+      url.pathname === '/api/v1/branches' ||
+      url.pathname.startsWith('/api/v1/branches/') ||
+      url.pathname.startsWith('/api/v1/merge-requests/')
+    ) {
       const token = request.headers.get('Authorization')?.replace(/^Bearer /, '');
       if (!token || !tokens.has(token)) return json({ error: 'invalid_token', message: 'The token is not valid' }, { status: 401, headers: hubCors });
       if (readers.has(token)) return json({ error: 'forbidden', message: 'Only an administrator may', permission: 'register' }, { status: 403, headers: hubCors });
@@ -265,6 +310,43 @@ export function fakeSignIn({ providerOrigin, hubOrigin, pageOrigin }: { provider
     if (request.method === 'GET' && url.pathname === '/api/v1/documents/Grant') return answer(grants);
     if (request.method === 'GET' && url.pathname === '/api/v1/documents/CheckRequirement') return answer(registry.requirements);
     if (request.method === 'GET' && url.pathname === '/api/v1/documents/InstanceRule') return answer(registry.rules);
+    const violations = /^\/api\/v1\/branches\/([^/]+)\/violations$/.exec(url.pathname);
+    if (request.method === 'GET' && violations) {
+      const branch = decodeURIComponent(violations[1]);
+      const refusal = fake.refuseNextReading;
+      fake.refuseNextReading = undefined;
+      if (refusal) return refuse(refusal);
+      if (!BRANCHES.includes(branch)) return refuse({ status: 404, error: 'unknown_ref', message: `No branch ${branch}` });
+      const found = [...(branch === 'main' ? storeFindings() : []), ...KEPT_FINDINGS[branch]];
+      return answer({
+        branch,
+        commit: head(),
+        documents: 72,
+        violations: found,
+        skipped: [
+          { code: 'attester_not_caller', reason: 'constraint 15, the attester is the caller: a check has no caller' },
+          { code: 'subject_in_same_write', reason: "constraint 13's same-request clause: a check's batch is the whole branch" },
+        ],
+      });
+    }
+    const workspace = /^\/api\/v1\/documents\/Workspace\/([^/]+)$/.exec(url.pathname);
+    if (request.method === 'GET' && workspace) {
+      const record = registry.workspaces.find((held) => held['@id'] === `Workspace/${decodeURIComponent(workspace[1])}`);
+      return record ? answer(record) : refuse({ status: 404, error: 'not_found', message: 'No such Workspace' });
+    }
+    const close = /^\/api\/v1\/merge-requests\/([^/]+)\/close$/.exec(url.pathname);
+    if (request.method === 'POST' && close) {
+      fake.writes.push({ method: 'POST', path: url.pathname, body: null });
+      const refusal = fake.refuseNext;
+      fake.refuseNext = undefined;
+      if (refusal) return refuse(refusal);
+      const held = registry.requests.find((r) => r['@id'] === `MergeRequest/${decodeURIComponent(close[1])}`);
+      if (!held) return refuse({ status: 404, error: 'not_found', message: 'No such merge request' });
+      if (held.status !== 'Open') return refuse({ status: 409, error: 'request_decided', message: `${String(held['@id'])} is ${String(held.status)}` });
+      Object.assign(held, { status: 'Closed', decidedBy: PERSON['@id'], decidedAt: new Date().toISOString() });
+      commit();
+      return answer({ request: held });
+    }
     if (request.method === 'GET' && url.pathname === '/api/v1/documents/RegistrationEnd') {
       return answer([...users.keys()].filter((id) => ended.has(id)).map((id) => ({ '@id': `RegistrationEnd/${id.slice(5)}`, '@type': 'RegistrationEnd', user: id, status: 'Active' })));
     }
@@ -333,6 +415,42 @@ export function fakeSignIn({ providerOrigin, hubOrigin, pageOrigin }: { provider
       return answer({ user: id, externalId: before.externalId, ended: false, grants: heldBy(id), removed, commit: commit() });
     }
     return refuse({ status: 404, error: 'not_found', message: 'not found' });
+  }
+
+  /** The rules about the whole store on main's records and the branches there are, as lib/api/violations.ts judges them. */
+  function storeFindings() {
+    const out: { code: string; id?: string; index: number; field: string; message: string }[] = [];
+    const active = registry.grants.filter((grant) => grant.status === 'Active');
+    for (const grant of active) {
+      if (typeof grant.branch === 'string' && !BRANCHES.includes(grant.branch)) {
+        out.push({ code: 'grant_without_branch', id: String(grant['@id']), index: 1, field: 'branch', message: `${String(grant['@id'])} grants ${String(grant.role)} on branch ${grant.branch}, which the store does not have; revoke it (ADR-0068 decision 3)` });
+      }
+    }
+    for (const requirement of registry.requirements) {
+      if (requirement.status === 'Active' && typeof requirement.branch === 'string' && !BRANCHES.includes(requirement.branch)) {
+        out.push({ code: 'requirement_without_branch', id: String(requirement['@id']), index: 2, field: 'branch', message: `${String(requirement['@id'])} requires ${String(requirement.check)} of merges into branch ${requirement.branch}, which the store does not have; revoke it (ADR-0070 decision 5)` });
+      }
+    }
+    for (const record of registry.workspaces) {
+      if (record.status === 'Active' && !BRANCHES.includes(String(record.branch))) {
+        out.push({ code: 'workspace_without_branch', id: String(record['@id']), index: 3, field: 'branch', message: `${String(record['@id'])} makes ${String(record.branch)} a workspace, and the store has no such branch; close the record (ADR-0072 decision 2)` });
+      }
+    }
+    for (const record of registry.requests) {
+      if (record.status !== 'Open') continue;
+      for (const field of ['source', 'target']) {
+        if (!BRANCHES.includes(String(record[field]))) {
+          out.push({ code: 'request_without_branch', id: String(record['@id']), index: 4, field, message: `${String(record['@id'])} is Open and names ${String(record[field])} as its ${field}, which the store does not have; close the request (ADR-0072 decision 5)` });
+        }
+      }
+    }
+    const open = !registry.rules.some((rule) => rule.rule === 'BranchesNeedOwners');
+    for (const name of BRANCHES) {
+      if (name !== 'main' && !active.some((grant) => grant.role === 'Owner' && grant.branch === name)) {
+        out.push({ code: 'branch_without_owner', index: -1, field: 'branch', message: `Branch ${name} has no Owner grant in force; an administrator assigns one, and ${open ? 'until then any registered person may change it' : 'until then only a maintainer of every branch may change it'} (ADR-0068 decision 3, ADR-0090)` });
+      }
+    }
+    return out;
   }
 
   /**
