@@ -13,8 +13,8 @@ Every thing, state or action that a person meets by name in at least one of thes
 - the desktop program's pages (`desktop/src/pages/`, `desktop/src/components/`);
 - the viewer's pages (`app/app/`);
 - a tool beside the program (Quiver, CoQui, the Model Context Protocol (MCP) server);
-- the person-facing guides (`docs/desktop-program.md`, `docs/how-armature-works.md`, `docs/deployment.md` for administrators);
-- refusal codes, which the program shows beside every refusal (`docs/desktop-program.md` § "When something is refused").
+- the person-facing guides (the user guide in `docs/guide/`, held to the vocabulary since 2027-01-01; `docs/how-armature-works.md`; `docs/deployment.md` for administrators);
+- refusal codes, which the program shows beside every refusal (`docs/guide/refusals.md`).
 
 The list was built from `docs/deployment.md` § "The terms", `docs/workspace-hub-plan.md` §§2 to 9, `docs/desktop-program.md`, the strings on the shell's pages, the viewer's headings and titles, the schema's classes and enumerations, ADR-0068 (authorization) and ADR-0070 (checks), and Quiver's `docs/plan.md` §3 and `docs/program-notes.md`. Terms that never reach a person are listed last (§17), so nobody names them by accident.
 

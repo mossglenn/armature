@@ -17,7 +17,7 @@ This repository makes two products, named in [ADR-0094](schema/docs/adr/0094-pro
 | What it holds | The hub in its remote role over TerminusDB, the viewer's pages, and the operator tools | The hub in its workspace role over a folder of files, in a window that stays in the tray |
 | Administration | All of it: registering people, granting roles, merging into `main` | None: it keeps each workspace to its owner and leaves the rest to the instance |
 | Releases | On `v*` tags, as two images, `armature-hub` and `armature-viewer`, and an archive of the compose file that names them and the files beside it, so an instance needs no checkout. The first, [0.3.0](https://github.com/mossglenn/armature/releases/tag/v0.3.0), was released on 2026-12-25; the latest is [0.3.1](https://github.com/mossglenn/armature/releases/tag/v0.3.1), of 2026-12-30. A checkout still builds them, for development | On `desktop-v*` tags, as installers with automatic updates: [Installing Armature Desktop](docs/install-desktop.md) says which file to download, and an instance's start page links there with **Get the app**. The latest is 0.3.0 |
-| Its guide | [Running an instance](docs/deployment.md) | [Armature Desktop](docs/desktop-program.md) |
+| Its guide | [Running an instance](docs/deployment.md) | [The user guide](docs/guide/index.md), which also covers the viewer |
 
 **Which to install.** If your institution or project already runs an instance, install Armature Desktop and connect to it. To keep a shared record of your own, an operator installs Armature on a server. A tool such as CoQui or Quiver talks to the hub in either one through the same API (application programming interface).
 
@@ -221,7 +221,8 @@ docs/
   client-changes.md           What client tools must act on, newest first: each change to /api/v1 or the schema, and what a client does about it
   demo-coverage.md            Which hub capabilities each client tool exercises, and the gaps no demo shows
   workspace-hub-plan.md       The workspace hub (draft 2026-10-28; ADR-0065, 0067 and 0068 accepted 2026-10-30, ADR-0066 2026-11-02): the hub's own code in a second mode on one person's machine, pushing to a remote through /api/v1
-  desktop-program.md          The desktop app, for the person who installs it: installing, connecting, signing in, the workspaces, pairing, updates, each refusal
+  guide/                      The user guide, for designers and reviewers: the viewer's pages, and Armature Desktop from installing to each refusal; served by the Pages site
+  desktop-program.md          A pointer: the desktop app's guide moved into guide/ on 2027-01-01
   install-desktop.md          Installing Armature Desktop: the file for each system and the first open; where an instance's Get the app link leads
   desktop-program-plan.md     The desktop app (draft 2026-11-05): the host of a workspace hub a designer installs, with its sign-in, its pairing screen and its actions; the workspace hub plan's step 7
   mcp-server-plan.md          A pointer: the MCP server's plan moved to its repository, mossglenn/armature-mcp, on 2026-11-21

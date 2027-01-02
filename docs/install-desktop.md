@@ -1,6 +1,6 @@
 # Installing Armature Desktop
 
-For the person who installs the app on their own computer: which file to download, and what your system asks the first time you open it. An instance's start page sends you here with **Get the app**. Everything after installing (connecting to your instance, signing in, your workspaces, your tools) is in [the app's guide](desktop-program.md).
+For the person who installs the app on their own computer: which file to download, and what your system asks the first time you open it. An instance's start page sends you here with **Get the app**. Everything after installing (connecting to your instance, signing in, your workspaces, your tools) is in [the user guide](guide/index.md).
 
 <!-- For maintainers: this page is where an instance sends a person for the app (PROGRAM_RELEASES in app/lib/api/version.ts, the address GET /discover gives as program.releases), served by the project's Pages site from docs/ on main. It is a page of its own, not a section of desktop-program.md, because every installed app refuses an address with a query or a fragment in it (app/lib/desktop/settings.ts, address). Each Desktop release updates the first sentence below (desktop/README.md, Releasing). -->
 
@@ -19,7 +19,7 @@ Download the app from its newest release, [Armature Desktop 0.3.0](https://githu
 - **Windows:** when SmartScreen says "Windows protected your PC", choose **More info**, then **Run anyway**.
 - **Linux:** make the AppImage executable (`chmod +x Armature-Desktop_*.AppImage`) and run it; or `sudo apt install ./Armature-Desktop_*.deb`, which also removes the package of 0.2.2 and earlier, `armature`.
 
-Then [connect to your instance](desktop-program.md#connecting-to-your-instance).
+Then [connect to your instance](guide/connect.md#connect-to-your-instance).
 
 ## Updating from 0.2.2 or earlier
 

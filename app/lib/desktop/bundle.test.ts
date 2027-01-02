@@ -283,7 +283,7 @@ process.stdin.resume();
       // TerminateProcess on Windows, and libuv starts every child in a job object that kills its processes when the
       // job's last handle closes (`KILL_ON_JOB_CLOSE`), which the core's end closes: the system ends the tool at once,
       // a tool that ignores its input too, and it has no moment to finish what it was doing. Asserted so that a
-      // libuv that changed this would show here and in what docs/desktop-program.md promises.
+      // libuv that changed this would show here and in what docs/guide/tools.md promises.
       expect(record).not.toContain(`"ended":${pid}`);
     } else {
       // SIGKILL: the core runs nothing more, the system closes its end of the tool's pipe, and the tool ends by its own rule.
