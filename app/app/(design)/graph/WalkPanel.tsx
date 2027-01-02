@@ -26,6 +26,10 @@ export function WalkPanel({
   graphThenHref?: string;
 }) {
   const current = steps[step - 1];
+  // "Now" is a branch's head: on a Focus page opened at a commit, branchQuery
+  // is `?ref=`, which the Coverage View reads as that commit, so it is dropped
+  // (the page then reads main, as the Branch menu does when a ref is dropped).
+  const nowQuery = branchQuery.startsWith('?ref=') ? '' : branchQuery;
   const btn = 'rounded border border-zinc-300 px-2.5 py-1 text-[12.5px] hover:bg-zinc-100 disabled:opacity-40 disabled:hover:bg-transparent dark:border-zinc-700 dark:hover:bg-zinc-800';
   return (
     <aside className="text-[13px]" aria-label="Walkthrough">
@@ -75,7 +79,7 @@ export function WalkPanel({
             </Link>
           )}
           {current.kind === 'coverage' && module && (
-            <Link href={`/coverage/${encodeURIComponent(localPart(module))}${branchQuery}`} className={btn}>Coverage View now</Link>
+            <Link href={`/coverage/${encodeURIComponent(localPart(module))}${nowQuery}`} className={btn}>Coverage View now</Link>
           )}
           {current.kind === 'changes' && graphThenHref && (
             <Link href={graphThenHref} className={btn} title="The whole design as it stood at that commit, the module selected">See the design as it was then</Link>

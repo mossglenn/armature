@@ -147,6 +147,41 @@ test('the Walkthrough walks Narrative 1 from the result to the evidence', async 
   expect(errors).toEqual([]);
 });
 
+test('the Walkthrough\'s Coverage View as of the cohort\'s commit shows coverage then, and "now" shows it today', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/graph/LearningMetric/mod3-bias-type-difficulty?walk=7');
+  const walk = page.getByRole('complementary', { name: 'Walkthrough' });
+  await expect(walk).toContainText(/was partially assessed in Risks and Ethical Use/);
+  const then = walk.getByRole('link', { name: /Coverage View as of/ });
+  const asOf = new URL((await then.getAttribute('href'))!, 'http://viewer').searchParams.get('ref')!;
+  expect(asOf).toMatch(/^[a-z0-9]{10,}$/);
+
+  // Then: the seed's pilot met one eligible item for this objective (the walk's step 7).
+  await then.click();
+  const header = page.locator('main header');
+  const objective = () => page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Distinguish Bias Types' }) });
+  await expect(header).toContainText(`at commit ${asOf.slice(0, 12)}`);
+  await expect(header).not.toContainText('on branch');
+  await expect(objective()).toContainText(/coverage\s*Partially assessed/);
+  // The records keep the commit; Modules, which reads no commit, does not.
+  await expect(page.getByRole('link', { name: 'Distinguish Bias Types' })).toHaveAttribute('href', `/graph/LearningObjective/distinguish-bias-types?ref=${asOf}`);
+  await expect(page.locator('main nav').getByRole('link', { name: 'Modules' })).toHaveAttribute('href', '/modules');
+
+  // Now, the control: the same objective is fully assessed today, so the figure above was read at the commit.
+  await page.goBack();
+  await walk.getByRole('link', { name: 'Coverage View now' }).click();
+  await expect(page).toHaveURL(/\/coverage\/risks-and-ethics$/);
+  await expect(header).toContainText('on branch main');
+  await expect(objective()).toContainText(/coverage\s*Fully assessed/);
+
+  // On a Focus page opened at a commit, "now" still means a branch's head, never that commit.
+  await page.goto('/history');
+  const head = new URL((await page.getByRole('link', { name: 'Design Graph at this commit' }).first().getAttribute('href'))!, 'http://viewer').searchParams.get('ref')!;
+  await page.goto(`/graph/LearningMetric/mod3-bias-type-difficulty?ref=${head}&walk=7`);
+  await expect(walk.getByRole('link', { name: 'Coverage View now' })).toHaveAttribute('href', '/coverage/risks-and-ethics');
+  expect(errors).toEqual([]);
+});
+
 test('the coverage lens tints each objective by its verdict and its legend carries the read\'s counts', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/graph?lens=coverage');

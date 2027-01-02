@@ -122,6 +122,8 @@ A record's **Focus page** draws that record and its neighborhood on a page of it
 
 > **Known problem:** in the Walkthrough, **Coverage View as of** a commit opens the Coverage View as it is now, not as it was then. Read the level the Walkthrough itself states for that commit.
 
+<!-- Fixed after Armature 0.3.1 (GitHub issue #454): the Coverage View reads ?ref=. At the release that carries it, replace the note above with: "At the step on how well the objective was assessed, **Coverage View as of** opens the module's Coverage View at the commit the result's learners met, and **Coverage View now** opens it as it is today." Also: under "Choosing a branch or a commit", the Coverage View joins the Design Graph and the Focus page as a page that can show an older commit (a module's Coverage View opened from the Design Graph at a commit shows that commit, and its subline names it), leaving Modules and History; under "What the page lists", levels are worked out "as they are on the branch, or as they stood at the commit the page shows"; under "When a page does not open", a commit that does not exist joins record, module and branch. -->
+
 ## When a page does not open
 
 On the Design Graph, a Focus page or a Coverage View, a record, module or branch that does not exist shows "This page could not be found." On Modules and History, a branch that does not exist shows an error page instead, and so does any page when the instance cannot be reached. The start page then says "This instance cannot be reached right now. Try again in a few minutes."
