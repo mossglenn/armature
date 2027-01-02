@@ -20,7 +20,9 @@ const FOCUS_LINK = 'hover:underline';
  * read-only page over GET /api/v1/intelligence/coverage/:moduleId, read from
  * the hub over HTTP through @armatureproject/client, so the page is a client of the
  * API like any plugin and never reads the store (lib/viewer.ts).
- * `?branch=` reads another branch; `?fullyAssessedAt=&overAssessedAbove=`
+ * `?branch=` reads another branch and `?ref=` one commit, as the Design
+ * Graph's pages do (the Walkthrough's "Coverage View as of" link opens the
+ * page at the commit a cohort met; ADR-0057); `?fullyAssessedAt=&overAssessedAbove=`
  * change the cut (architecture decision record ADR-0029, decision 3); the
  * commit the data came from is shown. Nothing here is stored: coverage is
  * computed at read time (ADR-0056).
@@ -199,29 +201,35 @@ export default async function CoveragePage({
   searchParams,
 }: {
   params: Promise<{ moduleId: string }>;
-  searchParams: Promise<{ branch?: string; fullyAssessedAt?: string; overAssessedAbove?: string }>;
+  searchParams: Promise<{ branch?: string; ref?: string; fullyAssessedAt?: string; overAssessedAbove?: string }>;
 }) {
   const { moduleId } = await params;
-  const { branch, fullyAssessedAt, overAssessedAbove } = await searchParams;
-  const params_ = new URLSearchParams();
-  if (branch) params_.set('branch', branch);
+  const { branch, ref, fullyAssessedAt, overAssessedAbove } = await searchParams;
+  // A commit wins over a branch, as on the Design Graph (graph/page.tsx): the
+  // hub refuses both at once (400 ambiguous_ref), and a link that names a
+  // commit means that state.
+  const at = ref ? { ref } : { branch };
+  // The state this page's links carry: the Focus pages read either.
+  const stateQuery = ref ? `?ref=${encodeURIComponent(ref)}` : branch ? `?branch=${encodeURIComponent(branch)}` : '';
+  // Modules lists a branch's modules and reads no commit, so it gets the branch only.
+  const branchQuery = !ref && branch ? `?branch=${encodeURIComponent(branch)}` : '';
+  const params_ = new URLSearchParams(stateQuery);
   if (fullyAssessedAt) params_.set('fullyAssessedAt', fullyAssessedAt);
   if (overAssessedAbove) params_.set('overAssessedAbove', overAssessedAbove);
   const query = params_.size ? `?${params_.toString()}` : '';
-  const branchQuery = branch ? `?branch=${encodeURIComponent(branch)}` : '';
   // A threshold is passed through as given; the hub answers bad_query for one
   // it cannot read, and that refusal is shown rather than hidden.
   const threshold = (value?: string) => (value === undefined ? undefined : Number(value));
   const hub = viewerHub();
   const result = await hub
-    .intelligence.coverage(moduleId, { branch, fullyAssessedAt: threshold(fullyAssessedAt), overAssessedAbove: threshold(overAssessedAbove) })
+    .intelligence.coverage(moduleId, { ...at, fullyAssessedAt: threshold(fullyAssessedAt), overAssessedAbove: threshold(overAssessedAbove) })
     .catch((err: unknown) => {
       if (err instanceof HubError && err.status === 404) notFound();
       throw err;
     });
   const { data, commit } = result;
   // At the commit the coverage was read at, so both describe one state.
-  const sameState = commit ? { ref: commit } : { branch };
+  const sameState = commit ? { ref: commit } : at;
   const [stats, content] = await Promise.all([
     hub.intelligence.itemStatistics({ module: moduleId, ...sameState }),
     hub.intelligence.moduleContent(moduleId, sameState),
@@ -243,12 +251,19 @@ export default async function CoveragePage({
       <header className="mb-8">
         <p className="text-sm text-zinc-500 dark:text-zinc-400">Coverage View</p>
         <h1 className="text-2xl font-semibold tracking-tight">
-          <Link href={focusHref(data.module.id, branchQuery)} className={FOCUS_LINK} title="This module on the Design Graph">{data.module.label ?? data.module.id}</Link>
+          <Link href={focusHref(data.module.id, stateQuery)} className={FOCUS_LINK} title="This module on the Design Graph">{data.module.label ?? data.module.id}</Link>
         </h1>
         <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-          {data.summary.declared} declared objective{data.summary.declared === 1 ? '' : 's'} on branch{' '}
-          <span className="font-mono">{branch ?? 'main'}</span>
-          {commit && <> at commit <span className="font-mono">{commit.slice(0, 12)}</span></>}.
+          {data.summary.declared} declared objective{data.summary.declared === 1 ? '' : 's'}{' '}
+          {ref ? (
+            // A commit belongs to no one branch, so none is named.
+            <>at commit <span className="font-mono">{(commit ?? ref).slice(0, 12)}</span></>
+          ) : (
+            <>
+              on branch <span className="font-mono">{branch ?? 'main'}</span>
+              {commit && <> at commit <span className="font-mono">{commit.slice(0, 12)}</span></>}
+            </>
+          )}.
           Fully assessed at {data.thresholds.fullyAssessedAt} item{data.thresholds.fullyAssessedAt === 1 ? '' : 's'}, over-assessed above {data.thresholds.overAssessedAbove}.
         </p>
       </header>
@@ -266,7 +281,7 @@ export default async function CoveragePage({
             <li key={d.id} className="py-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-base font-medium">
-                  <Link href={focusHref(d.objective.id, branchQuery)} className={FOCUS_LINK}>{d.objective.label ?? d.objective.id}</Link>
+                  <Link href={focusHref(d.objective.id, stateQuery)} className={FOCUS_LINK}>{d.objective.label ?? d.objective.id}</Link>
                   {d.objective.bloomsLevel && (
                     <span className="ml-2 text-sm font-normal text-zinc-500 dark:text-zinc-400">{d.objective.bloomsLevel}</span>
                   )}
@@ -283,7 +298,7 @@ export default async function CoveragePage({
               </div>
               {d.roleRationale && <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{d.roleRationale}</p>}
               <div className="mt-3">
-                <Items items={d.assessedBy} statistics={statistics} q={branchQuery} />
+                <Items items={d.assessedBy} statistics={statistics} q={stateQuery} />
               </div>
             </li>
           ))}
@@ -300,13 +315,13 @@ export default async function CoveragePage({
             {data.undeclared.map((u) => (
               <li key={u.objective.id} className="py-4">
                 <h3 className="text-base font-medium">
-                  <Link href={focusHref(u.objective.id, branchQuery)} className={FOCUS_LINK}>{u.objective.label ?? u.objective.id}</Link>
+                  <Link href={focusHref(u.objective.id, stateQuery)} className={FOCUS_LINK}>{u.objective.label ?? u.objective.id}</Link>
                   {u.objective.bloomsLevel && (
                     <span className="ml-2 text-sm font-normal text-zinc-500 dark:text-zinc-400">{u.objective.bloomsLevel}</span>
                   )}
                 </h3>
                 <div className="mt-3">
-                  <Items items={u.assessedBy} statistics={statistics} q={branchQuery} />
+                  <Items items={u.assessedBy} statistics={statistics} q={stateQuery} />
                 </div>
               </li>
             ))}
@@ -332,7 +347,7 @@ export default async function CoveragePage({
               /api/v1/intelligence/coverage/{moduleId}
             </a>
             {', '}
-            <a className="font-mono hover:underline" href={`${publicHub}/api/v1/intelligence/module-content/${encodeURIComponent(moduleId)}${branchQuery}`}>
+            <a className="font-mono hover:underline" href={`${publicHub}/api/v1/intelligence/module-content/${encodeURIComponent(moduleId)}${stateQuery}`}>
               /api/v1/intelligence/module-content/{moduleId}
             </a>
           </>
