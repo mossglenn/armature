@@ -18,6 +18,9 @@ describe('the sign-in page’s settings', () => {
     // A trailing slash on either side is the same issuer, as the hub keeps it.
     expect(await signInSetup({ ...ENV, ARMATURE_OIDC_ISSUER: `${ISSUER}/` }, answer(OIDC))).toMatchObject({ state: 'ready', issuer: ISSUER });
     expect(await signInSetup({ ...ENV, ARMATURE_REHEARSAL: '1' }, answer(OIDC))).toMatchObject({ state: 'ready', rehearsal: true });
+    // The scope a provider such as Microsoft Entra needs before it issues a token for the hub (GitHub issue #436).
+    expect(await signInSetup({ ...ENV, ARMATURE_OIDC_SCOPE: ' api://hub/.default ' }, answer(OIDC))).toMatchObject({ state: 'ready', scope: 'api://hub/.default' });
+    expect(await signInSetup({ ...ENV, ARMATURE_OIDC_SCOPE: ' ' }, answer(OIDC))).not.toHaveProperty('scope');
   });
 
   it('offer no sign-in on a hub that believes the name a request gives', async () => {
@@ -48,6 +51,7 @@ describe('the sign-in page’s settings', () => {
       "The hub's address, api.armature.example.edu, is not an http or https address."
     );
     expect(await problem(ENV, { ...OIDC, instance: { api: 'javascript:alert(1)' } })).toMatch(/not an http or https address/);
+    expect(await problem({ ...ENV, ARMATURE_OIDC_SCOPE: 'api://hub/"x"' })).toMatch(/^The viewer's ARMATURE_OIDC_SCOPE holds .* which is not a scope/);
     const unreachable = await signInSetup(ENV, () => Promise.reject(new Error('down')));
     expect(unreachable).toEqual({ state: 'unavailable', problem: 'The hub does not answer.' });
   });
@@ -76,7 +80,8 @@ describe('the read of the hub’s discovery', () => {
 describe('the setup handed from the proxy to the page', () => {
   it('arrives as it was read, each state', () => {
     const ready: SignInSetup = { state: 'ready', issuer: ISSUER, clientId: 'armature-web', hub: 'https://api.armature.example.edu', rehearsal: true };
-    for (const setup of [ready, { state: 'no-sign-in' }, { state: 'unavailable', problem: 'The hub does not answer — yet.' }] as SignInSetup[]) {
+    const scoped: SignInSetup = { state: 'ready', issuer: ISSUER, clientId: 'armature-web', hub: 'https://api.armature.example.edu', scope: 'api://hub/.default' };
+    for (const setup of [ready, scoped, { state: 'no-sign-in' }, { state: 'unavailable', problem: 'The hub does not answer — yet.' }] as SignInSetup[]) {
       const value = encodeSetup(setup);
       expect(value).toMatch(/^[\x21-\x7e]+$/); // A header value in plain ASCII, whatever the problem's text.
       expect(decodeSetup(value)).toEqual(setup);

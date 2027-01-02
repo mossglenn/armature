@@ -22,6 +22,11 @@
  *                                           issuer's public name is not one the viewer's
  *                                           container can reach (a rehearsal), as the hub's
  *                                           ARMATURE_OIDC_JWKS_URL is for its keys
+ *   ARMATURE_OIDC_SCOPE                     optional: the scope the grant asks for, for a
+ *                                           provider that issues a token for the hub only
+ *                                           when asked, and refuses the grant without one
+ *                                           (Microsoft Entra's `api://<hub>/.default`;
+ *                                           ./oidcScope.ts)
  *   ARMATURE_REHEARSAL                      `1` lets those addresses be plain http off
  *                                           loopback, as it does the hub's
  *
@@ -38,6 +43,7 @@
  * token endpoint. Nothing here imports the API: the viewer is a client of the
  * hub over HTTP like any plugin (ADR-0054).
  */
+import { hubScope } from './oidcScope';
 
 /** How the viewer reaches the hub and the issuer; replaceable for a test, and the shape @armatureproject/client takes. */
 export type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
@@ -164,6 +170,8 @@ export function tokenSource(options: TokenSourceOptions): TokenSource | undefine
   };
 
   const request = async (): Promise<string> => {
+    // Read here, as the rehearsal setting is, so a page says what is wrong rather than the viewer failing to load.
+    const scope = hubScope(env.ARMATURE_OIDC_SCOPE);
     // RFC 6749 §4.4 with §2.3.1: the client authenticates with HTTP Basic, the grant in the body.
     const res = await fetchFn(await endpoint(), {
       method: 'POST',
@@ -172,7 +180,7 @@ export function tokenSource(options: TokenSourceOptions): TokenSource | undefine
         'Content-Type': 'application/x-www-form-urlencoded',
         Accept: 'application/json',
       },
-      body: new URLSearchParams({ grant_type: 'client_credentials' }).toString(),
+      body: new URLSearchParams({ grant_type: 'client_credentials', ...(scope ? { scope } : {}) }).toString(),
       signal: AbortSignal.timeout(ISSUER_TIMEOUT_MS),
     });
     if (!res.ok) throw new Error(`The issuer refused the viewer's client credentials: ${res.status}`);

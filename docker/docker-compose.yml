@@ -180,6 +180,11 @@ services:
       # a public client with PKCE registered at the provider. Unset, the page
       # says that signing in on the web is not set up.
       - ARMATURE_OIDC_WEB_CLIENT_ID=${ARMATURE_OIDC_WEB_CLIENT_ID:-}
+      # What the viewer's requests for a token add to their scope, for a provider
+      # that issues a token for the hub only when asked (Microsoft Entra's
+      # api://<hub>/.default; app/lib/oidcScope.ts, GitHub issue #436): both the
+      # sign-in on /me and the viewer's own credential above. Unset, nothing.
+      - ARMATURE_OIDC_SCOPE=${ARMATURE_OIDC_SCOPE:-}
       # The tools the start page lists, read on each request (docker/start/README.md).
       # The folder is mounted, not the file, which an instance may not have.
       - ARMATURE_START_TOOLS=/etc/armature/start/tools.json

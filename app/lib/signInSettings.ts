@@ -13,6 +13,9 @@
  *                                 with PKCE, its redirect and post-logout address the
  *                                 site's `/me`, its web origin the site's, and the hub as
  *                                 its tokens' audience (docs/deployment.md)
+ *   ARMATURE_OIDC_SCOPE           optional: what the sign-in asks for besides `openid
+ *                                 profile email`, for a provider that issues a token for
+ *                                 the hub only when asked (Microsoft Entra; ./oidcScope.ts)
  *   ARMATURE_REHEARSAL            `1` lets the provider be plain http off loopback
  *
  * The hub's address is the one its connection profile publishes
@@ -37,6 +40,7 @@
  */
 import { createClient } from '@armatureproject/client';
 import type { SignInSettings } from './browserSignIn';
+import { hubScope } from './oidcScope';
 import { hubPublicUrl, hubUrl } from './viewer';
 
 export type SignInSetup =
@@ -99,7 +103,13 @@ export async function signInSetup(
   const hub = trimmed(profile.instance?.api) ?? publicHub();
   if (!hub) return { state: 'unavailable', problem: 'The hub publishes no address a browser can reach (ARMATURE_PUBLIC_URL).' };
   if (!webAddress(hub)) return { state: 'unavailable', problem: `The hub's address, ${hub}, is not an http or https address.` };
-  return { state: 'ready', issuer, clientId, hub, ...(env.ARMATURE_REHEARSAL === '1' ? { rehearsal: true } : {}) };
+  let scope: string | undefined;
+  try {
+    scope = hubScope(env.ARMATURE_OIDC_SCOPE);
+  } catch (err) {
+    return { state: 'unavailable', problem: `The viewer's ${(err as Error).message}.` };
+  }
+  return { state: 'ready', issuer, clientId, hub, ...(scope ? { scope } : {}), ...(env.ARMATURE_REHEARSAL === '1' ? { rehearsal: true } : {}) };
 }
 
 /** The request header app/proxy.ts hands the setup to the page in; it replaces any a browser sent. */
@@ -120,7 +130,14 @@ export function decodeSetup(value: string | null): SignInSetup {
     if (setup.state === 'no-sign-in') return { state: 'no-sign-in' };
     if (setup.state === 'unavailable' && typeof setup.problem === 'string') return { state: 'unavailable', problem: setup.problem };
     if (setup.state === 'ready' && [setup.hub, setup.issuer, setup.clientId].every((v) => typeof v === 'string' && v !== '')) {
-      return { state: 'ready', hub: setup.hub, issuer: setup.issuer, clientId: setup.clientId, ...(setup.rehearsal === true ? { rehearsal: true } : {}) };
+      return {
+        state: 'ready',
+        hub: setup.hub,
+        issuer: setup.issuer,
+        clientId: setup.clientId,
+        ...(typeof setup.scope === 'string' && setup.scope !== '' ? { scope: setup.scope } : {}),
+        ...(setup.rehearsal === true ? { rehearsal: true } : {}),
+      };
     }
   } catch {
     // Not JSON: the same as none.

@@ -41,6 +41,8 @@ export interface SignInSettings {
   clientId: string;
   /** `true` under ARMATURE_REHEARSAL=1, when the provider may be plain http off loopback. */
   rehearsal?: boolean;
+  /** ARMATURE_OIDC_SCOPE, asked for after OpenID Connect's own scopes so the provider issues a token for the hub (./oidcScope.ts). */
+  scope?: string;
 }
 
 /** What a finished sign-in gives the page, held in its memory. */
@@ -152,7 +154,7 @@ export async function beginSignIn(settings: SignInSettings, redirectUri: string,
   url.searchParams.set('client_id', settings.clientId);
   url.searchParams.set('redirect_uri', redirectUri);
   url.searchParams.set('response_type', 'code');
-  url.searchParams.set('scope', SCOPE);
+  url.searchParams.set('scope', settings.scope ? `${SCOPE} ${settings.scope}` : SCOPE);
   url.searchParams.set('code_challenge', await oauth.calculatePKCECodeChallenge(verifier));
   url.searchParams.set('code_challenge_method', 'S256');
   url.searchParams.set('state', state);
